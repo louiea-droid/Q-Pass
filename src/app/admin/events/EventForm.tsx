@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { createEventAction, deleteEventAction, updateEventAction } from '../../actions'
-import { MAX_TICKETS, endsLikeCategory, isValidEventName, normalizeTicket } from '@/lib/qr'
+import { MAX_TICKETS, isValidEventName, normalizeTicket } from '@/lib/qr'
 import type { EventInfo } from '@/lib/types'
 import { toast } from '../../toast'
 import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftProblems, draftsToCategories, emptyDraft } from './Categories'
@@ -30,7 +30,6 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
   const nameProblem =
     !name.trim() ? ''
     : !isValidEventName(name.trim()) ? 'Use only letters, numbers, spaces and dashes (up to 40).'
-    : endsLikeCategory(name) ? 'Don’t end the name with a dash and one letter (like -B): it would look like a ticket category.'
     : ''
   const from = normalizeTicket(range.from)
   const to = normalizeTicket(range.to)
@@ -84,7 +83,7 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
         if (nameProblem) return setError(nameProblem)
         if (cats) {
           if (catsProblem) return setError(catsProblem)
-          if (catsIncomplete) return setError('Fill in every category: name, letter, first and last number.')
+          if (catsIncomplete) return setError('Fill in every ticket type: name, letter, first and last number.')
         } else {
           if (rangeProblem) return setError(rangeProblem)
           if (rangeEmpty) return setError('Type the first and last ticket number.')
@@ -150,7 +149,7 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
 
       {cats ? (
         <fieldset className="flex flex-col gap-2 rounded-xl bg-soft p-3">
-          <legend className="float-left mb-1 text-sm font-bold">Ticket categories</legend>
+          <legend className="float-left mb-1 text-sm font-bold">Ticket types</legend>
           <div className="clear-both flex flex-col gap-1">
             {cats.map((c, i) => (
               <CategoryRow
@@ -167,7 +166,7 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => setCats([...cats, emptyDraft()])} className="text-sm font-semibold text-primary underline underline-offset-4">
-              + Add category
+              + Add ticket type
             </button>
             <button type="button" onClick={() => setCats(null)} className="text-sm font-semibold text-muted underline underline-offset-4">
               Use one number range instead
@@ -222,9 +221,9 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
           onClick={() => setCats([emptyDraft(), emptyDraft()])}
           className="w-fit text-sm font-semibold text-primary underline underline-offset-4"
         >
-          + Add category
+          + Add ticket type
         </button>
-        <p className="text-xs text-muted">Separate tickets for groups like adults and kids, numbered A-0001, K-0001.</p>
+        <p className="text-xs text-muted">Separate tickets for groups like adults and kids, numbered A0001, K0001.</p>
       </fieldset>
       )}
 
@@ -358,7 +357,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
         {open && (
           <>
             <button type="button" role="menuitem" popoverTarget={categoriesId} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-soft">
-              {hasCategories ? 'Ticket categories…' : 'Split into categories…'}
+              {hasCategories ? 'Ticket types…' : 'Split into ticket types…'}
             </button>
             <div className="my-1 border-t border-line" />
           </>
@@ -488,7 +487,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
               Edit event details
             </h2>
             <p className="text-sm text-muted">
-              {hasCategories ? 'The name can’t change. To add tickets, add a category from the ⋯ menu.' : 'The name can’t change. Tickets can be added or removed at the end.'}
+              {hasCategories ? 'The name can’t change. To add tickets, add a ticket type from the ⋯ menu.' : 'The name can’t change. Tickets can be added or removed at the end.'}
             </p>
           </div>
           <button

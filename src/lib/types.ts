@@ -2,7 +2,7 @@ export type Role = 'admin' | 'scanner'
 
 export type Staff = { name: string; role: Role }
 
-/** A ticket category inside one event, e.g. Kids: letter K, tickets K-0001 to K-0300. */
+/** A ticket category inside one event, e.g. Kids: letter K, tickets K0001 to K0300. */
 export type Category = { name: string; letter: string; from: string; to: string }
 
 export type EventInfo = {
@@ -13,7 +13,7 @@ export type EventInfo = {
   ticketFrom: string
   ticketTo: string
   status: 'open' | 'closed'
-  /** Empty for a plain event (tickets 0001…); otherwise tickets are A-0001, K-0001… */
+  /** Empty for a plain event (tickets 0001…); otherwise tickets are A0001, K0001… */
   categories: Category[]
 }
 

@@ -54,8 +54,8 @@ test('plan: numbers that are not in the event are reported as missing', () => {
 
 describe('parseTicketList with categories', () => {
   test('letters, runs and lower case', () =>
-    expect(parseTicketList('A-12, k5 K10-12').numbers).toEqual(['A-0012', 'K-0005', 'K-0010', 'K-0011', 'K-0012']))
-  test('a run with the letter on both ends', () => expect(parseTicketList('K-10–K-12').numbers).toEqual(['K-0010', 'K-0011', 'K-0012']))
+    expect(parseTicketList('A-12, k5 K10-12').numbers).toEqual(['A0012', 'K0005', 'K0010', 'K0011', 'K0012']))
+  test('a run with the letter on both ends', () => expect(parseTicketList('K-10–K-12').numbers).toEqual(['K0010', 'K0011', 'K0012']))
   test('a run that switches letter is invalid', () => expect(parseTicketList('A10-K14')).toEqual({ numbers: [], invalid: ['A10-K14'] }))
   test('plain numbers unchanged', () => expect(parseTicketList('12, 10-11').numbers).toEqual(['0012', '0010', '0011']))
 })

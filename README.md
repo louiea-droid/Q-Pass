@@ -80,11 +80,11 @@ For a family or group, click **Give tickets**, type one name, then type the tick
 
 For single tickets, open **Tickets**, find the ticket number you are handing over, and type the person's name (plus any details). A ticket with a name counts as **given**; clear the name to make it not given again. Press **Enter** to jump to the next ticket's name. Changes save on their own. Names are optional: a ticket with no name still works at the door.
 
-## Ticket categories (adults and kids)
+## Ticket types (adults and kids)
 
-An event can have separate tickets for groups like adults and kids, each with its own letter and numbers: Adults **A-0001 to A-1000**, Kids **K-0001 to K-0300**. Set them up when you create the event (**+ Add category**), or split an existing event from its page: **⋯ → Split into categories**. Splitting renames the tickets you already have (0001 becomes A-0001) and keeps their names and check-ins. QR codes downloaded before the split stop working, so download them again, and split before the event, not while people are scanning.
+An event can have separate tickets for groups like adults and kids, each with its own letter and numbers: Adults **A0001 to A1000**, Kids **K0001 to K0300**. Set them up when you create the event (**+ Add ticket type**), or split an existing event from its page: **⋯ → Split into ticket types**. Splitting renames the tickets you already have (0001 becomes A0001) and keeps their names and check-ins. QR codes downloaded before the split stop working, so download them again, and split before the event, not while people are scanning.
 
-The QR codes page has a section per category, the Desk shows how many of each have arrived, and the Tickets page can show one category at a time. At the door, type the letter with the number (**K57** or **k-57**); a number alone gets "Add the letter".
+The QR codes page has a section per ticket type, the Desk shows how many of each have arrived, and the Tickets page can show one ticket type at a time. At the door, type the letter with the number (**K57** or **k-57**); a number alone gets "Add the letter".
 
 ## Day before the event
 

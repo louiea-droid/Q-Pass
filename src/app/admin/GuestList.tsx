@@ -188,7 +188,7 @@ function Guest({
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line px-4 py-2.5">
       {/* The ticket number is what volunteers match against the paper ticket, so it leads, big. */}
-      <span className="w-16 shrink-0 text-xl font-extrabold tabular-nums" aria-label={`Ticket ${t.ticket}`}>
+      <span className="min-w-16 shrink-0 whitespace-nowrap text-xl font-extrabold tabular-nums" aria-label={`Ticket ${t.ticket}`}>
         {t.ticket}
       </span>
       <span className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">

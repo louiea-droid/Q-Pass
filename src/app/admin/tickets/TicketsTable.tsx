@@ -226,8 +226,8 @@ export default function TicketsTable({
         </fieldset>
         {categories.length > 0 && (
           <fieldset className="flex flex-wrap gap-1.5">
-            <legend className="sr-only">Category</legend>
-            {[{ letter: '', name: 'All categories' }, ...categories].map((c) => (
+            <legend className="sr-only">Ticket type</legend>
+            {[{ letter: '', name: 'All types' }, ...categories].map((c) => (
               <label
                 key={c.letter || 'all'}
                 className={`flex h-8 items-center rounded-full border px-3 text-[13px] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
@@ -294,7 +294,7 @@ export default function TicketsTable({
                 const state = rowState[t.ticket]
                 return (
                   <tr key={t.ticket} className="hover:bg-soft/50">
-                    <th scope="row" className="px-3 py-1.5 font-bold tabular-nums">
+                    <th scope="row" className="whitespace-nowrap px-3 py-1.5 font-bold tabular-nums">
                       {t.ticket}
                     </th>
                     {COLS.map((c) => (

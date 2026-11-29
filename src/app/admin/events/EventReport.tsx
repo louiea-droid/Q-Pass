@@ -61,7 +61,7 @@ export default function EventReport({ event, tickets }: { event: EventInfo; tick
             <ul className="-mx-1 flex max-h-80 flex-col overflow-y-auto px-1" tabIndex={0} aria-label="No-show list">
               {missing.map((t) => (
                 <li key={t.ticket} className="flex items-baseline gap-3 border-b border-line py-2 text-[15px] last:border-0">
-                  <span className="w-11 shrink-0 text-sm font-bold text-muted tabular-nums">{t.ticket}</span>
+                  <span className="min-w-11 shrink-0 whitespace-nowrap text-sm font-bold text-muted tabular-nums">{t.ticket}</span>
                   <span className="min-w-0 flex-1 wrap-anywhere">
                     {t.name}
                     {t.info && <span className="block text-sm text-muted">{t.info}</span>}

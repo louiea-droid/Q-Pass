@@ -96,7 +96,7 @@ export function CategoryRow({
           <button
             type="button"
             onClick={onRemove}
-            aria-label={`Remove category ${value.name}`.trim()}
+            aria-label={`Remove ticket type ${value.name}`.trim()}
             className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -108,7 +108,7 @@ export function CategoryRow({
       <p aria-live="polite" className={`text-xs ${problem ? 'font-semibold text-bad-text' : 'text-muted'}`}>
         {problem ||
           (numbers && count > 0 && value.letter
-            ? `${count.toLocaleString('en')} tickets, ${value.letter}-${normalizeTicket(value.from)} to ${value.letter}-${normalizeTicket(value.to)}.`
+            ? `${count.toLocaleString('en')} tickets, ${value.letter}${normalizeTicket(value.from)} to ${value.letter}${normalizeTicket(value.to)}.`
             : ' ')}
       </p>
     </div>
@@ -116,8 +116,8 @@ export function CategoryRow({
 }
 
 /**
- * The "Ticket categories" dialog on an event's page. A plain event is split: its tickets get a name and letter
- * (0001 → A-0001) and a new category is added. An event with categories just gets one more.
+ * The "Ticket types" dialog on an event's page. A plain event is split: its tickets get a name and letter
+ * (0001 → A0001) and a new category is added. An event with categories just gets one more.
  */
 export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }) {
   const router = useRouter()
@@ -136,7 +136,7 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
 
   const submit = () => {
     if (plain && (!existing.name.trim() || !existing.letter.trim())) return setError('Name the tickets this event already has, and give them a letter.')
-    if (!added.name.trim() || !added.letter.trim() || !added.from.trim() || !added.to.trim()) return setError('Fill in the new category: name, letter, first and last number.')
+    if (!added.name.trim() || !added.letter.trim() || !added.from.trim() || !added.to.trim()) return setError('Fill in the new ticket type: name, letter, first and last number.')
     if (existingProblem || addedProblem) return setError(existingProblem || addedProblem)
     start(async () => {
       setError('')
@@ -173,12 +173,12 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
       >
         <div className="flex flex-col gap-0.5">
           <h2 id={`${id}-title`} className="text-lg font-extrabold">
-            {plain ? 'Split into categories' : 'Ticket categories'}
+            {plain ? 'Split into ticket types' : 'Ticket types'}
           </h2>
           <p className="text-sm text-muted">
             {plain
-              ? 'Give each kind of ticket its own letter and numbers, like Adults A-0001 and Kids K-0001.'
-              : 'Each category has its own letter and numbers. Categories can be added, not changed.'}
+              ? 'Give each kind of ticket its own letter and numbers, like Adults A0001 and Kids K0001.'
+              : 'Each ticket type has its own letter and numbers. Ticket types can be added, not changed.'}
           </p>
         </div>
 
@@ -197,7 +197,7 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
               <li key={c.letter}>
                 <strong>{c.name}</strong>{' '}
                 <span className="text-muted tabular-nums">
-                  {c.letter}-{c.from} to {c.letter}-{c.to}
+                  {c.letter}{c.from} to {c.letter}{c.to}
                 </span>
               </li>
             ))}
@@ -205,7 +205,7 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
         )}
 
         <fieldset className="flex flex-col gap-2 rounded-xl bg-soft p-3">
-          <legend className="float-left mb-1 text-sm font-bold">New category</legend>
+          <legend className="float-left mb-1 text-sm font-bold">New ticket type</legend>
           <div className="clear-both">
             <CategoryRow value={added} onChange={setAdded} problem={addedProblem} />
           </div>
@@ -228,7 +228,7 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
             Cancel
           </button>
           <button disabled={pending} className={primary}>
-            {pending ? 'Saving…' : plain ? 'Split into categories' : 'Add category'}
+            {pending ? 'Saving…' : plain ? 'Split into ticket types' : 'Add ticket type'}
           </button>
         </div>
       </form>

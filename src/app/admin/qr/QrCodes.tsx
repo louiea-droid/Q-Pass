@@ -12,7 +12,7 @@ import { toast } from '../../toast'
 const QR_PX = 480
 const LABEL_PX = 96
 
-/** One PNG: the QR code with the ticket number (and category, like "K-0001 · Kids") written under it. */
+/** One PNG: the QR code with the ticket number (and category, like "K0001 · Kids") written under it. */
 async function ticketPng(event: string, ticket: string, caption = ticket): Promise<Blob> {
   const qr = document.createElement('canvas')
   await QRCode.toCanvas(qr, makePayload(event, ticket), { width: QR_PX, margin: 2, errorCorrectionLevel: 'M' })
@@ -51,7 +51,7 @@ function matches(all: string[], query: string, letter = ''): string[] {
   const p = parseTicketList(q)
   if (p.invalid.length) return []
   // In a category's section, "500-600" means that category's tickets.
-  const want = new Set(p.numbers.map((t) => (letter && !/^[A-Z]-/.test(t) ? `${letter}-${t}` : t)))
+  const want = new Set(p.numbers.map((t) => (letter && !/^[A-Z]/.test(t) ? `${letter}${t}` : t)))
   return all.filter((t) => want.has(t))
 }
 
@@ -61,7 +61,7 @@ const DownloadIcon = ({ size = 18 }: { size?: number }) => (
   </svg>
 )
 
-/** The QR codes of one event, or of one of its categories (`category` given: tickets K-0001…, captions "K-0001 · Kids"). */
+/** The QR codes of one event, or of one of its categories (`category` given: tickets K0001…, captions "K0001 · Kids"). */
 export default function QrCodes({ event, from, to, category }: { event: string; from: string; to: string; category?: Category }) {
   const letter = category?.letter ?? ''
   const all = ticketRange(from, to, letter)
@@ -130,7 +130,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
               setQuery(e.target.value)
               setPage(0)
             }}
-            placeholder={`Number, or a run like ${letter ? `${letter}-` : ''}500-600`}
+            placeholder={`Number, or a run like ${letter}500-600`}
             className="h-11 w-full rounded-lg border-[1.5px] border-line-strong bg-surface pr-3 pl-10 text-[15px] font-medium focus:border-primary focus:outline-none"
           />
         </label>
@@ -158,7 +158,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
         ) : error ? (
           <span className="font-semibold text-bad-text">{error}</span>
         ) : (
-          <span className="text-muted">Download one, or all of them as a zip file. Each image is named by its ticket number, like {letter ? `${letter}-` : ''}0057.png.</span>
+          <span className="text-muted">Download one, or all of them as a zip file. Each image is named by its ticket number, like {letter}0057.png.</span>
         )}
       </p>
 

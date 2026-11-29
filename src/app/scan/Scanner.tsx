@@ -252,7 +252,7 @@ export default function Scanner({
           return
         }
         setPending(q.length)
-        setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value, queued.event)?.ticket : normalizeTicket(queued.value)) ?? '')
+        setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value)?.ticket : normalizeTicket(queued.value)) ?? '')
         navigator.vibrate?.(80)
         playTone(true)
         return
@@ -523,7 +523,7 @@ export default function Scanner({
                 letters={cats.categories.map((c) => c.letter)}
                 onCancel={() => setTyping(false)}
                 onSubmit={(t) => {
-                  // On an event with categories a bare number could be A-57 or K-57 (checked here too, so it works offline).
+                  // On an event with categories a bare number could be A57 or K57 (checked here too, so it works offline).
                   const typed = normalizeTicket(t)
                   const problem = typed && typedTicketProblem(cats, typed)
                   if (problem) {
@@ -590,7 +590,7 @@ const REJECT_TITLE: Record<string, string> = {
   not_found: 'Not valid',
 }
 
-/** `label` is the ticket as shown at the door: "K-0012 · Kids" on events with categories. */
+/** `label` is the ticket as shown at the door: "K0012 · Kids" on events with categories. */
 function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
   const title = outcome.name?.trim() || headline({ ticket: label })
   if (outcome.result === 'checked_in')
@@ -682,10 +682,10 @@ function ManualEntry({
         inputMode={letters.length ? 'text' : 'numeric'}
         autoCapitalize="characters"
         autoComplete="off"
-        placeholder={letters.length ? `Ticket, like ${letters[0]}-0057` : 'Ticket number'}
+        placeholder={letters.length ? `Ticket, like ${letters[0]}0057` : 'Ticket number'}
         value={value}
         // Digits only, up to 9: "#57", "No. 57", a stray space or a pasted "Ticket 0057" still work.
-        // On an event with categories, one of its letters right before the digits is kept: "k57", "K-0057" → "K57".
+        // On an event with categories, one of its letters right before the digits is kept: "k57", "K0057" → "K57".
         onChange={(e) => setValue(typedTicketInput(e.target.value, letters))}
         className="h-10 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-3 text-base font-semibold tabular-nums placeholder:font-normal placeholder:text-muted"
       />

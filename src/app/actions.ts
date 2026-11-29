@@ -61,7 +61,7 @@ export async function createEventAction(e: EventInfo): Promise<ActionResult> {
   return attempt(() => createEvent({ ...e, name: e.name.trim(), status: 'open' }))
 }
 
-/** Adds a ticket category. On a plain event, `existing` names the tickets it already has (they become A-0001…). */
+/** Adds a ticket category. On a plain event, `existing` names the tickets it already has (they become A0001…). */
 export async function addCategoryAction(event: string, category: Category, existing?: { name: string; letter: string }): Promise<ActionResult> {
   await requireStaff('admin')
   return attempt(async () => {
@@ -94,7 +94,7 @@ export async function giveTicketsAction(
   const who = name.trim()
   const list = [...new Set(numbers.map(normalizeTicket))]
   if (!who) return { error: 'Type the name of the person receiving the tickets.' }
-  if (!list.length || list.includes(null)) return { error: 'Type the ticket numbers, like 12, 57, 103 (or A-12, K-5).' }
+  if (!list.length || list.includes(null)) return { error: 'Type the ticket numbers, like 12, 57, 103 (or A12, K5).' }
   if (list.length > 50) return { error: 'Give up to 50 tickets at a time.' }
   try {
     await requireOpenEvent(event)

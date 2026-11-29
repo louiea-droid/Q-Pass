@@ -1,7 +1,7 @@
 import 'server-only'
 import { decideCheckIn } from './checkin'
 import { groupKey } from './groups'
-import { MAX_TICKETS, endsLikeCategory, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
+import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets } from './categories'
 import type { Category, EventInfo, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
 
@@ -75,7 +75,7 @@ function checkCategories(list: Category[]): Category[] {
 }
 
 const noCategories = (e: EventInfo) => {
-  if (e.categories.length) throw new Error('This event has categories; add a category instead.')
+  if (e.categories.length) throw new Error('This event has ticket types; add a ticket type instead.')
 }
 
 export async function listEvents(): Promise<EventInfo[]> {
@@ -89,7 +89,6 @@ export async function getEvent(name: string): Promise<EventInfo | undefined> {
 export async function createEvent(e: EventInfo): Promise<void> {
   const name = e.name.trim()
   if (!isValidEventName(name)) throw new Error('Event name: letters, numbers, spaces and dashes only, up to 40 characters.')
-  if (endsLikeCategory(name)) throw new Error('Event name can’t end with a dash and one letter (like -B): it would look like a ticket category.')
   const categories = e.categories.length ? checkCategories(e.categories) : []
   // With categories, the event's range spans them all (shown nowhere; kept so the column stays filled).
   const nums = categories.flatMap((c) => [Number(c.from), Number(c.to)])
@@ -115,7 +114,7 @@ export async function createEvent(e: EventInfo): Promise<void> {
 
 /**
  * Adds a ticket category and creates its tickets. On a plain event, `existing` names the tickets it already has
- * (e.g. Adults · A): in the same database step they are renamed 0001 → A-0001, keeping names and check-ins.
+ * (e.g. Adults · A): in the same database step they are renamed 0001 → A0001, keeping names and check-ins.
  */
 export async function addCategory(name: string, category: Category, existing?: { name: string; letter: string }): Promise<void> {
   const e = await getEvent(name)
@@ -126,7 +125,7 @@ export async function addCategory(name: string, category: Category, existing?: {
     if (!existing) throw new Error('Name the tickets this event already has first.')
     renamed = checkCategories([{ ...existing, from: e.ticketFrom, to: e.ticketTo }])[0]
     current = [renamed]
-  } else if (existing) throw new Error('This event already has categories.')
+  } else if (existing) throw new Error('This event already has ticket types.')
   const added = checkCategories([...current, category]).at(-1)!
   await sb('rpc/add_category', { method: 'POST', body: { p_event: name, p_category: added, p_existing: renamed } })
 }
@@ -255,7 +254,7 @@ export async function checkIn(args: {
 }): Promise<ScanOutcome> {
   // The event's status is checked inside check_in (one trip per scan); until then treat it as open.
   const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [] }
-  const parsed = args.method === 'QR' ? parsePayload(args.payload ?? '', args.event) : null
+  const parsed = args.method === 'QR' ? parsePayload(args.payload ?? '') : null
   const scannedEvent = args.method === 'manual' ? event.name : (parsed?.event ?? null)
   const ticketNo = args.method === 'manual' ? args.ticket : parsed?.ticket
   const decide = (ticket: Ticket | undefined, e = event) =>

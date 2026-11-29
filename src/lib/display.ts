@@ -20,7 +20,8 @@ export function matchTicket(
   if (filter === 'in' && !t.checkedInAt) return false
   if (filter === 'out' && t.checkedInAt) return false
   const q = query.trim().toLowerCase()
-  return !q || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
+  // "k-00" still finds K0012: people may type the dash out of habit.
+  return !q || t.ticket.toLowerCase().includes(q.replace(/^([a-z])-/, '$1')) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
 }
 
 /** Arrived / total for each category, in the event's order. */

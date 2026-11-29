@@ -27,7 +27,7 @@ export default async function QrPage({ searchParams }: PageProps<'/admin/qr'>) {
           <h1 className="text-2xl font-extrabold">QR codes</h1>
           <p className="text-sm text-muted">
             {event.categories.length
-              ? `${event.name}, one section per ticket category. Each image has its ticket number and category under the code.`
+              ? `${event.name}, one section per ticket type. Each image has its ticket number and type under the code.`
               : `${event.name}, tickets ${event.ticketFrom} to ${event.ticketTo}. Each image has its ticket number under the code.`}
           </p>
         </div>

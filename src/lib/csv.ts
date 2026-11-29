@@ -13,7 +13,7 @@ const cell = (v: string) => {
 /** CSV for Excel / Google Sheets. Ticket numbers are written as ="0001" so the zeros survive. Events with categories get a Category column. */
 export function ticketsCsv(tickets: Ticket[], categories: Category[] = []): string {
   const withCat = categories.length > 0
-  const header = withCat ? [HEADER[0], 'Category', ...HEADER.slice(1)] : HEADER
+  const header = withCat ? [HEADER[0], 'Ticket type', ...HEADER.slice(1)] : HEADER
   const rows = tickets.map((t) =>
     [
       `="${t.ticket}"`,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { endsLikeCategory, isValidEventName, makePayload, normalizeTicket, parsePayload, ticketRange } from './qr'
+import { isValidEventName, makePayload, normalizeTicket, parsePayload, ticketRange } from './qr'
 
 describe('normalizeTicket', () => {
   test('pads numbers Sheets stored without zeros', () => expect(normalizeTicket(1)).toBe('0001'))
@@ -54,29 +54,20 @@ test('ticketRange lists every padded number inclusive', () =>
   expect(ticketRange('0000', '0003')).toEqual(['0000', '0001', '0002', '0003']))
 
 describe('category tickets', () => {
-  test('normalizeTicket turns typed letter forms into A-0057 style', () => {
-    expect(normalizeTicket('K57')).toBe('K-0057')
-    expect(normalizeTicket('k 57')).toBe('K-0057')
-    expect(normalizeTicket('k-0057')).toBe('K-0057')
+  test('normalizeTicket turns typed letter forms into A0057 style', () => {
+    expect(normalizeTicket('K57')).toBe('K0057')
+    expect(normalizeTicket('k 57')).toBe('K0057')
+    expect(normalizeTicket('k-0057')).toBe('K0057')
   })
   test('normalizeTicket rejects two letters or too many digits', () => {
     expect(normalizeTicket('KK57')).toBeNull()
     expect(normalizeTicket('K1234567890')).toBeNull()
   })
   test('parsePayload reads a category ticket', () =>
-    expect(parsePayload('TAC 50th Thanksgiving 2027-K-0001')).toEqual({ event: 'TAC 50th Thanksgiving 2027', ticket: 'K-0001' }))
-  test('parsePayload prefers the split that matches the current event', () => {
-    expect(parsePayload('Fest-B-0001', 'Fest-B')).toEqual({ event: 'Fest-B', ticket: '0001' })
-    expect(parsePayload('Fest-B-0001', 'Fest')).toEqual({ event: 'Fest', ticket: 'B-0001' })
+    expect(parsePayload('TAC 50th Thanksgiving 2027-K0001')).toEqual({ event: 'TAC 50th Thanksgiving 2027', ticket: 'K0001' }))
+  test('parsePayload: an event name ending in a dash and a letter reads one way only', () => {
+    expect(parsePayload('Fest-B-0001')).toEqual({ event: 'Fest-B', ticket: '0001' })
+    expect(parsePayload('Fest-B0001')).toEqual({ event: 'Fest', ticket: 'B0001' })
   })
-  test('parsePayload without a hint reads the letter form', () =>
-    expect(parsePayload('Fest-B-0001')).toEqual({ event: 'Fest', ticket: 'B-0001' }))
-  test('ticketRange with a letter', () => expect(ticketRange('0001', '0002', 'K')).toEqual(['K-0001', 'K-0002']))
-})
-
-test('endsLikeCategory spots names ending in a dash and one letter', () => {
-  expect(endsLikeCategory('Fest-B')).toBe(true)
-  expect(endsLikeCategory('Fest - b')).toBe(true)
-  expect(endsLikeCategory('Fest-BB')).toBe(false)
-  expect(endsLikeCategory('Youth-Night 2026')).toBe(false)
+  test('ticketRange with a letter', () => expect(ticketRange('0001', '0002', 'K')).toEqual(['K0001', 'K0002']))
 })

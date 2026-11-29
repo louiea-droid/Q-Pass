@@ -67,7 +67,7 @@ export function EventMeta({ event: e, inline = false }: { event: EventInfo; inli
             {e.categories.map((c, i) => (
               <span key={c.letter} className="whitespace-nowrap">
                 {i > 0 && ' · '}
-                {c.name} {c.letter}-{c.from} to {c.letter}-{c.to}
+                {c.name} {c.letter}{c.from} to {c.letter}{c.to}
               </span>
             ))}
           </>

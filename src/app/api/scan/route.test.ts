@@ -29,7 +29,7 @@ test('a bare number on an event with categories that isn’t found asks for the 
   getEvent.mockResolvedValue(event([{ name: 'Adults', letter: 'A', from: '0001', to: '1000' }, { name: 'Kids', letter: 'K', from: '0001', to: '0300' }]))
   const { POST } = await import('./route')
   const r = await (await POST(typed('57'))).json()
-  expect(r).toMatchObject({ result: 'not_found', message: 'Add the letter: A-57 or K-57' })
+  expect(r).toMatchObject({ result: 'not_found', message: 'Add the letter: A57 or K57' })
 })
 
 test('a lettered ticket that isn’t found keeps the usual message, with no event lookup', async () => {

@@ -22,7 +22,7 @@ const pad = (n: number) => String(n).padStart(4, '0')
 
 /**
  * Ticket numbers as typed by an admin: "12, 57 103" or "10-14" runs. Tickets are handed out at random.
- * With category letters: "A-12, k5", runs "K10-14" or "K-10–K-14" (one letter per run).
+ * With category letters: "A12, k5", runs "K10-14" or "K10–K14" (one letter per run).
  */
 export function parseTicketList(text: string): { numbers: string[]; invalid: string[] } {
   const numbers: string[] = []
@@ -31,7 +31,7 @@ export function parseTicketList(text: string): { numbers: string[]; invalid: str
     const m = /^(?:([A-Za-z])-?)?(\d{1,9})(?:[-–](?:([A-Za-z])-?)?(\d{1,9}))?$/.exec(token)
     const letter = m?.[1]?.toUpperCase() ?? ''
     const endLetter = m?.[3]?.toUpperCase() ?? ''
-    const id = (n: number) => (letter ? `${letter}-` : '') + pad(n)
+    const id = (n: number) => letter + pad(n)
     const from = Number(m?.[2]), to = Number(m?.[4])
     if (m && m[4] === undefined) numbers.push(id(from))
     // A run longer than any event (a typo like 1-100000000) would freeze the page.

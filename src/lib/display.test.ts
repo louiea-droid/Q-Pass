@@ -90,13 +90,13 @@ describe('categories', () => {
     { name: 'Kids', letter: 'K', from: '0001', to: '0300' },
   ]
   const t = (ticket: string, checkedInAt = '') => ({ ticket, name: '', info: '', checkedInAt })
-  test('search matches the ticket case-insensitively', () => expect(matchTicket(t('K-0012'), 'k-00', 'all')).toBe(true))
+  test('search matches the ticket case-insensitively', () => expect(matchTicket(t('K0012'), 'k-00', 'all')).toBe(true))
   test('letter filter keeps one category', () => {
-    expect(matchTicket(t('A-0012'), '', 'all', 'K')).toBe(false)
-    expect(matchTicket(t('K-0012'), '', 'all', 'K')).toBe(true)
+    expect(matchTicket(t('A0012'), '', 'all', 'K')).toBe(false)
+    expect(matchTicket(t('K0012'), '', 'all', 'K')).toBe(true)
   })
   test('categoryCounts per category, in order', () =>
-    expect(categoryCounts(cats, [t('A-0001', 'x'), t('K-0001')])).toEqual([
+    expect(categoryCounts(cats, [t('A0001', 'x'), t('K0001')])).toEqual([
       { name: 'Adults', letter: 'A', total: 1, here: 1 },
       { name: 'Kids', letter: 'K', total: 1, here: 0 },
     ]))
@@ -104,5 +104,5 @@ describe('categories', () => {
 
 test('noShows orders lettered tickets by category, then number', () => {
   const t = (ticket: string) => ({ ticket, name: 'X', info: '', checkedInAt: '' })
-  expect(noShows([t('A-10000'), t('K-0001'), t('A-9999')]).map((x) => x.ticket)).toEqual(['A-9999', 'A-10000', 'K-0001'])
+  expect(noShows([t('A10000'), t('K0001'), t('A9999')]).map((x) => x.ticket)).toEqual(['A9999', 'A10000', 'K0001'])
 })

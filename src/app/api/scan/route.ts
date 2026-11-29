@@ -22,9 +22,9 @@ export async function POST(request: Request) {
     const ticket = normalizeTicket(value)
     if (!ticket) return Response.json({ result: 'not_found', message: 'Type a ticket number, like 0057' } satisfies ScanOutcome)
     const outcome = await checkIn({ payload: null, event, ticket, staff: who, method })
-    // A bare number that isn't found may be on an event with categories (A-57 or K-57): ask for the letter.
+    // A bare number that isn't found may be on an event with categories (A57 or K57): ask for the letter.
     // Looked up only then, so ordinary typed scans stay one database trip.
-    if (outcome.result === 'not_found' && !/^[A-Z]-/.test(ticket)) {
+    if (outcome.result === 'not_found' && !/^[A-Z]/.test(ticket)) {
       const e = await getEvent(event)
       const problem = e && typedTicketProblem(e, ticket)
       if (problem) return Response.json({ ...outcome, message: problem } satisfies ScanOutcome)

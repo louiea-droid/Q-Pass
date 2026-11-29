@@ -252,8 +252,8 @@ describe('categories', () => {
     await createEvent({ name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open', categories: [adults, kids] })
     expect(eventsRows.at(-1)).toMatchObject({ name: 'Feast', categories: [adults, kids], ticket_from: '0001', ticket_to: '1000' })
     expect(tickets).toHaveLength(1300)
-    expect(tickets[0]).toMatchObject({ event: 'Feast', ticket: 'A-0001' })
-    expect(tickets.at(-1)).toMatchObject({ ticket: 'K-0300' })
+    expect(tickets[0]).toMatchObject({ event: 'Feast', ticket: 'A0001' })
+    expect(tickets.at(-1)).toMatchObject({ ticket: 'K0300' })
   })
 
   test('creating an event refuses a duplicate letter or too many tickets', async () => {
@@ -294,15 +294,14 @@ describe('categories', () => {
   test('adding or removing plain tickets is refused on an event with categories', async () => {
     eventsRows = [{ ...eventsRows[0], categories: [adults] }]
     const { addTickets, removeTickets } = await import('./store-supabase')
-    await expect(addTickets('TAC Gala', 5)).rejects.toThrow('This event has categories; add a category instead.')
-    await expect(removeTickets('TAC Gala', 5)).rejects.toThrow('This event has categories; add a category instead.')
+    await expect(addTickets('TAC Gala', 5)).rejects.toThrow('This event has ticket types; add a ticket type instead.')
+    await expect(removeTickets('TAC Gala', 5)).rejects.toThrow('This event has ticket types; add a ticket type instead.')
   })
 })
 
-test('a new event name can’t end like a ticket category ("Fest-B"), so its QR codes can’t be misread', async () => {
+test('an event name may end in a dash and a letter ("Fest-B"): its QR codes still read one way', async () => {
   const { createEvent } = await import('./store-supabase')
   const e = { date: '', venue: '', details: '', ticketFrom: '0001', ticketTo: '0010', status: 'open' as const, categories: [] }
-  await expect(createEvent({ ...e, name: 'Fest-B' })).rejects.toThrow('can’t end with a dash and one letter')
-  await createEvent({ ...e, name: 'Fest-BB' })
-  expect(eventsRows.at(-1)).toMatchObject({ name: 'Fest-BB' })
+  await createEvent({ ...e, name: 'Fest-B' })
+  expect(eventsRows.at(-1)).toMatchObject({ name: 'Fest-B' })
 })

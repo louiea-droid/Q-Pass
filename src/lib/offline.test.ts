@@ -86,6 +86,6 @@ test('enqueue: when the phone storage is full it reports failure instead of losi
 
 test('checkOffline reads category tickets, and an event name ending in a letter', () => {
   const scan = (event: string, value: string) => ({ event, value, method: 'QR' as const, at: '' })
-  expect(checkOffline([], scan('Feast', 'Feast-K-0001'))).toBe('ok')
+  expect(checkOffline([], scan('Feast', 'Feast-K0001'))).toBe('ok')
   expect(checkOffline([], scan('Fest-B', 'Fest-B-0001'))).toBe('ok')
 })

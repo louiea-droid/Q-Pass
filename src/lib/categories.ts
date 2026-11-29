@@ -3,15 +3,15 @@ import type { Category, EventInfo } from './types'
 
 type HasCategories = Pick<EventInfo, 'categories'>
 
-/** "K-0001" → "K"; plain "0001" → "". */
-export const ticketLetter = (ticket: string) => (/^([A-Z])-/.exec(ticket)?.[1] ?? '')
+/** "K0001" → "K"; plain "0001" → "". */
+export const ticketLetter = (ticket: string) => (/^([A-Z])\d/.exec(ticket)?.[1] ?? '')
 
 export const categoryOf = (event: HasCategories, ticket: string): Category | undefined => {
   const letter = ticketLetter(ticket)
   return letter ? event.categories.find((c) => c.letter === letter) : undefined
 }
 
-/** "K-0012 · Kids", or just the number on plain events. */
+/** "K0012 · Kids", or just the number on plain events. */
 export function ticketLabel(event: HasCategories, ticket: string): string {
   const c = categoryOf(event, ticket)
   return c ? `${ticket} · ${c.name}` : ticket
@@ -25,13 +25,13 @@ export const eventTicketCount = (e: EventInfo) =>
 /** What's wrong with adding `c` next to `existing`, in words for the admin; null when it's fine. */
 export function categoryProblem(existing: Category[], c: Category): string | null {
   const name = c.name.trim()
-  if (!name) return 'Give the category a name.'
-  if (name.length > 20) return 'Keep the category name to 20 characters.'
+  if (!name) return 'Give the ticket type a name.'
+  if (name.length > 20) return 'Keep the ticket type name to 20 characters.'
   if (!/^[A-Z]$/.test(c.letter)) return 'The letter must be one letter, A to Z.'
   if (existing.some((x) => x.letter === c.letter)) return `Letter ${c.letter} is already used.`
   if (!/^\d{1,9}$/.test(c.from) || !/^\d{1,9}$/.test(c.to)) return 'Use whole numbers, up to 9 digits.'
   if (Number(c.from) > Number(c.to)) return 'The first ticket must come before the last.'
-  if (Number(c.to) - Number(c.from) + 1 > MAX_TICKETS) return `A category can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`
+  if (Number(c.to) - Number(c.from) + 1 > MAX_TICKETS) return `A ticket type can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`
   return null
 }
 
@@ -39,7 +39,7 @@ export function categoryProblem(existing: Category[], c: Category): string | nul
 export function typedTicketProblem(event: HasCategories, ticket: string): string | null {
   if (!event.categories.length || ticketLetter(ticket)) return null
   const n = String(Number(ticket))
-  return `Add the letter: ${event.categories.map((c) => `${c.letter}-${n}`).join(' or ')}`
+  return `Add the letter: ${event.categories.map((c) => `${c.letter}${n}`).join(' or ')}`
 }
 
 /** What the ticket box keeps of what was typed: up to 9 digits, after one of the event's letters if one comes right before them. */
@@ -53,11 +53,11 @@ export function typedTicketInput(raw: string, letters: string[]): string {
   return (letter || lone) + digits
 }
 
-const ticketNumber = (ticket: string) => Number(ticket.replace(/^[A-Z]-/, ''))
+const ticketNumber = (ticket: string) => Number(ticket.replace(/^[A-Z]/, ''))
 
-/** Sort order for tickets: plain ones first, then by category letter, each in number order (A-9999 before A-10000). */
+/** Sort order for tickets: plain ones first, then by category letter, each in number order (A9999 before A10000). */
 export const compareTickets = (a: string, b: string) =>
   ticketLetter(a).localeCompare(ticketLetter(b)) || ticketNumber(a) - ticketNumber(b)
 
-/** True when `next` is the ticket right after `prev` in the same category (K-0010 → K-0011). */
+/** True when `next` is the ticket right after `prev` in the same category (K0010 → K0011). */
 export const followsTicket = (next: string, prev: string) => ticketLetter(next) === ticketLetter(prev) && ticketNumber(next) === ticketNumber(prev) + 1

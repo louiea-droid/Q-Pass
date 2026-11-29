@@ -100,10 +100,10 @@ test('guest template: header plus every ticket number with blank cells, and it i
   expect(planImport(['0001', '0002'], rows).patches).toEqual([])
 })
 
-test('ticketsCsv adds a Category column for events with categories', () => {
+test('ticketsCsv adds a Ticket type column for events with categories', () => {
   const cats = [{ name: 'Kids', letter: 'K', from: '0001', to: '0300' }]
-  const t = { ticket: 'K-0001', name: 'Ann', info: '', notes: '', checkedInAt: '', checkedInBy: '', method: '' as const }
+  const t = { ticket: 'K0001', name: 'Ann', info: '', notes: '', checkedInAt: '', checkedInBy: '', method: '' as const }
   const [head, row] = ticketsCsv([t], cats).split('\r\n')
-  expect(head.startsWith('Ticket,Category,Name')).toBe(true)
-  expect(row.startsWith('="K-0001",Kids,Ann')).toBe(true)
+  expect(head.startsWith('Ticket,Ticket type,Name')).toBe(true)
+  expect(row.startsWith('="K0001",Kids,Ann')).toBe(true)
 })
