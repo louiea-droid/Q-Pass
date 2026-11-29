@@ -305,3 +305,49 @@ test('an event name may end in a dash and a letter ("Fest-B"): its QR codes stil
   await createEvent({ ...e, name: 'Fest-B' })
   expect(eventsRows.at(-1)).toMatchObject({ name: 'Fest-B' })
 })
+
+describe('guest columns', () => {
+  const phone = { id: 'c1', name: 'Phone' }
+  const plain = { date: '', venue: '', details: '', ticketFrom: '0001', ticketTo: '0002', status: 'open' as const, categories: [] }
+
+  test('an event lists its extra columns, and a ticket their values', async () => {
+    eventsRows[0].columns = [phone]
+    tickets = [row('0001', { extra: { c1: '0917' } })]
+    const { getEvent, listTickets } = await import('./store-supabase')
+    expect((await getEvent('TAC Gala'))?.columns).toEqual([phone])
+    expect((await listTickets('TAC Gala'))[0].extra).toEqual({ c1: '0917' })
+  })
+
+  test('creating an event stores its columns, names trimmed and blank rows dropped', async () => {
+    const { createEvent } = await import('./store-supabase')
+    await createEvent({ ...plain, name: 'Feast', columns: [{ id: 'c1', name: ' Phone ' }, { id: 'c2', name: '' }] })
+    expect(eventsRows.at(-1)).toMatchObject({ name: 'Feast', columns: [phone] })
+  })
+
+  test('setColumns saves the list (and drops removed values) in one database step', async () => {
+    rpc.set_columns = () => null
+    const { setColumns } = await import('./store-supabase')
+    await setColumns('TAC Gala', [{ id: 'c2', name: ' Table no. ' }])
+    expect(reqs.find((q) => q.path === 'rpc/set_columns')!.body).toEqual({ p_event: 'TAC Gala', p_columns: [{ id: 'c2', name: 'Table no.' }] })
+  })
+
+  test('setColumns refuses a bad list without asking the database', async () => {
+    const { setColumns } = await import('./store-supabase')
+    await expect(setColumns('TAC Gala', [{ id: 'c1', name: 'Address' }])).rejects.toThrow('Address is already a column.')
+    expect(reqs.some((q) => q.path === 'rpc/set_columns')).toBe(false)
+  })
+
+  test('updateTicket merges extra values through set_ticket_extra', async () => {
+    rpc.set_ticket_extra = () => true
+    const { updateTicket } = await import('./store-supabase')
+    await updateTicket('TAC Gala', '0001', { extra: { c1: '0917' } })
+    expect(reqs.find((q) => q.path === 'rpc/set_ticket_extra')!.body).toEqual({ p_event: 'TAC Gala', p_ticket: '0001', p_values: { c1: '0917' } })
+    expect(reqs.some((q) => q.path === 'tickets' && q.method === 'PATCH')).toBe(false)
+  })
+
+  test('updateTicket on a missing ticket says so', async () => {
+    rpc.set_ticket_extra = () => false
+    const { updateTicket } = await import('./store-supabase')
+    await expect(updateTicket('TAC Gala', '0999', { extra: { c1: 'x' } })).rejects.toThrow('Ticket not found')
+  })
+})

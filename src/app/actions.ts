@@ -4,7 +4,7 @@ import { requireStaff } from '@/lib/guard'
 import { parseGuestCsv, planImport } from '@/lib/csv'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import { addCategory, addTickets, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
 import type { Category, EventInfo, ScanOutcome } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
@@ -30,7 +30,7 @@ async function requireOpenEvent(event: string) {
 export async function updateTicketAction(
   event: string,
   ticket: string,
-  patch: { name?: string; info?: string; notes?: string },
+  patch: { name?: string; info?: string; notes?: string; extra?: Record<string, string> },
 ): Promise<ActionResult> {
   await requireStaff('admin')
   return attempt(async () => {
@@ -39,6 +39,7 @@ export async function updateTicketAction(
       ...(patch.name !== undefined && { name: patch.name.trim() }),
       ...(patch.info !== undefined && { info: patch.info.trim() }),
       ...(patch.notes !== undefined && { notes: patch.notes.trim() }),
+      ...(patch.extra && { extra: Object.fromEntries(Object.entries(patch.extra).map(([k, v]) => [k, v.trim()])) }),
     })
   })
 }
@@ -70,11 +71,15 @@ export async function addCategoryAction(event: string, category: Category, exist
   })
 }
 
-/** `change` = tickets to add (+) or remove (−) at the end. The name and first ticket are locked. */
+/**
+ * `change` = tickets to add (+) or remove (−) at the end. The name and first ticket are locked.
+ * `patch.columns` replaces the extra guest columns; the values of a column left out are deleted.
+ */
 export async function updateEventAction(name: string, patch: Partial<Omit<EventInfo, 'name'>>, change = 0): Promise<ActionResult & { lastTicket?: string }> {
   await requireStaff('admin')
-  const { date, venue, details, status } = patch
+  const { date, venue, details, status, columns } = patch
   try {
+    if (columns) await setColumns(name, columns) // first: a bad name stops the save before tickets change
     const lastTicket = change > 0 ? await addTickets(name, change) : change < 0 ? await removeTickets(name, -change) : undefined
     await updateEvent(name, { date, venue, details, status })
     return { lastTicket }

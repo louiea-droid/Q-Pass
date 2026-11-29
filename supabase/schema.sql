@@ -34,6 +34,11 @@ alter table tickets add constraint tickets_ticket_check check (ticket ~ '^[A-Z]?
 -- Ticket categories (Adults · A, Kids · K…): [{ "name", "letter", "from", "to" }]. Empty for a plain event.
 alter table events add column if not exists categories jsonb not null default '[]';
 
+-- Extra guest columns the admin names per event (Phone, Table no.): [{ "id": "c1", "name": "Phone" }].
+-- Each ticket keeps their values by id: { "c1": "0917…" }, so renaming a column keeps what was typed.
+alter table events  add column if not exists columns jsonb not null default '[]';
+alter table tickets add column if not exists extra   jsonb not null default '{}';
+
 create table if not exists log (
   id         bigint generated always as identity primary key,
   time       timestamptz not null default now(),
@@ -140,3 +145,30 @@ grant execute on function check_in(text, text, text, text, text) to service_role
 grant execute on function dashboard(text) to service_role;
 revoke all on function add_category(text, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function add_category(text, jsonb, jsonb) to service_role;
+
+-- Saves an event's extra guest columns and, in the same step, deletes the values of columns no longer listed.
+create or replace function set_columns(p_event text, p_columns jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  gone text[];
+begin
+  select coalesce(array_agg(c->>'id'), '{}') into gone
+    from events e, jsonb_array_elements(e.columns) c
+    where e.name = p_event and not exists (select 1 from jsonb_array_elements(p_columns) n where n->>'id' = c->>'id');
+  update events set columns = p_columns where name = p_event;
+  if cardinality(gone) > 0 then
+    update tickets set extra = extra - gone where event = p_event and extra ?| gone;
+  end if;
+end $$;
+
+-- Merges extra column values into one ticket, so two admins editing different columns don't overwrite each other.
+-- False when the ticket doesn't exist.
+create or replace function set_ticket_extra(p_event text, p_ticket text, p_values jsonb)
+returns boolean language sql security definer set search_path = public as $$
+  update tickets set extra = extra || p_values where event = p_event and ticket = p_ticket returning true;
+$$;
+
+revoke all on function set_columns(text, jsonb) from public, anon, authenticated;
+grant execute on function set_columns(text, jsonb) to service_role;
+revoke all on function set_ticket_extra(text, text, jsonb) from public, anon, authenticated;
+grant execute on function set_ticket_extra(text, text, jsonb) to service_role;

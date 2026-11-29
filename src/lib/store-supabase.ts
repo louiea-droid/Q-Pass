@@ -3,6 +3,7 @@ import { decideCheckIn } from './checkin'
 import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets } from './categories'
+import { cleanColumns, columnsProblem } from './columns'
 import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
@@ -91,6 +92,7 @@ export async function createEvent(e: EventInfo): Promise<void> {
   const name = e.name.trim()
   if (!isValidEventName(name)) throw new Error('Event name: letters, numbers, spaces and dashes only, up to 40 characters.')
   const categories = e.categories.length ? checkCategories(e.categories) : []
+  const columns = checkColumns(e.columns ?? [])
   // With categories, the event's range spans them all (shown nowhere; kept so the column stays filled).
   const nums = categories.flatMap((c) => [Number(c.from), Number(c.to)])
   const from = categories.length ? normalizeTicket(Math.min(...nums)) : normalizeTicket(e.ticketFrom)
@@ -104,6 +106,7 @@ export async function createEvent(e: EventInfo): Promise<void> {
       body: {
         name, date: e.date, venue: e.venue, details: e.details, ticket_from: from, ticket_to: to, status: 'open',
         ...(categories.length && { categories }),
+        ...(columns.length && { columns }),
       },
     })
   } catch (err) {
@@ -183,6 +186,18 @@ export async function updateEvent(name: string, patch: Partial<Omit<EventInfo, '
   await sb(`events?name=eq.${q(name)}`, { method: 'PATCH', body, headers: { Prefer: 'return=minimal' } })
 }
 
+/** Checked, trimmed extra columns; throws the problem in words for the admin. */
+function checkColumns(columns: GuestColumn[]): GuestColumn[] {
+  const problem = columnsProblem(columns)
+  if (problem) throw new Error(problem)
+  return cleanColumns(columns)
+}
+
+/** Saves the event's extra columns; values of columns left out are deleted in the same step (set_columns). */
+export async function setColumns(event: string, columns: GuestColumn[]): Promise<void> {
+  await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns) } })
+}
+
 /** Deletes the event and everything under it: its scan log, then the event row (tickets cascade). */
 export async function deleteEvent(name: string): Promise<void> {
   await sb(`log?event=eq.${q(name)}`, { method: 'DELETE' })
@@ -221,11 +236,21 @@ export async function listByName(event: string, name: string): Promise<Ticket[]>
   return data.map(toTicket)
 }
 
-export async function updateTicket(event: string, ticket: string, patch: Partial<Pick<Ticket, 'name' | 'info' | 'notes'>>): Promise<void> {
-  const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=eq.${q(ticket)}`, {
-    method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' },
-  })
-  if (!data?.length) throw new Error('Ticket not found')
+export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string> }
+
+/** Name, address, note and/or extra column values. Extra values are merged in (set_ticket_extra), so other columns are kept. */
+export async function updateTicket(event: string, ticket: string, patch: TicketPatch): Promise<void> {
+  const { extra, ...base } = patch
+  if (Object.keys(base).length) {
+    const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=eq.${q(ticket)}`, {
+      method: 'PATCH', body: base, headers: { Prefer: 'return=representation' },
+    })
+    if (!data?.length) throw new Error('Ticket not found')
+  }
+  if (extra && Object.keys(extra).length) {
+    const { data } = await sb<boolean>('rpc/set_ticket_extra', { method: 'POST', body: { p_event: event, p_ticket: ticket, p_values: extra } })
+    if (!data) throw new Error('Ticket not found')
+  }
 }
 
 /**
