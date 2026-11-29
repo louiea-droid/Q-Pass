@@ -252,7 +252,7 @@ export default function Scanner({
           return
         }
         setPending(q.length)
-        setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value)?.ticket : normalizeTicket(queued.value)) ?? '')
+        setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value, queued.event)?.ticket : normalizeTicket(queued.value)) ?? '')
         navigator.vibrate?.(80)
         playTone(true)
         return

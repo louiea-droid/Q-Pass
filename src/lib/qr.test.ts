@@ -71,3 +71,9 @@ describe('category tickets', () => {
   })
   test('ticketRange with a letter', () => expect(ticketRange('0001', '0002', 'K')).toEqual(['K0001', 'K0002']))
 })
+
+test('parsePayload still reads QR codes printed with the old dash (Feast-K-0001) when scanning that event', () => {
+  expect(parsePayload('Feast-K-0001', 'Feast')).toEqual({ event: 'Feast', ticket: 'K0001' })
+  // At event "Fest-B" the same shape is that event's plain ticket.
+  expect(parsePayload('Fest-B-0001', 'Fest-B')).toEqual({ event: 'Fest-B', ticket: '0001' })
+})

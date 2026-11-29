@@ -27,6 +27,8 @@ create table if not exists tickets (
 -- Ticket numbers: at least 4 digits (0057), up to 9, no extra leading zeros (12345, not 012345).
 -- Events with categories put the category letter in front: A0057, K12345.
 alter table tickets drop constraint if exists tickets_ticket_check;
+-- Tickets made while ids had a dash (A-0001) lose it: A0001. Old QR codes with the dash still scan at their event.
+update tickets set ticket = regexp_replace(ticket, '^([A-Z])-', '\1') where ticket ~ '^[A-Z]-';
 alter table tickets add constraint tickets_ticket_check check (ticket ~ '^[A-Z]?(\d{4}|[1-9]\d{4,8})$');
 
 -- Ticket categories (Adults · A, Kids · K…): [{ "name", "letter", "from", "to" }]. Empty for a plain event.
@@ -43,6 +45,7 @@ create table if not exists log (
   method     text not null default ''
 );
 create index if not exists log_event_id on log (event, id desc);
+update log set ticket = regexp_replace(ticket, '^([A-Z])-', '\1') where ticket ~ '^[A-Z]-'; -- A-0001 → A0001, as in tickets
 
 -- Only the app's server (service_role key) may read or write. Browsers using the public key get nothing.
 -- Newer Supabase projects don't grant table access automatically, so grant it to the server role only.

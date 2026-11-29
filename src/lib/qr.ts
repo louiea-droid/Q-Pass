@@ -18,8 +18,13 @@ export function normalizeTicket(v: string | number): string | null {
 
 export const makePayload = (event: string, ticket: string) => `${event}-${ticket}`
 
-/** "<event>-<ticket>": the ticket follows the last dash ("Fest-B-0001" is event "Fest-B"; "Fest-B0001" is event "Fest", ticket B0001). */
-export function parsePayload(text: string): { event: string; ticket: string } | null {
+/**
+ * "<event>-<ticket>": the ticket follows the last dash ("Fest-B-0001" is event "Fest-B"; "Fest-B0001" is event "Fest", ticket B0001).
+ * Codes printed before tickets lost their dash ("Feast-K-0001") still work when scanned at that event (`currentEvent`).
+ */
+export function parsePayload(text: string, currentEvent?: string): { event: string; ticket: string } | null {
+  const old = /^(.+)-([A-Z])-(\d{4,9})$/.exec(text)
+  if (old && old[1] === currentEvent) return { event: old[1], ticket: normalizeTicket(old[2] + old[3])! }
   const m = /^(.+)-([A-Z]?\d{4,9})$/.exec(text)
   return m && isValidEventName(m[1]) ? { event: m[1], ticket: normalizeTicket(m[2])! } : null
 }

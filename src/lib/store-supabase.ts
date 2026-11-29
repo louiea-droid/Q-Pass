@@ -254,7 +254,7 @@ export async function checkIn(args: {
 }): Promise<ScanOutcome> {
   // The event's status is checked inside check_in (one trip per scan); until then treat it as open.
   const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [] }
-  const parsed = args.method === 'QR' ? parsePayload(args.payload ?? '') : null
+  const parsed = args.method === 'QR' ? parsePayload(args.payload ?? '', args.event) : null
   const scannedEvent = args.method === 'manual' ? event.name : (parsed?.event ?? null)
   const ticketNo = args.method === 'manual' ? args.ticket : parsed?.ticket
   const decide = (ticket: Ticket | undefined, e = event) =>
