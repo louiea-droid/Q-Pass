@@ -4,7 +4,7 @@ import type { EventInfo, Ticket } from './types'
 
 const event: EventInfo = {
   name: 'TAC Thanksgiving 2026', date: '2026-11-26', venue: 'Hall', details: '',
-  ticketFrom: '0000', ticketTo: '1000', status: 'open',
+  ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [],
 }
 const blank = (ticket: string, name = ''): Ticket =>
   ({ ticket, name, info: '', notes: '', checkedInAt: '', checkedInBy: '', method: '' })

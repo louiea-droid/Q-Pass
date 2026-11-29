@@ -1,0 +1,42 @@
+import type { Category, EventInfo } from './types'
+
+type HasCategories = Pick<EventInfo, 'categories'>
+
+/** "K-0001" → "K"; plain "0001" → "". */
+export const ticketLetter = (ticket: string) => (/^([A-Z])-/.exec(ticket)?.[1] ?? '')
+
+export const categoryOf = (event: HasCategories, ticket: string): Category | undefined => {
+  const letter = ticketLetter(ticket)
+  return letter ? event.categories.find((c) => c.letter === letter) : undefined
+}
+
+/** "K-0012 · Kids", or just the number on plain events. */
+export function ticketLabel(event: HasCategories, ticket: string): string {
+  const c = categoryOf(event, ticket)
+  return c ? `${ticket} · ${c.name}` : ticket
+}
+
+const size = (from: string, to: string) => Number(to) - Number(from) + 1
+
+export const eventTicketCount = (e: EventInfo) =>
+  e.categories.length ? e.categories.reduce((n, c) => n + size(c.from, c.to), 0) : size(e.ticketFrom, e.ticketTo)
+
+/** What's wrong with adding `c` next to `existing`, in words for the admin; null when it's fine. */
+export function categoryProblem(existing: Category[], c: Category): string | null {
+  const name = c.name.trim()
+  if (!name) return 'Give the category a name.'
+  if (name.length > 20) return 'Keep the category name to 20 characters.'
+  if (!/^[A-Z]$/.test(c.letter)) return 'The letter must be one letter, A to Z.'
+  if (existing.some((x) => x.letter === c.letter)) return `Letter ${c.letter} is already used.`
+  if (!/^\d{1,4}$/.test(c.from) || !/^\d{1,4}$/.test(c.to) || Number(c.from) < 1 || Number(c.to) < 1)
+    return 'Use ticket numbers from 1 to 9999.'
+  if (Number(c.from) > Number(c.to)) return 'The first ticket must come before the last.'
+  return null
+}
+
+/** A bare number typed on an event with categories is ambiguous: ask for the letter. */
+export function typedTicketProblem(event: HasCategories, ticket: string): string | null {
+  if (!event.categories.length || ticketLetter(ticket)) return null
+  const n = String(Number(ticket))
+  return `Add the letter: ${event.categories.map((c) => `${c.letter}-${n}`).join(' or ')}`
+}

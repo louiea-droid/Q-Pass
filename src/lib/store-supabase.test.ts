@@ -95,7 +95,7 @@ test('a rejected scan is answered without check_in, even if the log write fails'
 
 test('creating an event inserts the event and every ticket; listing reads past the 1,000-row page limit', async () => {
   const { createEvent, listTickets } = await import('./store-supabase')
-  await createEvent({ name: 'New Event', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '1000', status: 'open' })
+  await createEvent({ name: 'New Event', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [] })
   expect(tickets).toHaveLength(1001)
   expect(tickets[57]).toMatchObject({ event: 'New Event', ticket: '0057' })
   const listed = await listTickets('New Event')
@@ -137,7 +137,7 @@ test('removing tickets takes unused ones off the end, and refuses if any is give
 test('duplicate event names get a friendly message', async () => {
   const { createEvent } = await import('./store-supabase')
   await expect(
-    createEvent({ name: 'TAC Gala', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '0001', status: 'open' }),
+    createEvent({ name: 'TAC Gala', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '0001', status: 'open', categories: [] }),
   ).rejects.toThrow('An event with that name already exists.')
 })
 

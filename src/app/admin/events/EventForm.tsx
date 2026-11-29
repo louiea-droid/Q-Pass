@@ -74,7 +74,7 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
           setError('')
           const r = await createEventAction({
             name: name.trim(), date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')),
-            ticketFrom: from!, ticketTo: to!, status: 'open',
+            ticketFrom: from!, ticketTo: to!, status: 'open', categories: [],
           }).catch(() => ({ error: 'Couldn’t create the event. Check the connection and try again.' }))
           if (r.error) return setError(r.error)
           setCreated(name.trim())

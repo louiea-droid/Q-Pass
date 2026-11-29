@@ -1,0 +1,38 @@
+import { expect, test } from 'vitest'
+import { categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketProblem } from './categories'
+import type { EventInfo } from './types'
+
+const ev = {
+  categories: [
+    { name: 'Adults', letter: 'A', from: '0001', to: '1000' },
+    { name: 'Kids', letter: 'K', from: '0001', to: '0300' },
+  ],
+}
+const plain = { categories: [] }
+
+test('ticketLetter', () => {
+  expect(ticketLetter('K-0001')).toBe('K')
+  expect(ticketLetter('0001')).toBe('')
+})
+test('categoryOf finds the ticket’s category', () => expect(categoryOf(ev, 'K-0005')?.name).toBe('Kids'))
+test('ticketLabel adds the category name', () => {
+  expect(ticketLabel(ev, 'K-0012')).toBe('K-0012 · Kids')
+  expect(ticketLabel(plain, '0012')).toBe('0012')
+})
+test('eventTicketCount sums categories, or uses the plain range', () => {
+  expect(eventTicketCount({ ...ev, ticketFrom: '0001', ticketTo: '1000' } as unknown as EventInfo)).toBe(1300)
+  expect(eventTicketCount({ ...plain, ticketFrom: '0001', ticketTo: '1000' } as unknown as EventInfo)).toBe(1000)
+})
+test('typedTicketProblem asks for the letter on events with categories', () => {
+  expect(typedTicketProblem(ev, '0057')).toBe('Add the letter: A-57 or K-57')
+  expect(typedTicketProblem(ev, 'K-0057')).toBeNull()
+  expect(typedTicketProblem(plain, '0057')).toBeNull()
+})
+test('categoryProblem', () => {
+  expect(categoryProblem(ev.categories, { name: 'Kids 2', letter: 'K', from: '0001', to: '0010' })).toBe('Letter K is already used.')
+  expect(categoryProblem([], { name: '', letter: 'A', from: '0001', to: '0010' })).toBe('Give the category a name.')
+  expect(categoryProblem([], { name: 'Adults', letter: '1', from: '0001', to: '0010' })).toBe('The letter must be one letter, A to Z.')
+  expect(categoryProblem([], { name: 'Adults', letter: 'A', from: '0010', to: '0001' })).toBe('The first ticket must come before the last.')
+  expect(categoryProblem([], { name: 'Adults', letter: 'A', from: '0000', to: '0010' })).toBe('Use ticket numbers from 1 to 9999.')
+  expect(categoryProblem([], { name: 'Adults', letter: 'A', from: '0001', to: '1000' })).toBeNull()
+})

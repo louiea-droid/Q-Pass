@@ -3,28 +3,40 @@ const RESERVED = ['staff', 'events', 'log']
 /** Most tickets one event can have: they are all created (and their QR codes zipped) in one go. */
 export const MAX_TICKETS = 10_000
 
-/** Any whole number up to 9 digits, at least 4 digits long: 57 → "0057", 012345 → "12345". */
+const pad = (digits: string) => String(Number(digits)).padStart(4, '0')
+
+/**
+ * Any whole number up to 9 digits, at least 4 digits long: 57 → "0057", 012345 → "12345".
+ * With a category letter in front: "k57", "k 57", "K-0057" → "K-0057".
+ */
 export function normalizeTicket(v: string | number): string | null {
   const s = String(v).trim()
-  return /^\d{1,9}$/.test(s) ? String(Number(s)).padStart(4, '0') : null
+  if (/^\d{1,9}$/.test(s)) return pad(s)
+  const m = /^([A-Za-z])[\s-]?(\d{1,9})$/.exec(s)
+  return m ? `${m[1].toUpperCase()}-${pad(m[2])}` : null
 }
 
 export const makePayload = (event: string, ticket: string) => `${event}-${ticket}`
 
-export function parsePayload(text: string): { event: string; ticket: string } | null {
-  const i = text.lastIndexOf('-')
-  if (i <= 0) return null
-  const event = text.slice(0, i)
-  const ticket = text.slice(i + 1)
-  return /^\d{4,9}$/.test(ticket) && isValidEventName(event) ? { event, ticket: normalizeTicket(ticket)! } : null
+/**
+ * "<event>-<ticket>". A payload like "Fest-B-0001" splits two ways (event "Fest-B" ticket 0001,
+ * or event "Fest" ticket B-0001): the split matching `currentEvent` wins, else the letter form.
+ */
+export function parsePayload(text: string, currentEvent?: string): { event: string; ticket: string } | null {
+  const options = [/^(.+)-([A-Z]-\d{4,9})$/, /^(.+)-(\d{4,9})$/]
+    .map((re) => re.exec(text))
+    .filter((m): m is RegExpExecArray => !!m && isValidEventName(m[1]))
+    .map((m) => ({ event: m[1], ticket: normalizeTicket(m[2])! }))
+  return options.find((o) => o.event === currentEvent) ?? options[0] ?? null
 }
 
 export function isValidEventName(name: string): boolean {
   return /^[A-Za-z0-9 -]{1,40}$/.test(name) && name.trim() === name && !RESERVED.includes(name.toLowerCase())
 }
 
-export function ticketRange(from: string, to: string): string[] {
+export function ticketRange(from: string, to: string, letter = ''): string[] {
   const out: string[] = []
-  for (let n = Number(from); n <= Number(to); n++) out.push(String(n).padStart(4, '0'))
+  const prefix = letter ? `${letter}-` : ''
+  for (let n = Number(from); n <= Number(to); n++) out.push(prefix + String(n).padStart(4, '0'))
   return out
 }

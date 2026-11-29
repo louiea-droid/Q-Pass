@@ -2,6 +2,9 @@ export type Role = 'admin' | 'scanner'
 
 export type Staff = { name: string; role: Role }
 
+/** A ticket category inside one event, e.g. Kids: letter K, tickets K-0001 to K-0300. */
+export type Category = { name: string; letter: string; from: string; to: string }
+
 export type EventInfo = {
   name: string
   date: string
@@ -10,6 +13,8 @@ export type EventInfo = {
   ticketFrom: string
   ticketTo: string
   status: 'open' | 'closed'
+  /** Empty for a plain event (tickets 0001…); otherwise tickets are A-0001, K-0001… */
+  categories: Category[]
 }
 
 export type Ticket = {
@@ -44,6 +49,8 @@ export type ScanOutcome = {
   result: LogResult
   ticket?: string
   name?: string
+  /** The ticket's category name (Kids), for events with categories. */
+  category?: string
   message: string
   checkedInAt?: string
   checkedInBy?: string
