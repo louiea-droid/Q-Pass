@@ -1,5 +1,6 @@
 import { normalizeTicket } from './qr'
-import type { Ticket } from './types'
+import { categoryOf } from './categories'
+import type { Category, Ticket } from './types'
 
 const HEADER = ['Ticket', 'Name', 'Info', 'Notes', 'CheckedInAt', 'CheckedInBy', 'Method']
 
@@ -9,12 +10,18 @@ const cell = (v: string) => {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
 }
 
-/** CSV for Excel / Google Sheets. Ticket numbers are written as ="0001" so the zeros survive. */
-export function ticketsCsv(tickets: Ticket[]): string {
+/** CSV for Excel / Google Sheets. Ticket numbers are written as ="0001" so the zeros survive. Events with categories get a Category column. */
+export function ticketsCsv(tickets: Ticket[], categories: Category[] = []): string {
+  const withCat = categories.length > 0
+  const header = withCat ? [HEADER[0], 'Category', ...HEADER.slice(1)] : HEADER
   const rows = tickets.map((t) =>
-    [`="${t.ticket}"`, ...[t.name, t.info, t.notes, t.checkedInAt, t.checkedInBy, t.method].map(cell)].join(','),
+    [
+      `="${t.ticket}"`,
+      ...(withCat ? [cell(categoryOf({ categories }, t.ticket)?.name ?? '')] : []),
+      ...[t.name, t.info, t.notes, t.checkedInAt, t.checkedInBy, t.method].map(cell),
+    ].join(','),
   )
-  return [HEADER.join(','), ...rows].join('\r\n')
+  return [header.join(','), ...rows].join('\r\n')
 }
 
 /** One guest from an imported file. `line` is where the row starts in the file (1-based), for error messages. */

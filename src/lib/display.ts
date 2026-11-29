@@ -1,3 +1,5 @@
+import { ticketLetter } from './categories'
+import type { Category } from './types'
 /** Names are optional: the ticket number stands in as the headline when there is none. */
 export const headline = (t: { ticket?: string; name?: string }) => t.name?.trim() || `Ticket ${t.ticket ?? ''}`.trim()
 
@@ -10,13 +12,23 @@ export function matchTicket(
   t: { ticket: string; name: string; info: string; checkedInAt: string },
   query: string,
   filter: TicketFilter,
+  letter = '',
 ): boolean {
+  if (letter && ticketLetter(t.ticket) !== letter) return false
   if (filter === 'given' && !isGiven(t)) return false
   if (filter === 'notgiven' && isGiven(t)) return false
   if (filter === 'in' && !t.checkedInAt) return false
   if (filter === 'out' && t.checkedInAt) return false
   const q = query.trim().toLowerCase()
-  return !q || t.ticket.includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
+  return !q || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
+}
+
+/** Arrived / total for each category, in the event's order. */
+export function categoryCounts(categories: Category[], tickets: { ticket: string; checkedInAt: string }[]) {
+  return categories.map((c) => {
+    const mine = tickets.filter((t) => ticketLetter(t.ticket) === c.letter)
+    return { name: c.name, letter: c.letter, total: mine.length, here: mine.filter((t) => t.checkedInAt).length }
+  })
 }
 
 /** The desk's headline numbers, from the ticket list (the live refresh then keeps them current). */

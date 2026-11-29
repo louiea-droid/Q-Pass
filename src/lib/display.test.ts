@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { arrivalBuckets, headline, isGiven, matchTicket, mergeStaff, noShows, pickableEvents } from './display'
+import { describe, expect, test } from 'vitest'
+import { arrivalBuckets, categoryCounts, headline, isGiven, matchTicket, mergeStaff, noShows, pickableEvents } from './display'
 
 test('a named ticket is headed by the name', () => {
   expect(headline({ ticket: '0057', name: 'Juan Dela Cruz' })).toBe('Juan Dela Cruz')
@@ -82,4 +82,22 @@ test('pickableEvents: only open events, plus the one on screen even if closed', 
 test('the same person typed with different capitals or spaces is one row', () => {
   expect(mergeStaff([{ name: 'Luwi', count: 15 }, { name: 'Rose', count: 11 }, { name: 'luwi ', count: 6 }, { name: 'ryu', count: 2 }]))
     .toEqual([{ name: 'Luwi', count: 21 }, { name: 'Rose', count: 11 }, { name: 'ryu', count: 2 }])
+})
+
+describe('categories', () => {
+  const cats = [
+    { name: 'Adults', letter: 'A', from: '0001', to: '1000' },
+    { name: 'Kids', letter: 'K', from: '0001', to: '0300' },
+  ]
+  const t = (ticket: string, checkedInAt = '') => ({ ticket, name: '', info: '', checkedInAt })
+  test('search matches the ticket case-insensitively', () => expect(matchTicket(t('K-0012'), 'k-00', 'all')).toBe(true))
+  test('letter filter keeps one category', () => {
+    expect(matchTicket(t('A-0012'), '', 'all', 'K')).toBe(false)
+    expect(matchTicket(t('K-0012'), '', 'all', 'K')).toBe(true)
+  })
+  test('categoryCounts per category, in order', () =>
+    expect(categoryCounts(cats, [t('A-0001', 'x'), t('K-0001')])).toEqual([
+      { name: 'Adults', letter: 'A', total: 1, here: 1 },
+      { name: 'Kids', letter: 'K', total: 1, here: 0 },
+    ]))
 })

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { groupCounts, groupKey, parseTicketList, planGive } from './groups'
 
 const t = (ticket: string, name = '', checkedInAt = '') => ({ ticket, name, checkedInAt })
@@ -50,4 +50,12 @@ test('plan: tickets already given to someone else are reported, the same person 
 
 test('plan: numbers that are not in the event are reported as missing', () => {
   expect(planGive(list, ['0003', '0099'], 'Juan')).toEqual({ tickets: ['0003'], taken: [], missing: ['0099'] })
+})
+
+describe('parseTicketList with categories', () => {
+  test('letters, runs and lower case', () =>
+    expect(parseTicketList('A-12, k5 K10-12').numbers).toEqual(['A-0012', 'K-0005', 'K-0010', 'K-0011', 'K-0012']))
+  test('a run with the letter on both ends', () => expect(parseTicketList('K-10–K-12').numbers).toEqual(['K-0010', 'K-0011', 'K-0012']))
+  test('a run that switches letter is invalid', () => expect(parseTicketList('A10-K14')).toEqual({ numbers: [], invalid: ['A10-K14'] }))
+  test('plain numbers unchanged', () => expect(parseTicketList('12, 10-11').numbers).toEqual(['0012', '0010', '0011']))
 })
