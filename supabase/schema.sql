@@ -25,8 +25,12 @@ create table if not exists tickets (
 );
 
 -- Ticket numbers: at least 4 digits (0057), up to 9, no extra leading zeros (12345, not 012345).
+-- Events with categories put the category letter in front: A-0057, K-12345.
 alter table tickets drop constraint if exists tickets_ticket_check;
-alter table tickets add constraint tickets_ticket_check check (ticket ~ '^(\d{4}|[1-9]\d{4,8})$');
+alter table tickets add constraint tickets_ticket_check check (ticket ~ '^([A-Z]-)?(\d{4}|[1-9]\d{4,8})$');
+
+-- Ticket categories (Adults · A, Kids · K…): [{ "name", "letter", "from", "to" }]. Empty for a plain event.
+alter table events add column if not exists categories jsonb not null default '[]';
 
 create table if not exists log (
   id         bigint generated always as identity primary key,
@@ -103,7 +107,29 @@ returns json language sql stable security definer set search_path = public as $$
   )
 $$;
 
+-- Adds a ticket category and its tickets, in one step. On a plain event, p_existing names the tickets it already has:
+-- they are renamed 0001 → A-0001 in the same step, keeping names and check-ins, so a scan never sees half of it.
+create or replace function add_category(p_event text, p_category jsonb, p_existing jsonb default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  cats jsonb;
+begin
+  select categories into cats from events where name = p_event for update;
+  if not found then raise exception 'Event not found'; end if;
+  if p_existing is not null then
+    if cats <> '[]'::jsonb then raise exception 'This event already has categories.'; end if;
+    update tickets set ticket = (p_existing->>'letter') || '-' || ticket where event = p_event and ticket !~ '^[A-Z]-';
+    cats := jsonb_build_array(p_existing);
+  end if;
+  update events set categories = cats || jsonb_build_array(p_category) where name = p_event;
+  insert into tickets (event, ticket)
+    select p_event, (p_category->>'letter') || '-' || lpad(n::text, greatest(4, length(n::text)), '0')
+    from generate_series((p_category->>'from')::int, (p_category->>'to')::int) n;
+end $$;
+
 revoke all on function check_in(text, text, text, text, text) from public, anon, authenticated;
 revoke all on function dashboard(text) from public, anon, authenticated;
 grant execute on function check_in(text, text, text, text, text) to service_role;
 grant execute on function dashboard(text) to service_role;
+revoke all on function add_category(text, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function add_category(text, jsonb, jsonb) to service_role;

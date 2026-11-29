@@ -29,8 +29,7 @@ export function categoryProblem(existing: Category[], c: Category): string | nul
   if (name.length > 20) return 'Keep the category name to 20 characters.'
   if (!/^[A-Z]$/.test(c.letter)) return 'The letter must be one letter, A to Z.'
   if (existing.some((x) => x.letter === c.letter)) return `Letter ${c.letter} is already used.`
-  if (!/^\d{1,9}$/.test(c.from) || !/^\d{1,9}$/.test(c.to) || Number(c.from) < 1 || Number(c.to) < 1)
-    return 'Use whole numbers from 1, up to 9 digits.'
+  if (!/^\d{1,9}$/.test(c.from) || !/^\d{1,9}$/.test(c.to)) return 'Use whole numbers, up to 9 digits.'
   if (Number(c.from) > Number(c.to)) return 'The first ticket must come before the last.'
   if (Number(c.to) - Number(c.from) + 1 > MAX_TICKETS) return `A category can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`
   return null

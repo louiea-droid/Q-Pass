@@ -2,7 +2,8 @@ import 'server-only'
 import { decideCheckIn } from './checkin'
 import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
-import type { EventInfo, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
+import { categoryProblem } from './categories'
+import type { Category, EventInfo, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
 // Schema and the check_in / dashboard functions: supabase/schema.sql.
@@ -51,8 +52,31 @@ export async function ensureSchema(): Promise<void> {
 
 const toEvent = (r: Row): EventInfo => ({
   name: String(r.name), date: String(r.date ?? ''), venue: String(r.venue ?? ''), details: String(r.details ?? ''),
-  ticketFrom: String(r.ticket_from), ticketTo: String(r.ticket_to), status: r.status === 'closed' ? 'closed' : 'open', categories: [],
+  ticketFrom: String(r.ticket_from), ticketTo: String(r.ticket_to), status: r.status === 'closed' ? 'closed' : 'open',
+  categories: Array.isArray(r.categories) ? (r.categories as Category[]) : [],
 })
+
+/** Trimmed name, upper-case letter, numbers written like ticket numbers (1 → "0001"). Call after categoryProblem. */
+const cleanCategory = (c: Category): Category => ({
+  name: c.name.trim(), letter: c.letter.trim().toUpperCase(), from: normalizeTicket(c.from)!, to: normalizeTicket(c.to)!,
+})
+
+/** Validates a whole list of categories in order; returns them cleaned. Throws the first problem, in words for the admin. */
+function checkCategories(list: Category[]): Category[] {
+  const out: Category[] = []
+  for (const raw of list) {
+    const problem = categoryProblem(out, { ...raw, name: raw.name.trim(), letter: raw.letter.trim().toUpperCase() })
+    if (problem) throw new Error(problem)
+    out.push(cleanCategory(raw))
+  }
+  const total = out.reduce((n, c) => n + Number(c.to) - Number(c.from) + 1, 0)
+  if (total > MAX_TICKETS) throw new Error(`An event can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`)
+  return out
+}
+
+const noCategories = (e: EventInfo) => {
+  if (e.categories.length) throw new Error('This event has categories; add a category instead.')
+}
 
 export async function listEvents(): Promise<EventInfo[]> {
   return (await sb<Row[]>('events?select=*&order=created_at')).data.map(toEvent)
@@ -65,24 +89,52 @@ export async function getEvent(name: string): Promise<EventInfo | undefined> {
 export async function createEvent(e: EventInfo): Promise<void> {
   const name = e.name.trim()
   if (!isValidEventName(name)) throw new Error('Event name: letters, numbers, spaces and dashes only, up to 40 characters.')
-  const from = normalizeTicket(e.ticketFrom), to = normalizeTicket(e.ticketTo)
+  const categories = e.categories.length ? checkCategories(e.categories) : []
+  // With categories, the event's range spans them all (shown nowhere; kept so the column stays filled).
+  const nums = categories.flatMap((c) => [Number(c.from), Number(c.to)])
+  const from = categories.length ? normalizeTicket(Math.min(...nums)) : normalizeTicket(e.ticketFrom)
+  const to = categories.length ? normalizeTicket(Math.max(...nums)) : normalizeTicket(e.ticketTo)
   if (!from || !to || Number(from) > Number(to)) throw new Error('Ticket range must be two whole numbers (up to 9 digits), first ≤ last.')
-  if (Number(to) - Number(from) + 1 > MAX_TICKETS) throw new Error(`An event can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`)
+  if (!categories.length && Number(to) - Number(from) + 1 > MAX_TICKETS)
+    throw new Error(`An event can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`)
   try {
     await sb('events', {
       method: 'POST', headers: { Prefer: 'return=minimal' },
-      body: { name, date: e.date, venue: e.venue, details: e.details, ticket_from: from, ticket_to: to, status: 'open' },
+      body: {
+        name, date: e.date, venue: e.venue, details: e.details, ticket_from: from, ticket_to: to, status: 'open',
+        ...(categories.length && { categories }),
+      },
     })
   } catch (err) {
     throw (err as Error).message === 'Duplicate' ? new Error('An event with that name already exists.') : err
   }
-  await sb('tickets', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: ticketRange(from, to).map((ticket) => ({ event: name, ticket })) })
+  const ids = categories.length ? categories.flatMap((c) => ticketRange(c.from, c.to, c.letter)) : ticketRange(from, to)
+  await sb('tickets', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: ids.map((ticket) => ({ event: name, ticket })) })
+}
+
+/**
+ * Adds a ticket category and creates its tickets. On a plain event, `existing` names the tickets it already has
+ * (e.g. Adults · A): in the same database step they are renamed 0001 → A-0001, keeping names and check-ins.
+ */
+export async function addCategory(name: string, category: Category, existing?: { name: string; letter: string }): Promise<void> {
+  const e = await getEvent(name)
+  if (!e) throw new Error('Event not found')
+  let current = e.categories
+  let renamed: Category | null = null
+  if (!current.length) {
+    if (!existing) throw new Error('Name the tickets this event already has first.')
+    renamed = checkCategories([{ ...existing, from: e.ticketFrom, to: e.ticketTo }])[0]
+    current = [renamed]
+  } else if (existing) throw new Error('This event already has categories.')
+  const added = checkCategories([...current, category]).at(-1)!
+  await sb('rpc/add_category', { method: 'POST', body: { p_event: name, p_category: added, p_existing: renamed } })
 }
 
 /** Adds `count` tickets after the event's last one. Returns the new last ticket number. */
 export async function addTickets(name: string, count: number): Promise<string> {
   const e = await getEvent(name)
   if (!e) throw new Error('Event not found')
+  noCategories(e)
   if (!Number.isInteger(count) || count < 1) throw new Error('Type how many tickets to add, like 50.')
   const to = normalizeTicket(Number(e.ticketTo) + count)
   if (!to) throw new Error('That goes past the biggest ticket number (9 digits).')
@@ -103,6 +155,7 @@ export async function addTickets(name: string, count: number): Promise<string> {
 export async function removeTickets(name: string, count: number): Promise<string> {
   const e = await getEvent(name)
   if (!e) throw new Error('Event not found')
+  noCategories(e)
   if (!Number.isInteger(count) || count < 1) throw new Error('Type how many tickets to remove, like 50.')
   const to = Number(e.ticketTo) - count
   if (to < Number(e.ticketFrom)) throw new Error(`This event has ${(Number(e.ticketTo) - Number(e.ticketFrom) + 1).toLocaleString('en')} tickets; keep at least one.`)

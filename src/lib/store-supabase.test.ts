@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 
@@ -235,4 +235,66 @@ test('a good scan is one database trip: no separate event lookup', async () => {
   const { checkIn } = await import('./store-supabase')
   await checkIn({ payload: 'TAC Gala-0001', event: 'TAC Gala', staff, method: 'QR' })
   expect(reqs.map((x) => x.path)).toEqual(['rpc/check_in'])
+})
+
+describe('categories', () => {
+  const adults = { name: 'Adults', letter: 'A', from: '0001', to: '1000' }
+  const kids = { name: 'Kids', letter: 'K', from: '0001', to: '0300' }
+
+  test('an event lists its categories', async () => {
+    eventsRows = [{ ...eventsRows[0], categories: [adults, kids] }]
+    const { getEvent } = await import('./store-supabase')
+    expect((await getEvent('TAC Gala'))!.categories).toEqual([adults, kids])
+  })
+
+  test('creating an event with categories stores them and makes every category’s tickets', async () => {
+    const { createEvent } = await import('./store-supabase')
+    await createEvent({ name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open', categories: [adults, kids] })
+    expect(eventsRows.at(-1)).toMatchObject({ name: 'Feast', categories: [adults, kids], ticket_from: '0001', ticket_to: '1000' })
+    expect(tickets).toHaveLength(1300)
+    expect(tickets[0]).toMatchObject({ event: 'Feast', ticket: 'A-0001' })
+    expect(tickets.at(-1)).toMatchObject({ ticket: 'K-0300' })
+  })
+
+  test('creating an event refuses a duplicate letter or too many tickets', async () => {
+    const { createEvent } = await import('./store-supabase')
+    const e = { name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open' as const }
+    await expect(createEvent({ ...e, categories: [adults, { ...kids, letter: 'A' }] })).rejects.toThrow('Letter A is already used.')
+    await expect(createEvent({ ...e, categories: [adults, { ...kids, to: '9999' }] })).rejects.toThrow('up to 10,000 tickets')
+    expect(tickets).toHaveLength(0)
+  })
+
+  test('splitting a plain event renames its tickets and adds the new category in one database step', async () => {
+    rpc.add_category = () => null
+    const { addCategory } = await import('./store-supabase')
+    await addCategory('TAC Gala', kids, { name: 'Adults', letter: 'A' })
+    expect(reqs.find((q) => q.path === 'rpc/add_category')!.body).toEqual({
+      p_event: 'TAC Gala',
+      p_category: kids,
+      p_existing: { name: 'Adults', letter: 'A', from: '0000', to: '1000' },
+    })
+  })
+
+  test('splitting a plain event needs a name for the tickets it already has', async () => {
+    const { addCategory } = await import('./store-supabase')
+    await expect(addCategory('TAC Gala', kids)).rejects.toThrow('Name the tickets this event already has first.')
+    await expect(addCategory('TAC Gala', kids, { name: 'Adults', letter: 'K' })).rejects.toThrow('Letter K is already used.')
+    expect(reqs.some((q) => q.path === 'rpc/add_category')).toBe(false)
+  })
+
+  test('adding a category to an event that has categories', async () => {
+    eventsRows = [{ ...eventsRows[0], categories: [adults] }]
+    rpc.add_category = () => null
+    const { addCategory } = await import('./store-supabase')
+    await expect(addCategory('TAC Gala', { ...kids, letter: 'A' })).rejects.toThrow('Letter A is already used.')
+    await addCategory('TAC Gala', kids)
+    expect(reqs.find((q) => q.path === 'rpc/add_category')!.body).toEqual({ p_event: 'TAC Gala', p_category: kids, p_existing: null })
+  })
+
+  test('adding or removing plain tickets is refused on an event with categories', async () => {
+    eventsRows = [{ ...eventsRows[0], categories: [adults] }]
+    const { addTickets, removeTickets } = await import('./store-supabase')
+    await expect(addTickets('TAC Gala', 5)).rejects.toThrow('This event has categories; add a category instead.')
+    await expect(removeTickets('TAC Gala', 5)).rejects.toThrow('This event has categories; add a category instead.')
+  })
 })
