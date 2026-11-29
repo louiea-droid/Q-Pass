@@ -87,7 +87,7 @@ const ADMIN: Topic[] = [
   {
     q: 'Check someone in by hand, or undo it',
     steps: [
-      'On the Check-in desk, search by name or ticket number and tap “Check in”.',
+      'On the Desk, search by name or ticket number and tap “Check in”.',
       'Let someone in by mistake? Use Undo next to their check-in.',
     ],
   },

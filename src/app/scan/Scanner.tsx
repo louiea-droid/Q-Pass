@@ -379,7 +379,7 @@ export default function Scanner({ events, staff, share }: { events: string[]; st
             </p>
             {staff.role === 'admin' && (
               <Link href="/admin" className="rounded-xl px-3 py-3 font-semibold hover:bg-soft">
-                Check-in desk
+                Desk
               </Link>
             )}
             <InstallButton className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left font-semibold hover:bg-soft" />

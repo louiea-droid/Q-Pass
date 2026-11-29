@@ -71,7 +71,7 @@ Phones only allow the camera on secure (https) sites. To try it on your own netw
 2. On <https://vercel.com>, choose **Add New → Project** and import the repository. Vercel detects Next.js by itself.
 3. Before deploying, open **Environment Variables** and add the same values as in `.env.local`. To change them later, go to **Settings → Environment Variables**, then redeploy.
 4. Under **Settings → Functions**, set the region to the one closest to your Supabase project (e.g. Singapore), so each scan is quick.
-5. Deploy. Then open the site, sign in as admin, and use **Share scanner** on the Check-in desk to get volunteers in.
+5. Deploy. Then open the site, sign in as admin, and use **Share scanner** on the Desk to get volunteers in.
 6. Vercel builds again by itself every time you push to GitHub.
 
 ## Handing out tickets
@@ -83,8 +83,8 @@ For single tickets, open **Tickets**, find the ticket number you are handing ove
 ## Day before the event
 
 - Open the app (this also wakes Supabase if it paused). Make sure the event is **open** on the Events page.
-- On the Check-in desk, click **Share scanner**. Volunteers point their phone camera at the QR code, then sign in with their own name and the scanner passcode (tap **Show** to read it out). They only get the scanner, never the admin pages.
-- Scan one test ticket, then undo it on the Check-in desk.
+- On the Desk, click **Share scanner**. Volunteers point their phone camera at the QR code, then sign in with their own name and the scanner passcode (tap **Show** to read it out). They only get the scanner, never the admin pages.
+- Scan one test ticket, then undo it on the Desk.
 - Charge the phones. Mobile data is a good backup if the venue Wi-Fi drops; the app needs internet.
 
 ## During the event

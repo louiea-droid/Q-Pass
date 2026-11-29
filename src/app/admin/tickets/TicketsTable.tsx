@@ -329,7 +329,7 @@ export default function TicketsTable({ event, tickets, readOnly }: { event: stri
                           <button
                             onClick={() => remove({ ticket: t.ticket, name: saved[t.ticket].name })}
                             disabled={!!t.checkedInAt || state === 'saving'}
-                            title={t.checkedInAt ? 'Already checked in. Undo the check-in on the Check-in desk first.' : undefined}
+                            title={t.checkedInAt ? 'Already checked in. Undo the check-in on the Desk first.' : undefined}
                             aria-label={`Remove ${saved[t.ticket].name} from ticket ${t.ticket}`}
                             className="h-8 rounded-md border border-bad/40 px-2.5 text-[13px] font-semibold text-bad-text transition-colors duration-150 hover:bg-bad/10 disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:opacity-60"
                           >
