@@ -98,7 +98,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
         files.push({ name: `${t}.png`, data: new Uint8Array(await (await ticketPng(event, t, caption(t))).arrayBuffer()) })
         if (i % 10 === 9) setBusy({ done: i + 1, total: tickets.length })
       }
-      save(new Blob([zip(files)], { type: 'application/zip' }), `${safe(event)}${category ? `-${safe(category.name)}` : ''}-QR-codes${label}.zip`)
+      save(new Blob([zip(files)], { type: 'application/zip' }), category ? `${safe(event)}-${safe(category.name)}${label}.zip` : `${safe(event)}-QR-codes${label}.zip`)
       toast(`Downloaded ${n(tickets.length)} QR code${tickets.length === 1 ? '' : 's'} in one zip file.`)
     } catch {
       setError('Couldn’t make the zip file. Try again.')
