@@ -45,7 +45,8 @@ export function typedTicketProblem(event: HasCategories, ticket: string): string
 /** What the ticket box keeps of what was typed: up to 9 digits, after one of the event's letters if one comes right before them. */
 export function typedTicketInput(raw: string, letters: string[]): string {
   const digits = raw.replace(/\D/g, '').slice(0, 9)
-  const m = /([A-Za-z])[\s#.-]*\d/.exec(raw)
+  // A letter that stands alone (start of the box, or after a space): the "t" ending "Ticket 0057" doesn't count.
+  const m = /(?:^|\s)([A-Za-z])[\s#.-]*\d/.exec(raw.trim())
   const letter = m && letters.includes(m[1].toUpperCase()) ? m[1].toUpperCase() : ''
   // Keep a lone letter while it's being typed, before any digits.
   const lone = !digits && letters.includes(raw.trim().toUpperCase()) ? raw.trim().toUpperCase() : ''

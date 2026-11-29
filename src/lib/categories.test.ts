@@ -48,4 +48,7 @@ test('typedTicketInput keeps digits, and one of the event’s letters right befo
   expect(typedTicketInput('Ticket 0057', ['A', 'K'])).toBe('0057')
   expect(typedTicketInput('k', ['A', 'K'])).toBe('K')
   expect(typedTicketInput('k57', [])).toBe('57')
+  expect(typedTicketInput('Ticket 0057', ['T'])).toBe('0057')
+  expect(typedTicketInput('No. 57', ['O'])).toBe('57')
+  expect(typedTicketInput('Ticket T57', ['T'])).toBe('T57')
 })

@@ -526,7 +526,12 @@ export default function Scanner({
                   // On an event with categories a bare number could be A-57 or K-57 (checked here too, so it works offline).
                   const typed = normalizeTicket(t)
                   const problem = typed && typedTicketProblem(cats, typed)
-                  if (problem) return setError(problem)
+                  if (problem) {
+                    // Clear the last guest's card, so it can't be read as this one.
+                    setOutcome(null)
+                    setSavedOffline(null)
+                    return setError(problem)
+                  }
                   resume()
                   run({ event, method: 'manual', value: t, at: new Date().toISOString(), by: staff.name })
                 }}
