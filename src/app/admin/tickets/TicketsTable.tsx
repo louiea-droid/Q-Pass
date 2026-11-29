@@ -7,17 +7,21 @@ import GiveTickets, { GiveButton } from './GiveTickets'
 import { groupCounts, groupKey } from '@/lib/groups'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket, type TicketFilter } from '@/lib/display'
-import type { Category, Ticket } from '@/lib/types'
+import { ticketChanges, type TicketCells as Fields } from '@/lib/columns'
+import type { Category, GuestColumn, Ticket } from '@/lib/types'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
 
-type Fields = { name: string; info: string; notes: string }
-type Col = keyof Fields
+type Col = string
 type RowState = 'saving' | 'saved' | 'error'
 
-const COLS: { key: Col; label: string; width: string }[] = [
+const extraKey = (id: string) => `x:${id}`
+
+/** Name, Address, the event's own columns, then Note. */
+const tableColumns = (columns: GuestColumn[]): { key: Col; label: string; width: string }[] => [
   { key: 'name', label: 'Name', width: 'min-w-56' },
-  { key: 'info', label: 'Details', width: 'min-w-48' },
+  { key: 'info', label: 'Address', width: 'min-w-56' },
+  ...columns.map((c) => ({ key: extraKey(c.id), label: c.name, width: 'min-w-40' })),
   { key: 'notes', label: 'Note', width: 'min-w-48' },
 ]
 const FILTERS: { id: TicketFilter; label: string }[] = [
@@ -27,9 +31,12 @@ const FILTERS: { id: TicketFilter; label: string }[] = [
   { id: 'in', label: 'Checked in' },
 ]
 
-const fields = (t: Ticket): Fields => ({ name: t.name, info: t.info, notes: t.notes })
-const same = (a?: Fields, b?: Fields) => !a || !b || (a.name === b.name && a.info === b.info && a.notes === b.notes)
-const byTicket = (tickets: Ticket[]) => Object.fromEntries(tickets.map((t) => [t.ticket, fields(t)]))
+const fields = (t: Ticket, columns: GuestColumn[]): Fields => ({
+  name: t.name, info: t.info, notes: t.notes,
+  ...Object.fromEntries(columns.map((c) => [extraKey(c.id), t.extra?.[c.id] ?? ''])),
+})
+const same = (a?: Fields, b?: Fields) => !a || !b || Object.keys({ ...a, ...b }).every((k) => (a[k] ?? '') === (b[k] ?? ''))
+const byTicket = (tickets: Ticket[], columns: GuestColumn[]) => Object.fromEntries(tickets.map((t) => [t.ticket, fields(t, columns)]))
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
 
 export default function TicketsTable({
@@ -37,19 +44,22 @@ export default function TicketsTable({
   tickets,
   readOnly,
   categories = [],
+  columns = [],
 }: {
   event: string
   tickets: Ticket[]
   readOnly: boolean
   categories?: Category[]
+  columns?: GuestColumn[]
 }) {
-  const [draft, setDraft] = useState<Record<string, Fields>>(() => byTicket(tickets))
+  const COLS = tableColumns(columns)
+  const [draft, setDraft] = useState<Record<string, Fields>>(() => byTicket(tickets, columns))
   const [saved, setSaved] = useState<Record<string, Fields>>(draft)
   // Fresh data from the server (after "Import names" or a refresh): take it, except on rows being edited right now.
   const [seen, setSeen] = useState(tickets)
   if (tickets !== seen) {
     setSeen(tickets)
-    const fresh = byTicket(tickets)
+    const fresh = byTicket(tickets, columns)
     setDraft((d) => Object.fromEntries(tickets.map((t) => [t.ticket, same(d[t.ticket], saved[t.ticket]) ? fresh[t.ticket] : d[t.ticket]])))
     setSaved(fresh)
   }
@@ -111,8 +121,7 @@ export default function TicketsTable({
     setRowState((r) => ({ ...r, [ticket]: 'saving' }))
     try {
       // Only the fields that changed, so this never writes back stale values over someone else's edit.
-      const changed = Object.fromEntries((['name', 'info', 'notes'] as const).filter((k) => d[k] !== s[k]).map((k) => [k, d[k]]))
-      const r = await updateTicketAction(event, ticket, changed)
+      const r = await updateTicketAction(event, ticket, ticketChanges(d, s))
       if (r.error) throw new Error(r.error)
       setSaved((x) => ({ ...x, [ticket]: d }))
       setRowState((x) => ({ ...x, [ticket]: 'saved' }))
@@ -127,7 +136,7 @@ export default function TicketsTable({
     }
   }
 
-  // "Ungive": clear the person's name, details and notes so the ticket is free again.
+  // "Ungive": clear the person's name, address, notes and extra columns so the ticket is free again.
   async function remove(t: { ticket: string; name: string }) {
     const ok = await confirmDialog({
       title: `Remove ${t.name}?`,
@@ -135,10 +144,11 @@ export default function TicketsTable({
       action: 'Remove',
     })
     if (!ok) return
-    const blank = { name: '', info: '', notes: '' }
+    const blank = Object.fromEntries(COLS.map((c) => [c.key, ''])) as Fields
     setRowState((x) => ({ ...x, [t.ticket]: 'saving' }))
     try {
-      const r = await updateTicketAction(event, t.ticket, blank)
+      const extra = Object.fromEntries(columns.map((c) => [c.id, '']))
+      const r = await updateTicketAction(event, t.ticket, { name: '', info: '', notes: '', ...(columns.length && { extra }) })
       if (r.error) throw new Error(r.error)
       setDraft((x) => ({ ...x, [t.ticket]: blank }))
       setSaved((x) => ({ ...x, [t.ticket]: blank }))

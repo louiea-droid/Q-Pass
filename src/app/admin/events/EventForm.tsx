@@ -5,9 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { createEventAction, deleteEventAction, updateEventAction } from '../../actions'
 import { MAX_TICKETS, isValidEventName, normalizeTicket } from '@/lib/qr'
-import type { EventInfo } from '@/lib/types'
+import { cleanColumns, columnsProblem } from '@/lib/columns'
+import type { EventInfo, GuestColumn } from '@/lib/types'
+import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
 import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftProblems, draftsToCategories, emptyDraft } from './Categories'
+import GuestColumns from './GuestColumns'
 
 const input =
   'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
@@ -23,6 +26,7 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
   const [range, setRange] = useState({ from: '', to: '' })
   // null = one plain range; otherwise the categories being typed (Adults · A, Kids · K…).
   const [cats, setCats] = useState<DraftCategory[] | null>(null)
+  const [columns, setColumns] = useState<GuestColumn[]>([])
   const [error, setError] = useState('')
   const [created, setCreated] = useState('')
   const [pending, start] = useTransition()
@@ -88,18 +92,21 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
           if (rangeProblem) return setError(rangeProblem)
           if (rangeEmpty) return setError('Type the first and last ticket number.')
         }
+        const columnProblem = columnsProblem(columns)
+        if (columnProblem) return setError(columnProblem)
         const f = new FormData(ev.currentTarget)
         start(async () => {
           setError('')
           const r = await createEventAction({
             name: name.trim(), date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')),
-            ticketFrom: cats ? '' : from!, ticketTo: cats ? '' : to!, status: 'open', categories: cats ? draftsToCategories(cats) : [], columns: [],
+            ticketFrom: cats ? '' : from!, ticketTo: cats ? '' : to!, status: 'open', categories: cats ? draftsToCategories(cats) : [], columns: cleanColumns(columns),
           }).catch(() => ({ error: 'Couldn’t create the event. Check the connection and try again.' }))
           if (r.error) return setError(r.error)
           setCreated(name.trim())
           setName('')
           setRange({ from: '', to: '' })
           setCats(null)
+          setColumns([])
           setOpen(false)
           router.refresh()
         })
@@ -227,6 +234,14 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
       </fieldset>
       )}
 
+      <GuestColumns
+        value={columns}
+        onChange={(c) => {
+          setColumns(c)
+          setError('')
+        }}
+      />
+
       {error && (
         <p role="alert" className="font-semibold text-bad-text">
           {error}
@@ -275,6 +290,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
   const [dirty, setDirty] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [opened, setOpened] = useState(0) // remounts the form on each open, so it starts from the saved values
+  const [columns, setColumns] = useState<GuestColumn[]>(event.columns)
   const [pending, start] = useTransition()
   const open = event.status === 'open'
 
@@ -475,6 +491,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
           if (e.newState !== 'open') return
           setOpened((n) => n + 1)
           setDirty(false)
+          setColumns(event.columns)
           setMode('add')
           setHowMany('')
           setError(null)
@@ -510,7 +527,21 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             ev.preventDefault()
             const f = new FormData(ev.currentTarget)
             if (howMany.trim() && !count) return setError({ where: 'details', text: `Type how many tickets to ${mode}, like 50.` })
-            save({ date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')) }, 'details', mode === 'add' ? count : -count)
+            const columnProblem = columnsProblem(columns)
+            if (columnProblem) return setError({ where: 'details', text: columnProblem })
+            const kept = cleanColumns(columns)
+            const changed = JSON.stringify(kept) !== JSON.stringify(event.columns)
+            // Removing a column deletes what was typed in it for every guest: ask first.
+            const gone = event.columns.filter((c) => !kept.some((k) => k.id === c.id)).map((c) => c.name)
+            const patch = { date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')), ...(changed && { columns: kept }) }
+            const go = () => save(patch, 'details', mode === 'add' ? count : -count)
+            if (!gone.length) return go()
+            const names = gone.join(', ')
+            confirmDialog({
+              title: `Remove ${names}?`,
+              message: `What’s typed in ${gone.length > 1 ? 'these columns' : 'this column'} for every guest is deleted.`,
+              action: gone.length > 1 ? 'Remove columns' : 'Remove column',
+            }).then((yes) => yes && go())
           }}
         >
           <label className={label}>
@@ -583,6 +614,17 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             </p>
           </fieldset>
           )}
+          <div className="sm:col-span-2">
+            <GuestColumns
+              value={columns}
+              saved={event.columns}
+              onChange={(c) => {
+                setColumns(c)
+                setDirty(true)
+                setError(null)
+              }}
+            />
+          </div>
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4 sm:col-span-2">
             {error?.where === 'details' && <p role="alert" className="mr-auto text-sm font-semibold text-bad-text">{error.text}</p>}
             <button type="button" popoverTarget={dialogId} popoverTargetAction="hide" className={secondary}>

@@ -27,3 +27,16 @@ export function columnsProblem(columns: GuestColumn[]): string | null {
   }
   return null
 }
+
+/** A table row's cells: name, info (Address), notes, and "x:<id>" for each extra column. */
+export type TicketCells = { name: string; info: string; notes: string } & Record<string, string>
+
+/** The cells that differ from what's saved, as an update: name/info/notes as they are, extra columns under `extra` by id. */
+export function ticketChanges(draft: TicketCells, saved: TicketCells) {
+  const changed = Object.keys(draft).filter((k) => draft[k] !== saved[k])
+  const extra = Object.fromEntries(changed.filter((k) => k.startsWith('x:')).map((k) => [k.slice(2), draft[k]]))
+  return {
+    ...Object.fromEntries((['name', 'info', 'notes'] as const).filter((k) => changed.includes(k)).map((k) => [k, draft[k]])),
+    ...(Object.keys(extra).length && { extra }),
+  }
+}

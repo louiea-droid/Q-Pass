@@ -82,7 +82,7 @@ export default function ImportGuests({ event, closed }: { event: string; closed:
           </button>
         </div>
         <p className="mt-1 text-sm text-muted">
-          A CSV file from Excel or Google Sheets. Columns: Ticket, Name, and optional Details and Notes. Blank cells keep what’s
+          A CSV file from Excel or Google Sheets. Columns: Ticket, Name, and optional Address, this event’s own columns and Notes. Blank cells keep what’s
           already there. A file from Download list works too.
         </p>
 

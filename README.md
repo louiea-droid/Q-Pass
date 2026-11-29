@@ -78,7 +78,11 @@ Phones only allow the camera on secure (https) sites. To try it on your own netw
 
 For a family or group, click **Give tickets**, type one name, then type the ticket numbers you handed over, separated by a space or comma (`10-14` adds a run). It won't overwrite tickets already given to someone else. To take tickets back, click **Remove** on their rows. Tickets with the same name count as one group, and the scanner shows how many of the group are already in (for example "Group: 2 of 5 here").
 
-For single tickets, open **Tickets**, find the ticket number you are handing over, and type the person's name (plus any details). A ticket with a name counts as **given**; clear the name to make it not given again. Press **Enter** to jump to the next ticket's name. Changes save on their own. Names are optional: a ticket with no name still works at the door.
+For single tickets, open **Tickets**, find the ticket number you are handing over, and type the person's name (plus their address). A ticket with a name counts as **given**; clear the name to make it not given again. Press **Enter** to jump to the next ticket's name. Changes save on their own. Names are optional: a ticket with no name still works at the door.
+
+## Guest columns
+
+Every guest has a **Name**, **Address** and **Note**. If an event needs more, like a phone number or a table number, add your own columns when you create the event, or later from its page: **Edit details → Guest columns → + Add column**. Each event has its own columns (up to 10). They show on the Tickets page and in the CSV download, the blank guest list and the guest upload, matched by column name. Renaming a column keeps what's typed in it; removing one asks first, then deletes it for every guest.
 
 ## Ticket types (adults and kids)
 

@@ -135,7 +135,7 @@ export default function GiveTickets({
         </label>
         <label className="flex flex-col gap-1 text-sm font-bold">
           <span>
-            Details <span className="font-medium text-muted">(optional)</span>
+            Address <span className="font-medium text-muted">(optional)</span>
           </span>
           <input value={info} autoComplete="off" onChange={(e) => setInfo(e.target.value)} className={input} />
         </label>

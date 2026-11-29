@@ -155,7 +155,7 @@ function Guest({
         <div className="grid gap-3 sm:grid-cols-3">
           {(['name', 'info', 'notes'] as const).map((k) => (
             <label key={k} className="flex flex-col gap-1.5 text-sm font-bold capitalize">
-              {k === 'info' ? 'Group or info' : k}
+              {k === 'info' ? 'Address' : k}
               <input
                 value={draft[k]}
                 autoComplete="off"

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanColumns, columnsProblem, nextColumnId } from './columns'
+import { cleanColumns, columnsProblem, nextColumnId, ticketChanges } from './columns'
 
 const col = (id: string, name: string) => ({ id, name })
 
@@ -24,3 +24,9 @@ test('a renamed column keeps its id, and is fine', () => {
 
 test('cleanColumns trims names and drops rows left blank', () =>
   expect(cleanColumns([col('c1', ' Phone '), col('c2', '  ')])).toEqual([col('c1', 'Phone')]))
+
+test('ticketChanges sends only changed cells; extra columns go under extra by id', () => {
+  const saved = { name: 'Ann', info: '1 Main St', notes: '', 'x:c1': '0917', 'x:c2': '' }
+  expect(ticketChanges({ ...saved, info: '2 Main St', 'x:c2': '4' }, saved)).toEqual({ info: '2 Main St', extra: { c2: '4' } })
+  expect(ticketChanges(saved, saved)).toEqual({})
+})
