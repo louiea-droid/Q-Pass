@@ -49,8 +49,6 @@ export type ScanOutcome = {
   result: LogResult
   ticket?: string
   name?: string
-  /** The ticket's category name (Kids), for events with categories. */
-  category?: string
   message: string
   checkedInAt?: string
   checkedInBy?: string

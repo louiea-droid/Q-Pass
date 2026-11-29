@@ -1,6 +1,7 @@
 import { currentStaff } from '@/lib/guard'
+import { typedTicketProblem } from '@/lib/categories'
 import { normalizeTicket } from '@/lib/qr'
-import { checkIn } from '@/lib/store'
+import { checkIn, getEvent } from '@/lib/store'
 import type { ScanOutcome } from '@/lib/types'
 
 /**
@@ -20,6 +21,10 @@ export async function POST(request: Request) {
     if (method === 'QR') return Response.json(await checkIn({ payload: value, event, staff: who, method }))
     const ticket = normalizeTicket(value)
     if (!ticket) return Response.json({ result: 'not_found', message: 'Type a ticket number, like 0057' } satisfies ScanOutcome)
+    // On an event with categories a bare number could be A-57 or K-57: ask for the letter.
+    const e = /^[A-Z]-/.test(ticket) ? undefined : await getEvent(event)
+    const problem = e && typedTicketProblem(e, ticket)
+    if (problem) return Response.json({ result: 'not_found', message: problem } satisfies ScanOutcome)
     return Response.json(await checkIn({ payload: null, event, ticket, staff: who, method }))
   } catch (e) {
     return Response.json({ error: (e as Error).message || 'Couldn’t save' }, { status: 503 })

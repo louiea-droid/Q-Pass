@@ -61,7 +61,7 @@ export function isNetworkError(e: unknown, online: boolean): boolean {
 }
 
 const ticketOf = (s: Omit<QueuedScan, 'id'>) => {
-  if (s.method === 'QR') return parsePayload(s.value)
+  if (s.method === 'QR') return parsePayload(s.value, s.event)
   const ticket = normalizeTicket(s.value)
   return ticket ? { event: s.event, ticket } : null
 }

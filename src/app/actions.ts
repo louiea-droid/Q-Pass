@@ -4,8 +4,8 @@ import { requireStaff } from '@/lib/guard'
 import { parseGuestCsv, planImport } from '@/lib/csv'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addTickets, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
-import type { EventInfo, ScanOutcome } from '@/lib/types'
+import { addCategory, addTickets, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import type { Category, EventInfo, ScanOutcome } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
 
@@ -61,6 +61,15 @@ export async function createEventAction(e: EventInfo): Promise<ActionResult> {
   return attempt(() => createEvent({ ...e, name: e.name.trim(), status: 'open' }))
 }
 
+/** Adds a ticket category. On a plain event, `existing` names the tickets it already has (they become A-0001…). */
+export async function addCategoryAction(event: string, category: Category, existing?: { name: string; letter: string }): Promise<ActionResult> {
+  await requireStaff('admin')
+  return attempt(async () => {
+    await requireOpenEvent(event)
+    await addCategory(event, category, existing)
+  })
+}
+
 /** `change` = tickets to add (+) or remove (−) at the end. The name and first ticket are locked. */
 export async function updateEventAction(name: string, patch: Partial<Omit<EventInfo, 'name'>>, change = 0): Promise<ActionResult & { lastTicket?: string }> {
   await requireStaff('admin')
@@ -85,7 +94,7 @@ export async function giveTicketsAction(
   const who = name.trim()
   const list = [...new Set(numbers.map(normalizeTicket))]
   if (!who) return { error: 'Type the name of the person receiving the tickets.' }
-  if (!list.length || list.includes(null)) return { error: 'Type the ticket numbers, like 12, 57, 103.' }
+  if (!list.length || list.includes(null)) return { error: 'Type the ticket numbers, like 12, 57, 103 (or A-12, K-5).' }
   if (list.length > 50) return { error: 'Give up to 50 tickets at a time.' }
   try {
     await requireOpenEvent(event)
