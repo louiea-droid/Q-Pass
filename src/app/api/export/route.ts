@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!e) return new Response('Event not found', { status: 404 })
   const kind = params.get('only') === 'noshow' ? 'no-shows' : params.get('template') ? 'guest list template' : 'tickets'
   const tickets = await listTickets(event)
-  const body = kind === 'no-shows' ? ticketsCsv(noShows(tickets), e.categories) : kind === 'tickets' ? ticketsCsv(tickets, e.categories) : guestTemplateCsv(tickets)
+  const body = kind === 'no-shows' ? ticketsCsv(noShows(tickets), e.categories, e.columns) : kind === 'tickets' ? ticketsCsv(tickets, e.categories, e.columns) : guestTemplateCsv(tickets, e.columns)
   const csv = '﻿' + body // BOM so Excel reads names with accents correctly
   return new Response(csv, {
     headers: {

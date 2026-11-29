@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { decodeCsv, guestTemplateCsv, parseGuestCsv, planImport, ticketsCsv } from './csv'
 
 const t = (o: Partial<Record<string, string>>) => ({
@@ -7,7 +7,7 @@ const t = (o: Partial<Record<string, string>>) => ({
 
 test('header row then one row per ticket, leading zeros kept as text', () => {
   const csv = ticketsCsv([t({ name: 'Juan' })])
-  expect(csv.split('\r\n')[0]).toBe('Ticket,Name,Info,Notes,CheckedInAt,CheckedInBy,Method')
+  expect(csv.split('\r\n')[0]).toBe('Ticket,Name,Address,Notes,CheckedInAt,CheckedInBy,Method')
   expect(csv.split('\r\n')[1]).toBe('="0001",Juan,,,,,')
 })
 
@@ -26,21 +26,21 @@ test('values that a spreadsheet would run as formulas are neutralised', () => {
 
 test('import: header row maps columns by name; ticket numbers are normalized', () => {
   expect(parseGuestCsv('Ticket,Name,Details,Notes\r\n57,Ana Cruz,Table 4,\r\n')).toEqual({
-    rows: [{ line: 2, ticket: '0057', name: 'Ana Cruz', info: 'Table 4', notes: '' }],
+    rows: [{ line: 2, ticket: '0057', name: 'Ana Cruz', info: 'Table 4', notes: '', extra: {} }],
     badLines: [],
   })
 })
 
-test('import: a file exported by this app reads back the same (BOM, ="0001", Info header)', () => {
+test('import: a file exported by this app reads back the same (BOM, ="0001", Address header)', () => {
   const csv = '﻿' + ticketsCsv([t({ name: 'Juan', info: 'VIP' }), t({ ticket: '0002', name: 'Cruz, Ana', notes: '=x' })])
   expect(parseGuestCsv(csv).rows).toEqual([
-    { line: 2, ticket: '0001', name: 'Juan', info: 'VIP', notes: '' },
-    { line: 3, ticket: '0002', name: 'Cruz, Ana', info: '', notes: '=x' },
+    { line: 2, ticket: '0001', name: 'Juan', info: 'VIP', notes: '', extra: {} },
+    { line: 3, ticket: '0002', name: 'Cruz, Ana', info: '', notes: '=x', extra: {} },
   ])
 })
 
-test('import: without a header, columns are ticket, name, details, notes', () => {
-  expect(parseGuestCsv('0012,Ben').rows).toEqual([{ line: 1, ticket: '0012', name: 'Ben', info: '', notes: '' }])
+test('import: without a header, columns are ticket, name, address, notes', () => {
+  expect(parseGuestCsv('0012,Ben').rows).toEqual([{ line: 1, ticket: '0012', name: 'Ben', info: '', notes: '', extra: {} }])
 })
 
 test('import: quoted cells with commas and doubled quotes', () => {
@@ -61,7 +61,7 @@ test("import: a name that really starts with ' is kept", () => {
   expect(parseGuestCsv("1,'Tony").rows[0].name).toBe("'Tony")
 })
 
-const row = (ticket: string, name = '', info = '', notes = '') => ({ line: 1, ticket, name, info, notes })
+const row = (ticket: string, name = '', info = '', notes = '') => ({ line: 1, ticket, name, info, notes, extra: {} })
 
 test('planImport: tickets not in the event are listed and skipped', () => {
   expect(planImport(['0001'], [row('0001', 'Ana'), row('0999', 'Ben')])).toEqual({
@@ -94,7 +94,7 @@ test('import: common name headers like "Full Name" and "Guest name" are recognis
 
 test('guest template: header plus every ticket number with blank cells, and it imports back without changing anything', () => {
   const csv = guestTemplateCsv([t({ ticket: '0001', name: 'Juan' }), t({ ticket: '0002' })])
-  expect(csv.split('\r\n')).toEqual(['Ticket,Name,Details,Notes', '="0001",,,', '="0002",,,'])
+  expect(csv.split('\r\n')).toEqual(['Ticket,Name,Address,Notes', '="0001",,,', '="0002",,,'])
   const { rows, badLines } = parseGuestCsv(csv)
   expect(badLines).toEqual([])
   expect(planImport(['0001', '0002'], rows).patches).toEqual([])
@@ -106,4 +106,33 @@ test('ticketsCsv adds a Ticket type column for events with categories', () => {
   const [head, row] = ticketsCsv([t], cats).split('\r\n')
   expect(head.startsWith('Ticket,Ticket type,Name')).toBe(true)
   expect(row.startsWith('="K0001",Kids,Ann')).toBe(true)
+})
+
+describe('guest columns', () => {
+  const cols = [{ id: 'c1', name: 'Phone' }, { id: 'c2', name: 'Table no.' }]
+
+  test('ticketsCsv puts the extra columns after Address', () => {
+    const [head, row] = ticketsCsv([{ ...t({ name: 'Ann', info: '1 Main St' }), extra: { c2: '4' } }], [], cols).split('\r\n')
+    expect(head).toBe('Ticket,Name,Address,Phone,Table no.,Notes,CheckedInAt,CheckedInBy,Method')
+    expect(row).toBe('="0001",Ann,1 Main St,,4,,,,')
+  })
+
+  test('the template has the extra columns too', () =>
+    expect(guestTemplateCsv([t({})], cols).split('\r\n')).toEqual(['Ticket,Name,Address,Phone,Table no.,Notes', '="0001",,,,,']))
+
+  test('upload fills extra columns by header name (any case); columns the event lacks are ignored', () => {
+    const { rows } = parseGuestCsv('Ticket,Name,phone,Shoe size\n5,Ben,0917,42', cols)
+    expect(rows[0]).toMatchObject({ ticket: '0005', name: 'Ben', extra: { c1: '0917' } })
+  })
+
+  test('old files with Info or Details headers still fill Address', () => {
+    expect(parseGuestCsv('Ticket,Name,Info\n5,Ben,x').rows[0].info).toBe('x')
+    expect(parseGuestCsv('Ticket,Name,Details\n5,Ben,y').rows[0].info).toBe('y')
+    expect(parseGuestCsv('Ticket,Name,Address\n5,Ben,z').rows[0].info).toBe('z')
+  })
+
+  test('planImport sends non-blank extra values only', () => {
+    const { rows } = parseGuestCsv('Ticket,Name,Phone,Table no.\n5,Ben,0917,\n6,,,', cols)
+    expect(planImport(['0005', '0006'], rows).patches).toEqual([{ ticket: '0005', patch: { name: 'Ben', extra: { c1: '0917' } } }])
+  })
 })

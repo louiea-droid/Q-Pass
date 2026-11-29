@@ -21,10 +21,11 @@ async function attempt(fn: () => Promise<void>): Promise<ActionResult> {
   }
 }
 
-async function requireOpenEvent(event: string) {
+async function requireOpenEvent(event: string): Promise<EventInfo> {
   const e = await getEvent(event)
   if (!e) throw new Error('Event not found')
   if (e.status === 'closed') throw new Error('This event is closed. Reopen it on the Events page to make changes.')
+  return e
 }
 
 export async function updateTicketAction(
@@ -128,8 +129,8 @@ export async function importGuestsAction(
 ): Promise<ActionResult & { updated?: number; unknown?: string[]; badLines?: number[] }> {
   await requireStaff('admin')
   try {
-    await requireOpenEvent(event)
-    const { rows, badLines } = parseGuestCsv(csv)
+    const e = await requireOpenEvent(event)
+    const { rows, badLines } = parseGuestCsv(csv, e.columns)
     if (rows.length > 5000) return { error: 'Import up to 5000 rows at a time.' }
     if (!rows.length) return { error: 'No rows with a ticket number were found. The first column should be the ticket number.' }
     const { patches, unknown } = planImport((await listTickets(event)).map((t) => t.ticket), rows)

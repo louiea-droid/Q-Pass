@@ -1,8 +1,6 @@
 import { normalizeTicket } from './qr'
 import { categoryOf } from './categories'
-import type { Category, Ticket } from './types'
-
-const HEADER = ['Ticket', 'Name', 'Info', 'Notes', 'CheckedInAt', 'CheckedInBy', 'Method']
+import type { Category, GuestColumn, Ticket } from './types'
 
 // Spreadsheets run cells starting with = + - @ as formulas; a leading ' makes them plain text.
 const cell = (v: string) => {
@@ -10,22 +8,25 @@ const cell = (v: string) => {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
 }
 
-/** CSV for Excel / Google Sheets. Ticket numbers are written as ="0001" so the zeros survive. Events with categories get a Category column. */
-export function ticketsCsv(tickets: Ticket[], categories: Category[] = []): string {
+/**
+ * CSV for Excel / Google Sheets. Ticket numbers are written as ="0001" so the zeros survive.
+ * Events with ticket types get a Ticket type column; the event's extra columns come after Address.
+ */
+export function ticketsCsv(tickets: Ticket[], categories: Category[] = [], columns: GuestColumn[] = []): string {
   const withCat = categories.length > 0
-  const header = withCat ? [HEADER[0], 'Ticket type', ...HEADER.slice(1)] : HEADER
+  const header = ['Ticket', ...(withCat ? ['Ticket type'] : []), 'Name', 'Address', ...columns.map((c) => c.name), 'Notes', 'CheckedInAt', 'CheckedInBy', 'Method']
   const rows = tickets.map((t) =>
     [
       `="${t.ticket}"`,
       ...(withCat ? [cell(categoryOf({ categories }, t.ticket)?.name ?? '')] : []),
-      ...[t.name, t.info, t.notes, t.checkedInAt, t.checkedInBy, t.method].map(cell),
+      ...[t.name, t.info, ...columns.map((c) => t.extra?.[c.id] ?? ''), t.notes, t.checkedInAt, t.checkedInBy, t.method].map(cell),
     ].join(','),
   )
-  return [header.join(','), ...rows].join('\r\n')
+  return [header.map(cell).join(','), ...rows].join('\r\n')
 }
 
 /** One guest from an imported file. `line` is where the row starts in the file (1-based), for error messages. */
-export type GuestRow = { line: number; ticket: string; name: string; info: string; notes: string }
+export type GuestRow = { line: number; ticket: string; name: string; info: string; notes: string; extra: Record<string, string> }
 
 /** Splits CSV text into rows of cells (RFC 4180: quoted cells may hold commas, "" and line breaks). */
 function csvRows(text: string): { line: number; cells: string[] }[] {
@@ -71,29 +72,33 @@ function csvRows(text: string): { line: number; cells: string[] }[] {
 const clean = (v = '') => v.replace(/^="(.*)"$/, '$1').replace(/^'(?=[=+\-@\t\r])/, '').trim()
 
 /**
- * Reads a guest list: ticket number + name, optionally details and notes.
- * With a header row (any cell starting "ticket"), columns are matched by name ("Info" or "Details" both work);
- * without one, the order is ticket, name, details, notes. Blank lines are skipped; lines with no valid
- * ticket number are reported in `badLines`.
+ * Reads a guest list: ticket number + name, optionally address, the event's extra columns and notes.
+ * With a header row (any cell starting "ticket"), columns are matched by name ("Address", "Info" or "Details" for the
+ * address; an extra column by its exact name, any case); without one, the order is ticket, name, address, notes.
+ * Blank lines are skipped; lines with no valid ticket number are reported in `badLines`.
  */
-export function parseGuestCsv(text: string): { rows: GuestRow[]; badLines: number[] } {
+export function parseGuestCsv(text: string, columns: GuestColumn[] = []): { rows: GuestRow[]; badLines: number[] } {
   const all = csvRows(text.replace(/^﻿/, '')).filter((r) => r.cells.some((c) => clean(c)))
   const head = all[0]?.cells.map((c) => clean(c).toLowerCase())
   const hasHeader = !!head?.some((c) => c.startsWith('ticket'))
   const col = (re: RegExp, fallback: number) => (hasHeader ? head!.findIndex((c) => re.test(c)) : fallback)
-  const at = { ticket: col(/^ticket/, 0), name: col(/name/, 1), info: col(/^(info|details)/, 2), notes: col(/^notes/, 3) }
+  const at = { ticket: col(/^ticket/, 0), name: col(/name/, 1), info: col(/^(info|details|address)/, 2), notes: col(/^notes/, 3) }
+  const extraAt = hasHeader ? columns.map((c) => ({ id: c.id, i: head!.indexOf(c.name.toLowerCase()) })).filter((x) => x.i >= 0) : []
   const rows: GuestRow[] = []
   const badLines: number[] = []
   for (const r of hasHeader ? all.slice(1) : all) {
     const get = (i: number) => (i < 0 ? '' : clean(r.cells[i]))
     const ticket = normalizeTicket(get(at.ticket))
     if (!ticket) badLines.push(r.line)
-    else rows.push({ line: r.line, ticket, name: get(at.name), info: get(at.info), notes: get(at.notes) })
+    else {
+      const extra = Object.fromEntries(extraAt.map((x) => [x.id, get(x.i)]))
+      rows.push({ line: r.line, ticket, name: get(at.name), info: get(at.info), notes: get(at.notes), extra })
+    }
   }
   return { rows, badLines }
 }
 
-type GuestPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>>
+type GuestPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string> }
 
 /** What an import changes: only non-blank cells, only tickets this event has; for a repeated ticket the last row wins. */
 export function planImport(existing: string[], rows: GuestRow[]): { patches: { ticket: string; patch: GuestPatch }[]; unknown: string[] } {
@@ -107,6 +112,8 @@ export function planImport(existing: string[], rows: GuestRow[]): { patches: { t
     }
     const patch: GuestPatch = {}
     for (const k of ['name', 'info', 'notes'] as const) if (r[k]) patch[k] = r[k]
+    const extra = Object.fromEntries(Object.entries(r.extra).filter(([, v]) => v))
+    if (Object.keys(extra).length) patch.extra = extra
     byTicket.delete(r.ticket) // last row wins, and keeps file order
     if (Object.keys(patch).length) byTicket.set(r.ticket, patch)
   }
@@ -122,6 +129,8 @@ export function decodeCsv(buf: ArrayBuffer): string {
   }
 }
 
-/** Blank guest list to fill in: every ticket number, empty Name/Details/Notes. Imports back cleanly (blank cells change nothing). */
-export const guestTemplateCsv = (tickets: Pick<Ticket, 'ticket'>[]): string =>
-  ['Ticket,Name,Details,Notes', ...tickets.map((t) => `="${t.ticket}",,,`)].join('\r\n')
+/** Blank guest list to fill in: every ticket number, empty Name/Address/extra columns/Notes. Imports back cleanly (blank cells change nothing). */
+export function guestTemplateCsv(tickets: Pick<Ticket, 'ticket'>[], columns: GuestColumn[] = []): string {
+  const header = ['Ticket', 'Name', 'Address', ...columns.map((c) => c.name), 'Notes']
+  return [header.map(cell).join(','), ...tickets.map((t) => `="${t.ticket}"` + ','.repeat(header.length - 1))].join('\r\n')
+}
