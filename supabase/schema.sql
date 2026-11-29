@@ -121,6 +121,10 @@ begin
     update tickets set ticket = (p_existing->>'letter') || '-' || ticket where event = p_event and ticket !~ '^[A-Z]-';
     cats := jsonb_build_array(p_existing);
   end if;
+  -- Checked again here, inside the lock: two admins adding the same letter at once can't both win.
+  if exists (select 1 from jsonb_array_elements(cats) c where c->>'letter' = p_category->>'letter') then
+    raise exception 'Letter % is already used.', p_category->>'letter';
+  end if;
   update events set categories = cats || jsonb_build_array(p_category) where name = p_event;
   insert into tickets (event, ticket)
     select p_event, (p_category->>'letter') || '-' || lpad(n::text, greatest(4, length(n::text)), '0')
