@@ -1,3 +1,4 @@
+import { eventTicketCount } from '@/lib/categories'
 import type { EventInfo } from '@/lib/types'
 
 // Pieces shared by the events list and an event's own page.
@@ -45,7 +46,7 @@ function Meta({ label, icon, children }: { label: string; icon: React.ReactNode;
 
 /** Date, venue and ticket range: stacked on the list cards, in one wrapping row on an event's page. */
 export function EventMeta({ event: e, inline = false }: { event: EventInfo; inline?: boolean }) {
-  const count = Number(e.ticketTo) - Number(e.ticketFrom) + 1
+  const count = eventTicketCount(e)
   return (
     <dl className={`text-sm text-muted ${inline ? 'flex flex-wrap gap-x-5 gap-y-1' : 'flex flex-col gap-1'}`}>
       {e.date && (
@@ -59,7 +60,22 @@ export function EventMeta({ event: e, inline = false }: { event: EventInfo; inli
         </Meta>
       )}
       <Meta label="Tickets" icon={<><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v14" strokeDasharray="2 2" /></>}>
-        <strong className="font-semibold text-ink">{count.toLocaleString('en')} tickets</strong>, numbered <span className="whitespace-nowrap">{e.ticketFrom} to {e.ticketTo}</span>
+        <strong className="font-semibold text-ink">{count.toLocaleString('en')} tickets</strong>
+        {e.categories.length ? (
+          <>
+            {': '}
+            {e.categories.map((c, i) => (
+              <span key={c.letter} className="whitespace-nowrap">
+                {i > 0 && ' · '}
+                {c.name} {c.letter}-{c.from} to {c.letter}-{c.to}
+              </span>
+            ))}
+          </>
+        ) : (
+          <>
+            , numbered <span className="whitespace-nowrap">{e.ticketFrom} to {e.ticketTo}</span>
+          </>
+        )}
       </Meta>
     </dl>
   )

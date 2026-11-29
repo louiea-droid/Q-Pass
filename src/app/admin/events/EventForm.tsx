@@ -7,6 +7,7 @@ import { createEventAction, deleteEventAction, updateEventAction } from '../../a
 import { MAX_TICKETS, isValidEventName, normalizeTicket } from '@/lib/qr'
 import type { EventInfo } from '@/lib/types'
 import { toast } from '../../toast'
+import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftProblems, draftsToCategories, emptyDraft } from './Categories'
 
 const input =
   'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
@@ -20,6 +21,8 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
   const [open, setOpen] = useState(startOpen)
   const [name, setName] = useState('')
   const [range, setRange] = useState({ from: '', to: '' })
+  // null = one plain range; otherwise the categories being typed (Adults · A, Kids · K…).
+  const [cats, setCats] = useState<DraftCategory[] | null>(null)
   const [error, setError] = useState('')
   const [created, setCreated] = useState('')
   const [pending, start] = useTransition()
@@ -35,6 +38,13 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
     : count < 1 ? 'The first ticket must come before the last.'
     : count > MAX_TICKETS ? `That’s ${count.toLocaleString('en')} tickets. An event can have up to ${MAX_TICKETS.toLocaleString('en')}.`
     : ''
+  const catProblems = cats ? draftProblems(cats) : []
+  const catTotal = cats ? cats.reduce((n, c) => n + draftCount(c), 0) : 0
+  const catsIncomplete = !!cats && cats.some((c) => !c.name.trim() || !c.letter.trim() || !c.from.trim() || !c.to.trim())
+  const catsProblem =
+    !cats ? ''
+    : catProblems.find(Boolean) ||
+      (catTotal > MAX_TICKETS ? `That’s ${catTotal.toLocaleString('en')} tickets. An event can have up to ${MAX_TICKETS.toLocaleString('en')}.` : '')
 
   if (created && !open)
     return (
@@ -67,19 +77,26 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
       onSubmit={(ev) => {
         ev.preventDefault()
         if (!name.trim()) return setError('Type the event name first.')
-        if (nameProblem || rangeProblem) return setError(nameProblem || rangeProblem)
-        if (rangeEmpty) return setError('Type the first and last ticket number.')
+        if (nameProblem) return setError(nameProblem)
+        if (cats) {
+          if (catsProblem) return setError(catsProblem)
+          if (catsIncomplete) return setError('Fill in every category: name, letter, first and last number.')
+        } else {
+          if (rangeProblem) return setError(rangeProblem)
+          if (rangeEmpty) return setError('Type the first and last ticket number.')
+        }
         const f = new FormData(ev.currentTarget)
         start(async () => {
           setError('')
           const r = await createEventAction({
             name: name.trim(), date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')),
-            ticketFrom: from!, ticketTo: to!, status: 'open', categories: [],
+            ticketFrom: cats ? '' : from!, ticketTo: cats ? '' : to!, status: 'open', categories: cats ? draftsToCategories(cats) : [],
           }).catch(() => ({ error: 'Couldn’t create the event. Check the connection and try again.' }))
           if (r.error) return setError(r.error)
           setCreated(name.trim())
           setName('')
           setRange({ from: '', to: '' })
+          setCats(null)
           setOpen(false)
           router.refresh()
         })
@@ -127,6 +144,40 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
         <textarea name="details" rows={1} className={`${input} h-auto py-2`} />
       </label>
 
+      {cats ? (
+        <fieldset className="flex flex-col gap-2 rounded-xl bg-soft p-3">
+          <legend className="float-left mb-1 text-sm font-bold">Ticket categories</legend>
+          <div className="clear-both flex flex-col gap-1">
+            {cats.map((c, i) => (
+              <CategoryRow
+                key={i}
+                value={c}
+                problem={catProblems[i]}
+                onChange={(d) => {
+                  setCats(cats.map((x, j) => (j === i ? d : x)))
+                  setError('')
+                }}
+                onRemove={cats.length > 1 ? () => setCats(cats.filter((_, j) => j !== i)) : undefined}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => setCats([...cats, emptyDraft()])} className="text-sm font-semibold text-primary underline underline-offset-4">
+              + Add category
+            </button>
+            <button type="button" onClick={() => setCats(null)} className="text-sm font-semibold text-muted underline underline-offset-4">
+              Use one number range instead
+            </button>
+            <p aria-live="polite" className="ml-auto text-sm text-muted">
+              {catTotal > 0 && (
+                <>
+                  <strong className="text-ink">{catTotal.toLocaleString('en')}</strong> tickets in all.
+                </>
+              )}
+            </p>
+          </div>
+        </fieldset>
+      ) : (
       <fieldset className="flex flex-col gap-1.5 rounded-xl bg-soft p-3">
         <legend className="float-left mb-1 text-sm font-bold">Ticket numbers</legend>
         <div className="clear-both flex flex-wrap items-end gap-3">
@@ -162,7 +213,16 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
             ))}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setCats([emptyDraft(), emptyDraft()])}
+          className="w-fit text-sm font-semibold text-primary underline underline-offset-4"
+        >
+          + Add category
+        </button>
+        <p className="text-xs text-muted">Separate tickets for groups like adults and kids, numbered A-0001, K-0001.</p>
       </fieldset>
+      )}
 
       {error && (
         <p role="alert" className="font-semibold text-bad-text">
@@ -193,6 +253,8 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
   const dialogId = `${id}-edit`
   const menuId = `${id}-menu`
   const deleteId = `${id}-delete`
+  const categoriesId = `${id}-categories`
+  const hasCategories = event.categories.length > 0
   const [typed, setTyped] = useState('')
   const [deleteError, setDeleteError] = useState('')
 
@@ -289,6 +351,14 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
           Edit details
         </button>
         <div className="my-1 border-t border-line sm:hidden" />
+        {open && (
+          <>
+            <button type="button" role="menuitem" popoverTarget={categoriesId} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-soft">
+              {hasCategories ? 'Ticket categories…' : 'Split into categories…'}
+            </button>
+            <div className="my-1 border-t border-line" />
+          </>
+        )}
         {!open ? (
           <button type="button" role="menuitem" disabled={pending} onClick={() => save({ status: 'open' }, 'status')} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left hover:bg-soft">
             <span className="text-[15px] font-semibold">{pending ? 'Reopening…' : 'Reopen event'}</span>
@@ -390,6 +460,8 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
         </form>
       </div>
 
+      {open && <CategoriesDialog id={categoriesId} event={event} />}
+
       {/* Edit dialog */}
       <div
         id={dialogId}
@@ -411,7 +483,9 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             <h2 id={`${dialogId}-title`} className="text-lg font-extrabold">
               Edit event details
             </h2>
-            <p className="text-sm text-muted">The name can’t change. Tickets can be added or removed at the end.</p>
+            <p className="text-sm text-muted">
+              {hasCategories ? 'The name can’t change. To add tickets, add a category from the ⋯ menu.' : 'The name can’t change. Tickets can be added or removed at the end.'}
+            </p>
           </div>
           <button
             type="button"
@@ -448,6 +522,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             Details
             <textarea name="details" rows={3} defaultValue={event.details} placeholder="Anything volunteers should know" className={`${input} h-auto resize-y py-2`} />
           </label>
+          {!hasCategories && (
           <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
             <legend className="mb-1.5 text-sm font-semibold">
               Tickets <span className="font-medium text-muted">(optional)</span>
@@ -504,6 +579,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
               )}
             </p>
           </fieldset>
+          )}
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4 sm:col-span-2">
             {error?.where === 'details' && <p role="alert" className="mr-auto text-sm font-semibold text-bad-text">{error.text}</p>}
             <button type="button" popoverTarget={dialogId} popoverTargetAction="hide" className={secondary}>
