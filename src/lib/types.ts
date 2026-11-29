@@ -5,6 +5,9 @@ export type Staff = { name: string; role: Role }
 /** A ticket category inside one event, e.g. Kids: letter K, tickets K0001 to K0300. */
 export type Category = { name: string; letter: string; from: string; to: string }
 
+/** An extra guest column the admin named (Phone, Table no.). Values live in Ticket.extra under `id`, so renaming keeps them. */
+export type GuestColumn = { id: string; name: string }
+
 export type EventInfo = {
   name: string
   date: string
@@ -15,6 +18,8 @@ export type EventInfo = {
   status: 'open' | 'closed'
   /** Empty for a plain event (tickets 0001…); otherwise tickets are A0001, K0001… */
   categories: Category[]
+  /** Extra guest columns, after Name and Address. */
+  columns: GuestColumn[]
 }
 
 export type Ticket = {
@@ -22,6 +27,8 @@ export type Ticket = {
   name: string
   info: string
   notes: string
+  /** Values of the event's extra columns, by column id. */
+  extra: Record<string, string>
   checkedInAt: string
   checkedInBy: string
   method: '' | 'QR' | 'manual'

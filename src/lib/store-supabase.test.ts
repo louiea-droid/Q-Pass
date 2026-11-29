@@ -95,7 +95,7 @@ test('a rejected scan is answered without check_in, even if the log write fails'
 
 test('creating an event inserts the event and every ticket; listing reads past the 1,000-row page limit', async () => {
   const { createEvent, listTickets } = await import('./store-supabase')
-  await createEvent({ name: 'New Event', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [] })
+  await createEvent({ name: 'New Event', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [], columns: [] })
   expect(tickets).toHaveLength(1001)
   expect(tickets[57]).toMatchObject({ event: 'New Event', ticket: '0057' })
   const listed = await listTickets('New Event')
@@ -137,7 +137,7 @@ test('removing tickets takes unused ones off the end, and refuses if any is give
 test('duplicate event names get a friendly message', async () => {
   const { createEvent } = await import('./store-supabase')
   await expect(
-    createEvent({ name: 'TAC Gala', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '0001', status: 'open', categories: [] }),
+    createEvent({ name: 'TAC Gala', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '0001', status: 'open', categories: [], columns: [] }),
   ).rejects.toThrow('An event with that name already exists.')
 })
 
@@ -242,14 +242,14 @@ describe('categories', () => {
   const kids = { name: 'Kids', letter: 'K', from: '0001', to: '0300' }
 
   test('an event lists its categories', async () => {
-    eventsRows = [{ ...eventsRows[0], categories: [adults, kids] }]
+    eventsRows = [{ ...eventsRows[0], categories: [adults, kids], columns: [] }]
     const { getEvent } = await import('./store-supabase')
     expect((await getEvent('TAC Gala'))!.categories).toEqual([adults, kids])
   })
 
   test('creating an event with categories stores them and makes every category’s tickets', async () => {
     const { createEvent } = await import('./store-supabase')
-    await createEvent({ name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open', categories: [adults, kids] })
+    await createEvent({ name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open', categories: [adults, kids], columns: [] })
     expect(eventsRows.at(-1)).toMatchObject({ name: 'Feast', categories: [adults, kids], ticket_from: '0001', ticket_to: '1000' })
     expect(tickets).toHaveLength(1300)
     expect(tickets[0]).toMatchObject({ event: 'Feast', ticket: 'A0001' })
@@ -258,7 +258,7 @@ describe('categories', () => {
 
   test('creating an event refuses a duplicate letter or too many tickets', async () => {
     const { createEvent } = await import('./store-supabase')
-    const e = { name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open' as const }
+    const e = { name: 'Feast', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', status: 'open' as const, columns: [] }
     await expect(createEvent({ ...e, categories: [adults, { ...kids, letter: 'A' }] })).rejects.toThrow('Letter A is already used.')
     await expect(createEvent({ ...e, categories: [adults, { ...kids, to: '9999' }] })).rejects.toThrow('up to 10,000 tickets')
     expect(tickets).toHaveLength(0)
@@ -301,7 +301,7 @@ describe('categories', () => {
 
 test('an event name may end in a dash and a letter ("Fest-B"): its QR codes still read one way', async () => {
   const { createEvent } = await import('./store-supabase')
-  const e = { date: '', venue: '', details: '', ticketFrom: '0001', ticketTo: '0010', status: 'open' as const, categories: [] }
+  const e = { date: '', venue: '', details: '', ticketFrom: '0001', ticketTo: '0010', status: 'open' as const, categories: [], columns: [] }
   await createEvent({ ...e, name: 'Fest-B' })
   expect(eventsRows.at(-1)).toMatchObject({ name: 'Fest-B' })
 })

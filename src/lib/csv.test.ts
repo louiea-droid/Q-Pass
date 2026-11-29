@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { decodeCsv, guestTemplateCsv, parseGuestCsv, planImport, ticketsCsv } from './csv'
 
 const t = (o: Partial<Record<string, string>>) => ({
-  ticket: '0001', name: '', info: '', notes: '', checkedInAt: '', checkedInBy: '', method: '' as const, ...o,
+  ticket: '0001', name: '', info: '', notes: '', extra: {}, checkedInAt: '', checkedInBy: '', method: '' as const, ...o,
 })
 
 test('header row then one row per ticket, leading zeros kept as text', () => {
@@ -102,7 +102,7 @@ test('guest template: header plus every ticket number with blank cells, and it i
 
 test('ticketsCsv adds a Ticket type column for events with categories', () => {
   const cats = [{ name: 'Kids', letter: 'K', from: '0001', to: '0300' }]
-  const t = { ticket: 'K0001', name: 'Ann', info: '', notes: '', checkedInAt: '', checkedInBy: '', method: '' as const }
+  const t = { ticket: 'K0001', name: 'Ann', info: '', notes: '', extra: {}, checkedInAt: '', checkedInBy: '', method: '' as const }
   const [head, row] = ticketsCsv([t], cats).split('\r\n')
   expect(head.startsWith('Ticket,Ticket type,Name')).toBe(true)
   expect(row.startsWith('="K0001",Kids,Ann')).toBe(true)
