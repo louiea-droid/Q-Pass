@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { arrivalCounts, headline, mergeStaff } from '@/lib/display'
-import type { LogEntry, LogResult, Ticket } from '@/lib/types'
+import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/display'
+import type { Category, LogEntry, LogResult, Ticket } from '@/lib/types'
 import GuestList from './GuestList'
 
 type Stats = {
@@ -28,13 +28,25 @@ const RESULT_TEXT: Record<LogResult, string> = {
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-export default function Desk({ event, tickets, readOnly }: { event: string; tickets: Ticket[]; readOnly: boolean }) {
+export default function Desk({
+  event,
+  tickets,
+  readOnly,
+  categories = [],
+}: {
+  event: string
+  tickets: Ticket[]
+  readOnly: boolean
+  categories?: Category[]
+}) {
   const router = useRouter()
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
   const seen = useRef<number | null>(null)
   const names = useMemo(() => new Map(tickets.map((t) => [t.ticket, t.name])), [tickets])
   const initial = useMemo(() => arrivalCounts(tickets), [tickets])
+  // Per category (Adults 412 / 1,000 · Kids 87 / 300), from the ticket list; it refreshes when someone checks in.
+  const perCategory = useMemo(() => categoryCounts(categories, tickets), [categories, tickets])
 
   useEffect(() => {
     let cancelled = false
@@ -80,7 +92,7 @@ export default function Desk({ event, tickets, readOnly }: { event: string; tick
         </p>
       )}
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
-      <Arrivals stats={stats ?? initial} error={error} />
+      <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} />
       <div className="flex flex-wrap items-start gap-5">
         <GuestList event={event} tickets={tickets} readOnly={readOnly} />
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
@@ -160,7 +172,15 @@ export default function Desk({ event, tickets, readOnly }: { event: string; tick
   )
 }
 
-function Arrivals({ stats, error }: { stats: Pick<Stats, 'total' | 'named' | 'namedCheckedIn' | 'checkedIn'>; error: string }) {
+function Arrivals({
+  stats,
+  error,
+  perCategory,
+}: {
+  stats: Pick<Stats, 'total' | 'named' | 'namedCheckedIn' | 'checkedIn'>
+  error: string
+  perCategory: ReturnType<typeof categoryCounts>
+}) {
   // With names entered, "expected" means named guests; otherwise every printed ticket.
   const expected = stats.named || stats.total
   const arrived = stats.named ? stats.namedCheckedIn : stats.checkedIn
@@ -191,6 +211,15 @@ function Arrivals({ stats, error }: { stats: Pick<Stats, 'total' | 'named' | 'na
           <strong className="text-base text-ink sm:text-sm">{stats.checkedIn}</strong> checked in altogether
         </span>
       </div>
+      {perCategory.length > 0 && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2.5 text-sm text-muted">
+          {perCategory.map((c) => (
+            <span key={c.letter} className="whitespace-nowrap">
+              {c.name} <strong className="text-ink tabular-nums">{c.here.toLocaleString('en')}</strong> / {c.total.toLocaleString('en')}
+            </span>
+          ))}
+        </p>
+      )}
       {error && <p className="text-sm text-bad-text">Last update failed. Showing the latest numbers we have.</p>}
     </section>
   )

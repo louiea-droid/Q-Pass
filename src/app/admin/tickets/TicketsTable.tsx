@@ -6,7 +6,7 @@ import Pager from '../Pager'
 import GiveTickets, { GiveButton } from './GiveTickets'
 import { groupCounts, groupKey } from '@/lib/groups'
 import { isGiven, matchTicket, type TicketFilter } from '@/lib/display'
-import type { Ticket } from '@/lib/types'
+import type { Category, Ticket } from '@/lib/types'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
 
@@ -31,7 +31,17 @@ const same = (a?: Fields, b?: Fields) => !a || !b || (a.name === b.name && a.inf
 const byTicket = (tickets: Ticket[]) => Object.fromEntries(tickets.map((t) => [t.ticket, fields(t)]))
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
 
-export default function TicketsTable({ event, tickets, readOnly }: { event: string; tickets: Ticket[]; readOnly: boolean }) {
+export default function TicketsTable({
+  event,
+  tickets,
+  readOnly,
+  categories = [],
+}: {
+  event: string
+  tickets: Ticket[]
+  readOnly: boolean
+  categories?: Category[]
+}) {
   const [draft, setDraft] = useState<Record<string, Fields>>(() => byTicket(tickets))
   const [saved, setSaved] = useState<Record<string, Fields>>(draft)
   // Fresh data from the server (after "Import names" or a refresh): take it, except on rows being edited right now.
@@ -46,6 +56,7 @@ export default function TicketsTable({ event, tickets, readOnly }: { event: stri
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<TicketFilter>('all')
+  const [letter, setLetter] = useState('') // '' = every category
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [giving, setGiving] = useState(false)
@@ -70,7 +81,7 @@ export default function TicketsTable({ event, tickets, readOnly }: { event: stri
   // Filter on what's saved, and keep a row with unsaved typing: otherwise typing a name under "Not given"
   // would hide the row mid-word, and its input with it, before the edit is saved.
   const rows = tickets.map((t) => ({ ...t, ...saved[t.ticket] }))
-  const matches = rows.filter((t) => !same(draft[t.ticket], saved[t.ticket]) || matchTicket(t, query, filter))
+  const matches = rows.filter((t) => !same(draft[t.ticket], saved[t.ticket]) || matchTicket(t, query, filter, letter))
   const pages = Math.max(1, Math.ceil(matches.length / size))
   const current = Math.min(page, pages - 1)
   const shown = matches.slice(current * size, current * size + size)
@@ -213,6 +224,31 @@ export default function TicketsTable({ event, tickets, readOnly }: { event: stri
             </label>
           ))}
         </fieldset>
+        {categories.length > 0 && (
+          <fieldset className="flex flex-wrap gap-1.5">
+            <legend className="sr-only">Category</legend>
+            {[{ letter: '', name: 'All categories' }, ...categories].map((c) => (
+              <label
+                key={c.letter || 'all'}
+                className={`flex h-8 items-center rounded-full border px-3 text-[13px] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
+                  letter === c.letter ? 'border-primary bg-primary text-primary-ink' : 'border-line-strong hover:bg-soft'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="ticket-category"
+                  checked={letter === c.letter}
+                  onChange={() => {
+                    setLetter(c.letter)
+                    setPage(0)
+                  }}
+                  className="sr-only"
+                />
+                {c.name}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </div>
 
       {matches.length === 0 ? (

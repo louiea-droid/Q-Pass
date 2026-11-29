@@ -26,12 +26,18 @@ export default async function QrPage({ searchParams }: PageProps<'/admin/qr'>) {
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl font-extrabold">QR codes</h1>
           <p className="text-sm text-muted">
-            {event.name}, tickets {event.ticketFrom} to {event.ticketTo}. Each image has its ticket number under the code.
+            {event.categories.length
+              ? `${event.name}, one section per ticket category. Each image has its ticket number and category under the code.`
+              : `${event.name}, tickets ${event.ticketFrom} to ${event.ticketTo}. Each image has its ticket number under the code.`}
           </p>
         </div>
         <EventPicker events={pickableEvents(events, event.name)} value={event.name} />
       </div>
-      <QrCodes key={event.name} event={event.name} from={event.ticketFrom} to={event.ticketTo} />
+      {event.categories.length ? (
+        event.categories.map((c) => <QrCodes key={`${event.name}-${c.letter}`} event={event.name} from={c.from} to={c.to} category={c} />)
+      ) : (
+        <QrCodes key={event.name} event={event.name} from={event.ticketFrom} to={event.ticketTo} />
+      )}
     </>
   )
 }

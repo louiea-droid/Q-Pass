@@ -39,6 +39,8 @@ export default function GiveTickets({
   onClose: () => void
   onDone: (message: string) => void
 }) {
+  // Events with categories number tickets A-0012, K-0005: the box then takes letters too.
+  const lettered = rows.some((t) => /^[A-Z]-/.test(t.ticket))
   const [name, setName] = useState('')
   const [info, setInfo] = useState('')
   const [chips, setChips] = useState<string[]>([])
@@ -165,9 +167,9 @@ export default function GiveTickets({
           <input
             id="give-numbers"
             value={typing}
-            inputMode="numeric"
+            inputMode={lettered ? 'text' : 'numeric'}
             autoComplete="off"
-            placeholder={chips.length ? 'Add another' : 'Like 12, or 10-14'}
+            placeholder={chips.length ? 'Add another' : lettered ? 'Like A-12, or K10-14' : 'Like 12, or 10-14'}
             aria-describedby="numbers-help"
             onChange={(e) => {
               setTyping(e.target.value)

@@ -8,8 +8,9 @@ import Select from '../Select'
 import SignOutButton from '../SignOutButton'
 import { headline } from '@/lib/display'
 import { type QueuedScan, checkOffline, drain, enqueue, isNetworkError, readQueue } from '@/lib/offline'
+import { ticketLabel, typedTicketInput, typedTicketProblem } from '@/lib/categories'
 import { normalizeTicket, parsePayload } from '@/lib/qr'
-import type { ScanOutcome, Staff } from '@/lib/types'
+import type { Category, ScanOutcome, Staff } from '@/lib/types'
 import ThemeToggle from '../ThemeToggle'
 import HelpButton from '../HelpButton'
 import { TabBar } from '../admin/AdminNav'
@@ -93,11 +94,23 @@ const OFFLINE_REJECT = {
 
 const SYNC_MS = 15_000
 
-export default function Scanner({ events, staff, share }: { events: string[]; staff: Staff; share?: ReactNode }) {
+export default function Scanner({
+  events,
+  categories = {},
+  staff,
+  share,
+}: {
+  events: string[]
+  /** Each open event's ticket categories (none for plain events). */
+  categories?: Record<string, Category[]>
+  staff: Staff
+  share?: ReactNode
+}) {
   const [chosen, setChosen] = useState<string | null>(null)
   // The event chosen last time on this phone (empty on the server).
   const saved = useSyncExternalStore(noSubscribe, readSaved, () => '')
   const event = chosen ?? (events.includes(saved) ? saved : events.length === 1 ? events[0] : '')
+  const cats = { categories: categories[event] ?? [] }
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null)
   const [busy, setBusy] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -239,7 +252,7 @@ export default function Scanner({ events, staff, share }: { events: string[]; st
           return
         }
         setPending(q.length)
-        setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value)?.ticket : normalizeTicket(queued.value)) ?? '')
+        setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value, queued.event)?.ticket : normalizeTicket(queued.value)) ?? '')
         navigator.vibrate?.(80)
         playTone(true)
         return
@@ -483,7 +496,7 @@ export default function Scanner({ events, staff, share }: { events: string[]; st
                 {error}
               </p>
             )}
-            {!busy && outcome && <Result outcome={outcome} />}
+            {!busy && outcome && <Result outcome={outcome} label={outcome.ticket ? ticketLabel(cats, outcome.ticket) : ''} />}
             {!busy && savedOffline !== null && (
               // Amber, not green: nobody has checked this ticket yet.
               <section className="flex flex-col gap-0.5 rounded-2xl bg-note p-3 text-note-ink">
@@ -494,7 +507,7 @@ export default function Scanner({ events, staff, share }: { events: string[]; st
                   Saved offline
                 </span>
                 <span className="text-2xl leading-tight font-extrabold wrap-anywhere">
-                  {savedOffline ? `Ticket ${savedOffline}` : 'This ticket'}
+                  {savedOffline ? `Ticket ${ticketLabel(cats, savedOffline)}` : 'This ticket'}
                 </span>
                 <span className="text-[15px] leading-snug">
                   Let them in. It syncs when you’re back online.
@@ -507,8 +520,13 @@ export default function Scanner({ events, staff, share }: { events: string[]; st
             {typing ? (
               <ManualEntry
                 disabled={busy}
+                letters={cats.categories.map((c) => c.letter)}
                 onCancel={() => setTyping(false)}
                 onSubmit={(t) => {
+                  // On an event with categories a bare number could be A-57 or K-57 (checked here too, so it works offline).
+                  const typed = normalizeTicket(t)
+                  const problem = typed && typedTicketProblem(cats, typed)
+                  if (problem) return setError(problem)
                   resume()
                   run({ event, method: 'manual', value: t, at: new Date().toISOString(), by: staff.name })
                 }}
@@ -567,7 +585,9 @@ const REJECT_TITLE: Record<string, string> = {
   not_found: 'Not valid',
 }
 
-function Result({ outcome }: { outcome: ScanOutcome }) {
+/** `label` is the ticket as shown at the door: "K-0012 · Kids" on events with categories. */
+function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
+  const title = outcome.name?.trim() || headline({ ticket: label })
   if (outcome.result === 'checked_in')
     return (
       <section className="flex flex-col gap-0.5 rounded-2xl bg-ok p-3 text-on-flag">
@@ -578,15 +598,15 @@ function Result({ outcome }: { outcome: ScanOutcome }) {
           </svg>
           Checked in
         </span>
-        <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{headline(outcome)}</span>
-        {outcome.name && <span className="text-[15px] text-[#d7f0e0]">Ticket {outcome.ticket}</span>}
+        <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
+        {outcome.name && <span className="text-[15px] text-[#d7f0e0]">Ticket {label}</span>}
         {outcome.group && <GroupLine group={outcome.group} />}
       </section>
     )
 
   const used = outcome.result === 'already_checked_in'
   const detail = used
-    ? `${outcome.name ? `Ticket ${outcome.ticket} · ` : ''}Scanned ${fmtTime(outcome.checkedInAt)} by ${outcome.checkedInBy || 'someone'}`
+    ? `${outcome.name ? `Ticket ${label} · ` : ''}Scanned ${fmtTime(outcome.checkedInAt)} by ${outcome.checkedInBy || 'someone'}`
     : outcome.message === 'This event is closed' // the title already says "Event closed"
       ? ''
       : outcome.message
@@ -600,7 +620,7 @@ function Result({ outcome }: { outcome: ScanOutcome }) {
         {REJECT_TITLE[outcome.result] ?? 'Not checked in'}
       </span>
       {outcome.ticket ? (
-        <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{headline(outcome)}</span>
+        <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
       ) : null}
       {detail && <span className="text-[15px] leading-tight text-[#ffe1dd]">{detail}</span>}
       {outcome.group && <GroupLine group={outcome.group} />}
@@ -625,7 +645,18 @@ function GroupLine({ group }: { group: { total: number; here: number } }) {
   )
 }
 
-function ManualEntry({ disabled, onSubmit, onCancel }: { disabled: boolean; onSubmit: (t: string) => void; onCancel: () => void }) {
+function ManualEntry({
+  disabled,
+  letters,
+  onSubmit,
+  onCancel,
+}: {
+  disabled: boolean
+  /** The event's category letters; empty for a plain event. */
+  letters: string[]
+  onSubmit: (t: string) => void
+  onCancel: () => void
+}) {
   const [value, setValue] = useState('')
   // One row, the same height as the button it replaces, so the camera doesn't shrink while typing.
   return (
@@ -643,12 +674,14 @@ function ManualEntry({ disabled, onSubmit, onCancel }: { disabled: boolean; onSu
       <input
         id="manual"
         autoFocus
-        inputMode="numeric"
+        inputMode={letters.length ? 'text' : 'numeric'}
+        autoCapitalize="characters"
         autoComplete="off"
-        placeholder="Ticket number"
+        placeholder={letters.length ? `Ticket, like ${letters[0]}-0057` : 'Ticket number'}
         value={value}
         // Digits only, up to 9: "#57", "No. 57", a stray space or a pasted "Ticket 0057" still work.
-        onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 9))}
+        // On an event with categories, one of its letters right before the digits is kept: "k57", "K-0057" → "K57".
+        onChange={(e) => setValue(typedTicketInput(e.target.value, letters))}
         className="h-10 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-3 text-base font-semibold tabular-nums placeholder:font-normal placeholder:text-muted"
       />
       <button disabled={disabled || !value} className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-ink hover:bg-primary-hover disabled:opacity-50">

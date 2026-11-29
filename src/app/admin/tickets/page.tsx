@@ -45,7 +45,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
           </a>
         </div>
       </div>
-      <TicketsTable key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} />
+      <TicketsTable key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} />
     </>
   )
 }

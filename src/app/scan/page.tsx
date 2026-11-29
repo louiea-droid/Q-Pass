@@ -6,7 +6,9 @@ import ScannerShare from '../admin/ScannerShare'
 
 export default async function ScanPage() {
   const staff = await requireStaff('scanner')
-  const events = (await listEvents()).filter((e) => e.status === 'open').map((e) => e.name)
+  const open = (await listEvents()).filter((e) => e.status === 'open')
+  const events = open.map((e) => e.name)
+  const categories = Object.fromEntries(open.filter((e) => e.categories.length).map((e) => [e.name, e.categories]))
   return (
     <>
       {/* On computers admins get the usual admin header; phones keep the scanner's own compact bar. */}
@@ -15,7 +17,7 @@ export default async function ScanPage() {
           <AdminHeader staff={staff} />
         </div>
       )}
-      <Scanner events={events} staff={staff} share={staff.role === 'admin' && <ScannerShare iconOnly />} />
+      <Scanner events={events} categories={categories} staff={staff} share={staff.role === 'admin' && <ScannerShare iconOnly />} />
     </>
   )
 }

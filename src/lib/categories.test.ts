@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketProblem } from './categories'
+import { categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketInput, typedTicketProblem } from './categories'
 import type { EventInfo } from './types'
 
 const ev = {
@@ -38,4 +38,14 @@ test('categoryProblem', () => {
   expect(categoryProblem([], { name: 'Adults', letter: 'A', from: '1', to: '1234567890' })).toBe('Use whole numbers, up to 9 digits.')
   expect(categoryProblem([], { name: 'Adults', letter: 'A', from: '1', to: '20000' })).toBe('A category can have up to 10,000 tickets.')
   expect(categoryProblem([], { name: 'Adults', letter: 'A', from: '0001', to: '1000' })).toBeNull()
+})
+
+test('typedTicketInput keeps digits, and one of the event’s letters right before them', () => {
+  expect(typedTicketInput('Ticket 0057', [])).toBe('0057')
+  expect(typedTicketInput('k57', ['A', 'K'])).toBe('K57')
+  expect(typedTicketInput('k 57', ['A', 'K'])).toBe('K57')
+  expect(typedTicketInput('K-0057', ['A', 'K'])).toBe('K0057')
+  expect(typedTicketInput('Ticket 0057', ['A', 'K'])).toBe('0057')
+  expect(typedTicketInput('k', ['A', 'K'])).toBe('K')
+  expect(typedTicketInput('k57', [])).toBe('57')
 })
