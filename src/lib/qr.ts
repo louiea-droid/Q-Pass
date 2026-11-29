@@ -40,3 +40,9 @@ export function ticketRange(from: string, to: string, letter = ''): string[] {
   for (let n = Number(from); n <= Number(to); n++) out.push(prefix + String(n).padStart(4, '0'))
   return out
 }
+
+/**
+ * A name ending in a dash and one letter ("Fest-B") makes its QR codes ("Fest-B-0001") read like a ticket of
+ * event "Fest" in category B. New events can't have such names.
+ */
+export const endsLikeCategory = (name: string) => /\s*-\s*[A-Za-z]$/.test(name.trim())

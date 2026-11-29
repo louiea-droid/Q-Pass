@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { isValidEventName, makePayload, normalizeTicket, parsePayload, ticketRange } from './qr'
+import { endsLikeCategory, isValidEventName, makePayload, normalizeTicket, parsePayload, ticketRange } from './qr'
 
 describe('normalizeTicket', () => {
   test('pads numbers Sheets stored without zeros', () => expect(normalizeTicket(1)).toBe('0001'))
@@ -72,4 +72,11 @@ describe('category tickets', () => {
   test('parsePayload without a hint reads the letter form', () =>
     expect(parsePayload('Fest-B-0001')).toEqual({ event: 'Fest', ticket: 'B-0001' }))
   test('ticketRange with a letter', () => expect(ticketRange('0001', '0002', 'K')).toEqual(['K-0001', 'K-0002']))
+})
+
+test('endsLikeCategory spots names ending in a dash and one letter', () => {
+  expect(endsLikeCategory('Fest-B')).toBe(true)
+  expect(endsLikeCategory('Fest - b')).toBe(true)
+  expect(endsLikeCategory('Fest-BB')).toBe(false)
+  expect(endsLikeCategory('Youth-Night 2026')).toBe(false)
 })

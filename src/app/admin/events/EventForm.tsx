@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { createEventAction, deleteEventAction, updateEventAction } from '../../actions'
-import { MAX_TICKETS, isValidEventName, normalizeTicket } from '@/lib/qr'
+import { MAX_TICKETS, endsLikeCategory, isValidEventName, normalizeTicket } from '@/lib/qr'
 import type { EventInfo } from '@/lib/types'
 import { toast } from '../../toast'
 import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftProblems, draftsToCategories, emptyDraft } from './Categories'
@@ -27,7 +27,11 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
   const [created, setCreated] = useState('')
   const [pending, start] = useTransition()
 
-  const nameProblem = name.trim() && !isValidEventName(name.trim()) ? 'Use only letters, numbers, spaces and dashes (up to 40).' : ''
+  const nameProblem =
+    !name.trim() ? ''
+    : !isValidEventName(name.trim()) ? 'Use only letters, numbers, spaces and dashes (up to 40).'
+    : endsLikeCategory(name) ? 'Don’t end the name with a dash and one letter (like -B): it would look like a ticket category.'
+    : ''
   const from = normalizeTicket(range.from)
   const to = normalizeTicket(range.to)
   const count = from && to ? Number(to) - Number(from) + 1 : 0

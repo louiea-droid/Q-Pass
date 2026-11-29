@@ -1,7 +1,7 @@
 import 'server-only'
 import { decideCheckIn } from './checkin'
 import { groupKey } from './groups'
-import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
+import { MAX_TICKETS, endsLikeCategory, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets } from './categories'
 import type { Category, EventInfo, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
 
@@ -89,6 +89,7 @@ export async function getEvent(name: string): Promise<EventInfo | undefined> {
 export async function createEvent(e: EventInfo): Promise<void> {
   const name = e.name.trim()
   if (!isValidEventName(name)) throw new Error('Event name: letters, numbers, spaces and dashes only, up to 40 characters.')
+  if (endsLikeCategory(name)) throw new Error('Event name can’t end with a dash and one letter (like -B): it would look like a ticket category.')
   const categories = e.categories.length ? checkCategories(e.categories) : []
   // With categories, the event's range spans them all (shown nowhere; kept so the column stays filled).
   const nums = categories.flatMap((c) => [Number(c.from), Number(c.to)])

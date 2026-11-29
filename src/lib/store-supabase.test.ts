@@ -298,3 +298,11 @@ describe('categories', () => {
     await expect(removeTickets('TAC Gala', 5)).rejects.toThrow('This event has categories; add a category instead.')
   })
 })
+
+test('a new event name can’t end like a ticket category ("Fest-B"), so its QR codes can’t be misread', async () => {
+  const { createEvent } = await import('./store-supabase')
+  const e = { date: '', venue: '', details: '', ticketFrom: '0001', ticketTo: '0010', status: 'open' as const, categories: [] }
+  await expect(createEvent({ ...e, name: 'Fest-B' })).rejects.toThrow('can’t end with a dash and one letter')
+  await createEvent({ ...e, name: 'Fest-BB' })
+  expect(eventsRows.at(-1)).toMatchObject({ name: 'Fest-BB' })
+})
