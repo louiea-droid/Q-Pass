@@ -31,7 +31,7 @@ async function requireOpenEvent(event: string): Promise<EventInfo> {
 export async function updateTicketAction(
   event: string,
   ticket: string,
-  patch: { name?: string; info?: string; notes?: string; extra?: Record<string, string> },
+  patch: { name?: string; info?: string; notes?: string; extra?: Record<string, string>; clearExtra?: boolean },
 ): Promise<ActionResult> {
   await requireStaff('admin')
   return attempt(async () => {
@@ -41,6 +41,7 @@ export async function updateTicketAction(
       ...(patch.info !== undefined && { info: patch.info.trim() }),
       ...(patch.notes !== undefined && { notes: patch.notes.trim() }),
       ...(patch.extra && { extra: Object.fromEntries(Object.entries(patch.extra).map(([k, v]) => [k, v.trim()])) }),
+      ...(patch.clearExtra && { clearExtra: true }),
     })
   })
 }

@@ -235,7 +235,7 @@ function Guest({
                     action: 'Remove',
                   })
                 )
-                  act(() => updateTicketAction(event, t.ticket, { name: '', info: '', notes: '' }), `Ticket ${t.ticket} is free again.`)
+                  act(() => updateTicketAction(event, t.ticket, { name: '', info: '', notes: '', clearExtra: true }), `Ticket ${t.ticket} is free again.`)
               }}
               aria-label={`Remove ${t.name} from ticket ${t.ticket}`}
               className={`${btn} border border-bad/40 text-bad-text hover:bg-bad/10`}

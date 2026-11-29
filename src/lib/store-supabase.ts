@@ -236,11 +236,15 @@ export async function listByName(event: string, name: string): Promise<Ticket[]>
   return data.map(toTicket)
 }
 
-export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string> }
+export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string>; clearExtra?: boolean }
 
-/** Name, address, note and/or extra column values. Extra values are merged in (set_ticket_extra), so other columns are kept. */
+/**
+ * Name, address, note and/or extra column values. Extra values are merged in (set_ticket_extra), so other columns are kept.
+ * `clearExtra` empties every extra column: removing a guest, so the next one given the ticket doesn't inherit them.
+ */
 export async function updateTicket(event: string, ticket: string, patch: TicketPatch): Promise<void> {
-  const { extra, ...base } = patch
+  const { extra, clearExtra, ...rest } = patch
+  const base = clearExtra ? { ...rest, extra: {} } : rest
   if (Object.keys(base).length) {
     const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=eq.${q(ticket)}`, {
       method: 'PATCH', body: base, headers: { Prefer: 'return=representation' },

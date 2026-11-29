@@ -147,8 +147,7 @@ export default function TicketsTable({
     const blank = Object.fromEntries(COLS.map((c) => [c.key, ''])) as Fields
     setRowState((x) => ({ ...x, [t.ticket]: 'saving' }))
     try {
-      const extra = Object.fromEntries(columns.map((c) => [c.id, '']))
-      const r = await updateTicketAction(event, t.ticket, { name: '', info: '', notes: '', ...(columns.length && { extra }) })
+      const r = await updateTicketAction(event, t.ticket, { name: '', info: '', notes: '', clearExtra: true })
       if (r.error) throw new Error(r.error)
       setDraft((x) => ({ ...x, [t.ticket]: blank }))
       setSaved((x) => ({ ...x, [t.ticket]: blank }))

@@ -136,3 +136,9 @@ describe('guest columns', () => {
     expect(planImport(['0005', '0006'], rows).patches).toEqual([{ ticket: '0005', patch: { name: 'Ben', extra: { c1: '0917' } } }])
   })
 })
+
+test('a column called "Notes for usher" reads back into itself, not into Notes', () => {
+  const cols = [{ id: 'c1', name: 'Notes for usher' }]
+  const csv = ticketsCsv([{ ...t({ name: 'Ann', notes: 'VIP' }), extra: { c1: 'Gate 2' } }], [], cols)
+  expect(parseGuestCsv(csv, cols).rows[0]).toMatchObject({ notes: 'VIP', extra: { c1: 'Gate 2' } })
+})

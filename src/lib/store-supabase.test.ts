@@ -351,3 +351,10 @@ describe('guest columns', () => {
     await expect(updateTicket('TAC Gala', '0999', { extra: { c1: 'x' } })).rejects.toThrow('Ticket not found')
   })
 })
+
+test('removing a guest (clearExtra) also clears their extra columns, so the next guest does not inherit them', async () => {
+  tickets = [row('0001')]
+  const { updateTicket } = await import('./store-supabase')
+  await updateTicket('TAC Gala', '0001', { name: '', info: '', notes: '', clearExtra: true }).catch(() => {})
+  expect(reqs.find((q) => q.path === 'tickets' && q.method === 'PATCH')!.body).toEqual({ name: '', info: '', notes: '', extra: {} })
+})

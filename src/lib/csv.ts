@@ -81,9 +81,11 @@ export function parseGuestCsv(text: string, columns: GuestColumn[] = []): { rows
   const all = csvRows(text.replace(/^﻿/, '')).filter((r) => r.cells.some((c) => clean(c)))
   const head = all[0]?.cells.map((c) => clean(c).toLowerCase())
   const hasHeader = !!head?.some((c) => c.startsWith('ticket'))
-  const col = (re: RegExp, fallback: number) => (hasHeader ? head!.findIndex((c) => re.test(c)) : fallback)
-  const at = { ticket: col(/^ticket/, 0), name: col(/name/, 1), info: col(/^(info|details|address)/, 2), notes: col(/^notes/, 3) }
+  // The event's own columns first, by exact name, so "Notes for usher" isn't taken for Notes.
   const extraAt = hasHeader ? columns.map((c) => ({ id: c.id, i: head!.indexOf(c.name.toLowerCase()) })).filter((x) => x.i >= 0) : []
+  const own = new Set(extraAt.map((x) => x.i))
+  const col = (re: RegExp, fallback: number) => (hasHeader ? head!.findIndex((c, i) => !own.has(i) && re.test(c)) : fallback)
+  const at = { ticket: col(/^ticket/, 0), name: col(/name/, 1), info: col(/^(info|details|address)/, 2), notes: col(/^notes/, 3) }
   const rows: GuestRow[] = []
   const badLines: number[] = []
   for (const r of hasHeader ? all.slice(1) : all) {

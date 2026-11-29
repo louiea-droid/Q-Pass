@@ -541,7 +541,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
               title: `Remove ${names}?`,
               message: `What’s typed in ${gone.length > 1 ? 'these columns' : 'this column'} for every guest is deleted.`,
               action: gone.length > 1 ? 'Remove columns' : 'Remove column',
-            }).then((yes) => yes && go())
+            }, document.getElementById(dialogId)).then((yes) => yes && go())
           }}
         >
           <label className={label}>

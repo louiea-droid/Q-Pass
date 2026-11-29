@@ -4,10 +4,14 @@ import { createRoot } from 'react-dom/client'
 
 type Ask = { title: string; message: string; action: string }
 
-/** The app's replacement for window.confirm: same "await yes/no", but styled like the rest of Q-Pass. */
-export function confirmDialog(ask: Ask): Promise<boolean> {
+/**
+ * The app's replacement for window.confirm: same "await yes/no", but styled like the rest of Q-Pass.
+ * `inside`: asked from within a popover (an edit dialog), the confirm goes inside it; at the page level,
+ * opening a modal would close every open popover, and what was typed with it.
+ */
+export function confirmDialog(ask: Ask, inside?: Element | null): Promise<boolean> {
   return new Promise((resolve) => {
-    const host = document.body.appendChild(document.createElement('div'))
+    const host = (inside ?? document.body).appendChild(document.createElement('div'))
     const root = createRoot(host)
     const done = (ok: boolean) => {
       resolve(ok)

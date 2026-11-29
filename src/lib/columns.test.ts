@@ -30,3 +30,8 @@ test('ticketChanges sends only changed cells; extra columns go under extra by id
   expect(ticketChanges({ ...saved, info: '2 Main St', 'x:c2': '4' }, saved)).toEqual({ info: '2 Main St', extra: { c2: '4' } })
   expect(ticketChanges(saved, saved)).toEqual({})
 })
+
+test('Info and Details are old names for Address, so they are taken too', () => {
+  expect(columnsProblem([col('c1', 'Details')])).toBe('Address is already a column.')
+  expect(columnsProblem([col('c1', 'info')])).toBe('Address is already a column.')
+})

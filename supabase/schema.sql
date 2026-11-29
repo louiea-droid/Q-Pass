@@ -162,10 +162,16 @@ begin
 end $$;
 
 -- Merges extra column values into one ticket, so two admins editing different columns don't overwrite each other.
--- False when the ticket doesn't exist.
+-- Only columns the event still has: a page left open since a column was removed can't put its values back.
+-- Null (not found) when the ticket doesn't exist.
 create or replace function set_ticket_extra(p_event text, p_ticket text, p_values jsonb)
 returns boolean language sql security definer set search_path = public as $$
-  update tickets set extra = extra || p_values where event = p_event and ticket = p_ticket returning true;
+  update tickets set extra = extra || coalesce((
+    select jsonb_object_agg(v.key, v.value)
+    from jsonb_each(p_values) v
+    where exists (select 1 from events e, jsonb_array_elements(e.columns) c where e.name = p_event and c->>'id' = v.key)
+  ), '{}')
+  where event = p_event and ticket = p_ticket returning true;
 $$;
 
 revoke all on function set_columns(text, jsonb) from public, anon, authenticated;
