@@ -63,7 +63,6 @@ export function CategoryRow({
           <input
             value={value.name}
             maxLength={20}
-            placeholder="Kids"
             onChange={(e) => {
               const name = e.target.value
               onChange({ ...value, name, letter: value.letterEdited ? value.letter : name.trim().charAt(0).toUpperCase() })
@@ -130,7 +129,9 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
 
   const before = plain ? [] : event.categories
   const existingCat = { ...asCategory(existing), from: event.ticketFrom, to: event.ticketTo }
-  const [existingProblem] = plain ? draftProblems([{ ...existing, from: event.ticketFrom, to: event.ticketTo }]) : ['']
+  // Only once something is typed: an untouched row shouldn't start out red.
+  const touched = !!(existing.name.trim() || existing.letter.trim())
+  const [existingProblem] = plain && touched ? draftProblems([{ ...existing, from: event.ticketFrom, to: event.ticketTo }]) : ['']
   const [addedProblem] = draftProblems([added], plain ? [existingCat] : before)
 
   const submit = () => {
