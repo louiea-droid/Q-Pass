@@ -1,4 +1,4 @@
-import { ticketLetter } from './categories'
+import { compareTickets, ticketLetter } from './categories'
 import type { Category } from './types'
 /** Names are optional: the ticket number stands in as the headline when there is none. */
 export const headline = (t: { ticket?: string; name?: string }) => t.name?.trim() || `Ticket ${t.ticket ?? ''}`.trim()
@@ -62,7 +62,7 @@ export function arrivalBuckets(times: string[], minutes = 15): { start: number; 
 
 /** Guests with a name on their ticket who never checked in, in ticket order. */
 export const noShows = <T extends { ticket: string; name: string; checkedInAt: string }>(tickets: T[]): T[] =>
-  tickets.filter((t) => isGiven(t) && !t.checkedInAt).sort((a, b) => Number(a.ticket) - Number(b.ticket))
+  tickets.filter((t) => isGiven(t) && !t.checkedInAt).sort((a, b) => compareTickets(a.ticket, b.ticket))
 
 /** Events offered in a "switch event" picker: open ones, plus the one on screen (it may be closed). */
 export const pickableEvents = (events: { name: string; status: string }[], current: string): string[] =>

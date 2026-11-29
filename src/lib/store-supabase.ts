@@ -2,7 +2,7 @@ import 'server-only'
 import { decideCheckIn } from './checkin'
 import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
-import { categoryProblem } from './categories'
+import { categoryProblem, compareTickets } from './categories'
 import type { Category, EventInfo, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
@@ -203,7 +203,7 @@ export async function listTickets(event: string): Promise<Ticket[]> {
     })
     out.push(...data.map(toTicket))
     // The database sorts as text ("10000" before "9999"), so put them in number order here.
-    if (data.length < 1000) return out.sort((a, b) => Number(a.ticket) - Number(b.ticket))
+    if (data.length < 1000) return out.sort((a, b) => compareTickets(a.ticket, b.ticket))
   }
 }
 

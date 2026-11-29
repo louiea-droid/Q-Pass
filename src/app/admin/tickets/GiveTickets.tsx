@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { giveTicketsAction } from '../../actions'
+import { compareTickets, followsTicket } from '@/lib/categories'
 import { parseTicketList, planGive } from '@/lib/groups'
 
 const input =
@@ -77,9 +78,9 @@ export default function GiveTickets({
   const n = parsed.numbers.length
   // Back-to-back numbers show as one chip (010–014); a red number breaks the run so it stays visible.
   const runs: string[][] = []
-  for (const c of [...chips].sort((a, b) => Number(a) - Number(b))) {
+  for (const c of [...chips].sort(compareTickets)) {
     const last = runs.at(-1)
-    if (last && Number(c) === Number(last.at(-1)) + 1 && takenSet.has(c) === takenSet.has(last[0])) last.push(c)
+    if (last && followsTicket(c, last.at(-1)!) && takenSet.has(c) === takenSet.has(last[0])) last.push(c)
     else runs.push([c])
   }
 

@@ -101,3 +101,8 @@ describe('categories', () => {
       { name: 'Kids', letter: 'K', total: 1, here: 0 },
     ]))
 })
+
+test('noShows orders lettered tickets by category, then number', () => {
+  const t = (ticket: string) => ({ ticket, name: 'X', info: '', checkedInAt: '' })
+  expect(noShows([t('A-10000'), t('K-0001'), t('A-9999')]).map((x) => x.ticket)).toEqual(['A-9999', 'A-10000', 'K-0001'])
+})

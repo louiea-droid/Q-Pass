@@ -52,3 +52,12 @@ export function typedTicketInput(raw: string, letters: string[]): string {
   const lone = !digits && letters.includes(raw.trim().toUpperCase()) ? raw.trim().toUpperCase() : ''
   return (letter || lone) + digits
 }
+
+const ticketNumber = (ticket: string) => Number(ticket.replace(/^[A-Z]-/, ''))
+
+/** Sort order for tickets: plain ones first, then by category letter, each in number order (A-9999 before A-10000). */
+export const compareTickets = (a: string, b: string) =>
+  ticketLetter(a).localeCompare(ticketLetter(b)) || ticketNumber(a) - ticketNumber(b)
+
+/** True when `next` is the ticket right after `prev` in the same category (K-0010 → K-0011). */
+export const followsTicket = (next: string, prev: string) => ticketLetter(next) === ticketLetter(prev) && ticketNumber(next) === ticketNumber(prev) + 1
