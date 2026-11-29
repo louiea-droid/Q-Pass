@@ -5,6 +5,7 @@ import { updateTicketAction } from '../../actions'
 import Pager from '../Pager'
 import GiveTickets, { GiveButton } from './GiveTickets'
 import { groupCounts, groupKey } from '@/lib/groups'
+import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket, type TicketFilter } from '@/lib/display'
 import type { Category, Ticket } from '@/lib/types'
 import { confirmDialog } from '../../confirm'
@@ -194,7 +195,7 @@ export default function TicketsTable({
             type="search"
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value)
+              setQuery(dropTicketDash(e.target.value))
               setPage(0)
             }}
             placeholder="Search name, number or details"

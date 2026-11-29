@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../actions'
+import { dropTicketDash } from '@/lib/categories'
 import { headline, matchTicket, type TicketFilter } from '@/lib/display'
 import type { Ticket } from '@/lib/types'
 import Pager from './Pager'
@@ -47,7 +48,7 @@ export default function GuestList({ event, tickets, readOnly }: { event: string;
           type="search"
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value)
+            setQuery(dropTicketDash(e.target.value))
             setPage(0)
           }}
           placeholder="Name or ticket number"

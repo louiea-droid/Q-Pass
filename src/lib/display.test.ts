@@ -90,7 +90,7 @@ describe('categories', () => {
     { name: 'Kids', letter: 'K', from: '0001', to: '0300' },
   ]
   const t = (ticket: string, checkedInAt = '') => ({ ticket, name: '', info: '', checkedInAt })
-  test('search matches the ticket case-insensitively', () => expect(matchTicket(t('K0012'), 'k-00', 'all')).toBe(true))
+  test('search matches the ticket case-insensitively', () => expect(matchTicket(t('K0012'), 'k00', 'all')).toBe(true))
   test('letter filter keeps one category', () => {
     expect(matchTicket(t('A0012'), '', 'all', 'K')).toBe(false)
     expect(matchTicket(t('K0012'), '', 'all', 'K')).toBe(true)

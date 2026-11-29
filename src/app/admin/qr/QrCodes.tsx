@@ -3,6 +3,7 @@
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { parseTicketList } from '@/lib/groups'
+import { dropTicketDash } from '@/lib/categories'
 import { makePayload, ticketRange } from '@/lib/qr'
 import type { Category } from '@/lib/types'
 import { zip } from '@/lib/zip'
@@ -127,7 +128,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
             type="search"
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value)
+              setQuery(dropTicketDash(e.target.value))
               setPage(0)
             }}
             placeholder={`Number, or a run like ${letter}500-600`}

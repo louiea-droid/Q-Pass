@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { giveTicketsAction } from '../../actions'
-import { compareTickets, followsTicket } from '@/lib/categories'
+import { compareTickets, dropTicketDash, followsTicket } from '@/lib/categories'
 import { parseTicketList, planGive } from '@/lib/groups'
 
 const input =
@@ -173,7 +173,7 @@ export default function GiveTickets({
             placeholder={chips.length ? 'Add another' : lettered ? 'Like A12, or K10-14' : 'Like 12, or 10-14'}
             aria-describedby="numbers-help"
             onChange={(e) => {
-              setTyping(e.target.value)
+              setTyping(dropTicketDash(e.target.value))
               setError('')
             }}
             onKeyDown={(e) => {

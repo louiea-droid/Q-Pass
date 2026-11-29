@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketInput, typedTicketProblem, compareTickets, followsTicket } from './categories'
+import { dropTicketDash, categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketInput, typedTicketProblem, compareTickets, followsTicket } from './categories'
 import type { EventInfo } from './types'
 
 const ev = {
@@ -60,4 +60,17 @@ test('followsTicket: the next number in the same category', () => {
   expect(followsTicket('A0011', 'K0010')).toBe(false)
   expect(followsTicket('0011', '0010')).toBe(true)
   expect(followsTicket('10000', '9999')).toBe(true)
+})
+
+test('dropTicketDash drops the dash after a ticket letter as it is typed', () => {
+  expect(dropTicketDash('K-')).toBe('K')
+  expect(dropTicketDash('k-57')).toBe('k57')
+  expect(dropTicketDash('A-12, k-5 K-10-K-14')).toBe('A12, k5 K10-K14')
+  expect(dropTicketDash('10-14')).toBe('10-14')
+  expect(dropTicketDash('Mary-Ann')).toBe('Mary-Ann')
+})
+
+test('typedTicketInput keeps the letter when a dash follows it', () => {
+  expect(typedTicketInput('k-', ['A', 'K'])).toBe('K')
+  expect(typedTicketInput('K-57', ['A', 'K'])).toBe('K57')
 })

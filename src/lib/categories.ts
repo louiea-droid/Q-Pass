@@ -49,7 +49,8 @@ export function typedTicketInput(raw: string, letters: string[]): string {
   const m = /(?:^|\s)([A-Za-z])[\s#.-]*\d/.exec(raw.trim())
   const letter = m && letters.includes(m[1].toUpperCase()) ? m[1].toUpperCase() : ''
   // Keep a lone letter while it's being typed, before any digits.
-  const lone = !digits && letters.includes(raw.trim().toUpperCase()) ? raw.trim().toUpperCase() : ''
+  const typedLetter = raw.trim().replace(/-$/, '').toUpperCase() // "K-": the dash goes, the K stays
+  const lone = !digits && letters.includes(typedLetter) ? typedLetter : ''
   return (letter || lone) + digits
 }
 
@@ -61,3 +62,6 @@ export const compareTickets = (a: string, b: string) =>
 
 /** True when `next` is the ticket right after `prev` in the same category (K0010 → K0011). */
 export const followsTicket = (next: string, prev: string) => ticketLetter(next) === ticketLetter(prev) && ticketNumber(next) === ticketNumber(prev) + 1
+
+/** Ticket boxes drop the dash typed after a ticket letter as it's typed: "K-57" → "K57", "A-12, k-5" → "A12, k5". "Mary-Ann" keeps hers. */
+export const dropTicketDash = (s: string) => s.replace(/(^|[\s,;–-])([A-Za-z])-/g, '$1$2')
