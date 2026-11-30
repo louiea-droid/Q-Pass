@@ -99,6 +99,22 @@ export default function TicketsTable({
   const given = rows.filter(isGiven).length
   const groups = groupCounts(rows)
 
+  // Wider than its box (extra columns on a laptop): scroll sideways instead of clipping the last columns off.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  const [wide, setWide] = useState(false)
+  const drag = useRef<{ x: number; left: number } | null>(null) // hold-and-drag sideways scrolling
+  const hasRows = matches.length > 0
+  useEffect(() => {
+    const box = boxRef.current, table = tableRef.current
+    if (!box || !table) return
+    const measure = () => setWide(table.offsetWidth > box.clientWidth + 1)
+    const watch = new ResizeObserver(measure)
+    watch.observe(box)
+    watch.observe(table)
+    return () => watch.disconnect()
+  }, [hasRows]) // the table is gone while a search matches nothing; watch it again when it's back
+
   // After "Give tickets": show the new names at once, already saved.
   function given_(numbers: string[], name: string, info: string) {
     const apply = (x: Record<string, Fields>) => {
@@ -276,12 +292,32 @@ export default function TicketsTable({
         </p>
       ) : (
         <>
-        {/* On phones only Ticket and Name fit; say the rest is a swipe away. */}
-        <p className="-mb-1 text-xs text-muted sm:hidden">Swipe the table sideways to see details and notes.</p>
-        {/* No inner scroll: the page scrolls. Phones still swipe sideways; on wide screens clip (not scroll) so the headings stick under the admin header. */}
-        <div className="relative overflow-x-auto rounded-xl border border-line lg:overflow-x-clip">
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 lg:top-[65px] bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]">
+        {/* When the table is wider than the page (phones, or an event with extra columns), say the rest is a swipe away. */}
+        <p className={`-mb-1 text-xs text-muted ${wide ? '' : 'sm:hidden'}`}>
+          {wide ? 'Scroll sideways, or hold and drag the table, to see all the columns.' : 'Swipe the table sideways to see all the columns.'}
+        </p>
+        {/* No inner scroll: the page scrolls. Phones swipe sideways. On wide screens, a table that fits is clipped (not
+            scrolled) so the headings stick under the admin header; one wider than the page (extra columns) scrolls sideways,
+            and a mouse can hold and drag it (not from a box being typed in, where dragging selects text). */}
+        <div
+          ref={boxRef}
+          className={`relative overflow-x-auto rounded-xl border border-line ${wide ? 'cursor-grab active:cursor-grabbing' : 'lg:overflow-x-clip'}`}
+          onPointerDown={(e) => {
+            if (!wide || e.pointerType !== 'mouse' || e.button !== 0) return
+            if ((e.target as Element).closest('input, textarea, button, a, label, select')) return
+            e.preventDefault() // no text selection while dragging
+            drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (drag.current) e.currentTarget.scrollLeft = drag.current.left - (e.clientX - drag.current.x)
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+        >
+          <table ref={tableRef} className="w-full text-left text-sm">
+            {/* Sticks under the admin header only while the page scrolls the table; inside a sideways-scrolling box, 65px would push it down over the rows. */}
+            <thead className={`sticky top-0 z-10 ${wide ? '' : 'lg:top-[65px]'} bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]`}>
               <tr>
                 <th scope="col" className="w-20 px-3 py-2.5 font-semibold">Ticket</th>
                 {COLS.map((c) => (
