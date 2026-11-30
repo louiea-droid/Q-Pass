@@ -111,6 +111,9 @@ export default function Scanner({
   const saved = useSyncExternalStore(noSubscribe, readSaved, () => '')
   const event = chosen ?? (events.includes(saved) ? saved : events.length === 1 ? events[0] : '')
   const cats = { categories: categories[event] ?? [] }
+  // Letters the server sent with "Add the letter" (the event was split after this page loaded).
+  const [learned, setLearned] = useState<Record<string, string[]>>({})
+  const letters = cats.categories.length ? cats.categories.map((c) => c.letter) : (learned[event] ?? [])
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null)
   const [busy, setBusy] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -219,6 +222,8 @@ export default function Scanner({
     try {
       const o = await postScan(queued)
       setOutcome(o)
+      const sent = o.letters
+      if (sent?.length) setLearned((l) => ({ ...l, [queued.event]: sent }))
       const ok = o.result === 'checked_in'
       navigator.vibrate?.(ok ? 80 : [60, 60, 60])
       playTone(ok)
@@ -232,7 +237,7 @@ export default function Scanner({
       const s = storage()
       if (s && isNetworkError(e, navigator.onLine)) {
         // No internet. What the phone can rule out on its own stops the line, like any red result.
-        const verdict = checkOffline(readQueue(s), queued)
+        const verdict = checkOffline(readQueue(s), queued, letters)
         if (verdict !== 'ok') {
           setError(`${OFFLINE_REJECT[verdict]} (No internet right now.)`)
           navigator.vibrate?.([60, 60, 60])
@@ -520,7 +525,7 @@ export default function Scanner({
             {typing ? (
               <ManualEntry
                 disabled={busy}
-                letters={cats.categories.map((c) => c.letter)}
+                letters={letters}
                 onCancel={() => setTyping(false)}
                 onSubmit={(t) => {
                   // On an event with categories a bare number could be A57 or K57 (checked here too, so it works offline).

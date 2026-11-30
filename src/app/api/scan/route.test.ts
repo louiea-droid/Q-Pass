@@ -39,3 +39,11 @@ test('a lettered ticket that isn’t found keeps the usual message, with no even
   expect(r.message).toBe('Ticket not found for this event')
   expect(getEvent).not.toHaveBeenCalled()
 })
+
+test('asking for the letter also sends the event’s letters, so a phone loaded before the split can take them', async () => {
+  checkIn.mockResolvedValue({ result: 'not_found', message: 'Ticket not found for this event' })
+  getEvent.mockResolvedValue(event([{ name: 'Adults', letter: 'A', from: '0001', to: '1000' }, { name: 'Kids', letter: 'K', from: '0001', to: '0300' }]))
+  const { POST } = await import('./route')
+  const r = await (await POST(typed('57'))).json()
+  expect(r.letters).toEqual(['A', 'K'])
+})

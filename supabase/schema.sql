@@ -54,6 +54,12 @@ create table if not exists log (
 );
 create index if not exists log_event_id on log (event, id desc);
 update log set ticket = regexp_replace(ticket, '^([A-Z])-', '\1') where ticket ~ '^[A-Z]-'; -- A-0001 → A0001, as in tickets
+-- Events split before add_category renamed the log too: their check-ins from before the split still say 0057.
+-- The tickets they had became the first ticket type, so those rows get its letter. Safe to run again (only bare numbers change).
+update log l set ticket = (e.categories->0->>'letter') || l.ticket
+  from events e
+  where l.event = e.name and e.categories <> '[]'::jsonb and l.ticket ~ '^\d'
+    and l.result in ('checked_in', 'already_checked_in', 'undone');
 
 -- Only the app's server (service_role key) may read or write. Browsers using the public key get nothing.
 -- Newer Supabase projects don't grant table access automatically, so grant it to the server role only.
@@ -130,6 +136,9 @@ begin
   if p_existing is not null then
     if cats <> '[]'::jsonb then raise exception 'This event already has ticket types.'; end if;
     update tickets set ticket = (p_existing->>'letter') || ticket where event = p_event and ticket !~ '^[A-Z]';
+    -- The scan log follows, so the Desk still finds names for scans made before the split.
+    update log set ticket = (p_existing->>'letter') || ticket
+      where event = p_event and ticket ~ '^\d' and result in ('checked_in', 'already_checked_in', 'undone');
     cats := jsonb_build_array(p_existing);
   end if;
   -- Checked again here, inside the lock: two admins adding the same letter at once can't both win.

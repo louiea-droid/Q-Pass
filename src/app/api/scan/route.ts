@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (outcome.result === 'not_found' && !/^[A-Z]/.test(ticket)) {
       const e = await getEvent(event)
       const problem = e && typedTicketProblem(e, ticket)
-      if (problem) return Response.json({ ...outcome, message: problem } satisfies ScanOutcome)
+      if (problem) return Response.json({ ...outcome, message: problem, letters: e.categories.map((c) => c.letter) } satisfies ScanOutcome)
     }
     return Response.json(outcome)
   } catch (e) {

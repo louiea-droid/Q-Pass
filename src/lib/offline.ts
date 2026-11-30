@@ -60,8 +60,13 @@ export function isNetworkError(e: unknown, online: boolean): boolean {
   return !online || (e as Error)?.name === 'AbortError' || /fetch|network|load failed|connection/i.test(String((e as Error)?.message ?? e))
 }
 
-const ticketOf = (s: Omit<QueuedScan, 'id'>) => {
-  if (s.method === 'QR') return parsePayload(s.value, s.event)
+/** `letters`: the event's ticket type letters. An old dashed code ("Fest-A-0001") is this event's A0001 only if it has an A. */
+const ticketOf = (s: Omit<QueuedScan, 'id'>, letters?: string[]) => {
+  if (s.method === 'QR') {
+    const p = parsePayload(s.value, s.event)
+    if (p?.oldDash && letters && !letters.includes(p.ticket[0])) return { event: `${p.event}-${p.ticket[0]}`, ticket: p.ticket.slice(1) }
+    return p
+  }
   const ticket = normalizeTicket(s.value)
   return ticket ? { event: s.event, ticket } : null
 }
@@ -70,8 +75,12 @@ const ticketOf = (s: Omit<QueuedScan, 'id'>) => {
  * What the phone can tell on its own before saving a scan offline: not a ticket, another event's ticket,
  * or a ticket already saved offline for this event. Only 'ok' should be saved and waved in.
  */
-export function checkOffline(queue: QueuedScan[], scan: Omit<QueuedScan, 'id'>): 'ok' | 'not_ticket' | 'wrong_event' | 'duplicate' {
-  const t = ticketOf(scan)
+export function checkOffline(
+  queue: QueuedScan[],
+  scan: Omit<QueuedScan, 'id'>,
+  letters: string[] = [],
+): 'ok' | 'not_ticket' | 'wrong_event' | 'duplicate' {
+  const t = ticketOf(scan, letters)
   if (!t) return 'not_ticket'
   if (t.event !== scan.event) return 'wrong_event'
   return queue.some((q) => q.event === scan.event && ticketOf(q)?.ticket === t.ticket) ? 'duplicate' : 'ok'

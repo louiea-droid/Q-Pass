@@ -87,6 +87,8 @@ export async function updateEventAction(name: string, patch: Partial<Omit<EventI
     // ticket change, so a refused add/remove leaves them (and their values) as they were.
     const columnProblem = columns && columnsProblem(columns)
     if (columnProblem) throw new Error(columnProblem)
+    // Removing a column deletes guests' values, which a closed event otherwise keeps as they are.
+    if (columns) await requireOpenEvent(name)
     const lastTicket = change > 0 ? await addTickets(name, change) : change < 0 ? await removeTickets(name, -change) : undefined
     if (columns) await setColumns(name, columns)
     await updateEvent(name, { date, venue, details, status })

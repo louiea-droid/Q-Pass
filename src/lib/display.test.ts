@@ -106,3 +106,10 @@ test('noShows orders lettered tickets by category, then number', () => {
   const t = (ticket: string) => ({ ticket, name: 'X', info: '', checkedInAt: '' })
   expect(noShows([t('A10000'), t('K0001'), t('A9999')]).map((x) => x.ticket)).toEqual(['A9999', 'A10000', 'K0001'])
 })
+
+test('searching a lettered ticket as written (K57) finds K0057', () => {
+  const k = { ticket: 'K0057', name: '', info: '', checkedInAt: '' }
+  expect(matchTicket(k, 'K57', 'all')).toBe(true)
+  expect(matchTicket(k, 'k57', 'all')).toBe(true)
+  expect(matchTicket(k, 'K58', 'all')).toBe(false)
+})

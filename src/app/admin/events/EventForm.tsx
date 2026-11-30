@@ -35,8 +35,10 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
     !name.trim() ? ''
     : !isValidEventName(name.trim()) ? 'Use only letters, numbers, spaces and dashes (up to 40).'
     : ''
-  const from = normalizeTicket(range.from)
-  const to = normalizeTicket(range.to)
+  // Numbers only: a letter in front is for ticket types (+ Add ticket type).
+  const plain = (v: string) => (/^\s*\d+\s*$/.test(v) ? normalizeTicket(v) : null)
+  const from = plain(range.from)
+  const to = plain(range.to)
   const count = from && to ? Number(to) - Number(from) + 1 : 0
   const rangeEmpty = !range.from.trim() || !range.to.trim()
   const rangeProblem =

@@ -10,6 +10,7 @@ vi.mock('@/lib/store', () => ({
   addTickets: vi.fn(async () => (calls.push('addTickets'), '1010')),
   setColumns: vi.fn(async () => void calls.push('setColumns')),
   updateEvent: vi.fn(async () => void calls.push('updateEvent')),
+  getEvent: vi.fn(async (name: string) => ({ name, status: name === 'Closed Gala' ? 'closed' : 'open', categories: [], columns: [] })),
 }))
 
 beforeEach(() => {
@@ -34,4 +35,11 @@ test('extra values that are not text are refused', async () => {
   const { updateTicketAction } = await import('./actions')
   const r = await updateTicketAction('Feast', '0001', { extra: { c1: 5 as unknown as string } })
   expect(r.error).toBe('Column values must be text.')
+})
+
+test('guest columns can’t be changed on a closed event (removing one would delete guests’ values)', async () => {
+  const { updateEventAction } = await import('./actions')
+  const r = await updateEventAction('Closed Gala', { columns: [] })
+  expect(r.error).toBe('This event is closed. Reopen it on the Events page to make changes.')
+  expect(calls).toEqual([])
 })

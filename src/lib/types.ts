@@ -61,4 +61,6 @@ export type ScanOutcome = {
   checkedInBy?: string
   /** Set when this name holds several tickets: how many of them are checked in. */
   group?: { total: number; here: number }
+  /** Sent with "Add the letter": the event's ticket type letters, for a phone loaded before the event was split. */
+  letters?: string[]
 }

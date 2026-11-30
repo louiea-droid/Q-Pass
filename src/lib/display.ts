@@ -1,4 +1,5 @@
 import { compareTickets, ticketLetter } from './categories'
+import { normalizeTicket } from './qr'
 import type { Category } from './types'
 /** Names are optional: the ticket number stands in as the headline when there is none. */
 export const headline = (t: { ticket?: string; name?: string }) => t.name?.trim() || `Ticket ${t.ticket ?? ''}`.trim()
@@ -20,7 +21,9 @@ export function matchTicket(
   if (filter === 'in' && !t.checkedInAt) return false
   if (filter === 'out' && t.checkedInAt) return false
   const q = query.trim().toLowerCase()
-  return !q || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
+  // "K57" is how people write K0057: compare it as a ticket number too, not only as text.
+  const asTicket = /^[a-z]\d+$/.test(q) ? normalizeTicket(q) : null
+  return !q || t.ticket === asTicket || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
 }
 
 /** Arrived / total for each category, in the event's order. */

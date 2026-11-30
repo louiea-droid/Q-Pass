@@ -91,12 +91,15 @@ export async function getEvent(name: string): Promise<EventInfo | undefined> {
 export async function createEvent(e: EventInfo): Promise<void> {
   const name = e.name.trim()
   if (!isValidEventName(name)) throw new Error('Event name: letters, numbers, spaces and dashes only, up to 40 characters.')
-  const categories = e.categories.length ? checkCategories(e.categories) : []
+  // `?? []`: a page loaded before ticket types or columns existed sends neither.
+  const categories = e.categories?.length ? checkCategories(e.categories) : []
   const columns = checkColumns(e.columns ?? [])
   // With categories, the event's range spans them all (shown nowhere; kept so the column stays filled).
+  // A plain range is numbers only: "A1" would make lettered ids no plain event can have.
+  const plain = (v: string) => (/^\s*\d+\s*$/.test(v) ? normalizeTicket(v) : null)
   const nums = categories.flatMap((c) => [Number(c.from), Number(c.to)])
-  const from = categories.length ? normalizeTicket(Math.min(...nums)) : normalizeTicket(e.ticketFrom)
-  const to = categories.length ? normalizeTicket(Math.max(...nums)) : normalizeTicket(e.ticketTo)
+  const from = categories.length ? normalizeTicket(Math.min(...nums)) : plain(e.ticketFrom)
+  const to = categories.length ? normalizeTicket(Math.max(...nums)) : plain(e.ticketTo)
   if (!from || !to || Number(from) > Number(to)) throw new Error('Ticket range must be two whole numbers (up to 9 digits), first ≤ last.')
   if (!categories.length && Number(to) - Number(from) + 1 > MAX_TICKETS)
     throw new Error(`An event can have up to ${MAX_TICKETS.toLocaleString('en')} tickets.`)

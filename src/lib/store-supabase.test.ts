@@ -381,3 +381,17 @@ test('an old dashed code at its own event (no event "Feast-K") checks in the K t
   expect(r.result).toBe('checked_in')
   expect((reqs.find((q) => q.path === 'rpc/check_in')!.body as { p_ticket: string }).p_ticket).toBe('K0001')
 })
+
+test('a plain range typed with letters (A1 to A100) is refused, not created with no tickets', async () => {
+  const { createEvent } = await import('./store-supabase')
+  const e = { name: 'Gala 2', date: '', venue: '', details: '', ticketFrom: 'A1', ticketTo: 'A100', status: 'open' as const, categories: [], columns: [] }
+  await expect(createEvent(e)).rejects.toThrow('Ticket range must be two whole numbers')
+  expect(reqs.some((q) => q.path === 'events' && q.method === 'POST')).toBe(false)
+})
+
+test('createEvent from a page loaded before ticket types existed (no categories field) still works', async () => {
+  const { createEvent } = await import('./store-supabase')
+  const e = { name: 'Old Page', date: '', venue: '', details: '', ticketFrom: '1', ticketTo: '2', status: 'open' as const }
+  await createEvent(e as never)
+  expect(tickets.map((t) => t.ticket)).toEqual(['0001', '0002'])
+})
