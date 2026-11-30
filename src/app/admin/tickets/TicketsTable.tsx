@@ -19,10 +19,10 @@ const extraKey = (id: string) => `x:${id}`
 
 /** Name, Address, the event's own columns, then Note. */
 const tableColumns = (columns: GuestColumn[]): { key: Col; label: string; width: string }[] => [
-  { key: 'name', label: 'Name', width: 'min-w-56' },
+  { key: 'name', label: 'Name', width: 'min-w-48' },
   { key: 'info', label: 'Address', width: 'min-w-56' },
   ...columns.map((c) => ({ key: extraKey(c.id), label: c.name, width: 'min-w-40' })),
-  { key: 'notes', label: 'Note', width: 'min-w-48' },
+  { key: 'notes', label: 'Note', width: 'min-w-32' },
 ]
 const FILTERS: { id: TicketFilter; label: string }[] = [
   { id: 'all', label: 'All' },
