@@ -35,3 +35,8 @@ test('Info and Details are old names for Address, so they are taken too', () => 
   expect(columnsProblem([col('c1', 'Details')])).toBe('Address is already a column.')
   expect(columnsProblem([col('c1', 'info')])).toBe('Address is already a column.')
 })
+
+test('column ids must look like c1 and be different', () => {
+  expect(columnsProblem([col('x', 'Phone')])).toBe('Something went wrong with the columns. Reload the page and try again.')
+  expect(columnsProblem([col('c1', 'Phone'), col('c1', 'Table')])).toBe('Something went wrong with the columns. Reload the page and try again.')
+})

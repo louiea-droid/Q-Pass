@@ -73,7 +73,12 @@ describe('category tickets', () => {
 })
 
 test('parsePayload still reads QR codes printed with the old dash (Feast-K-0001) when scanning that event', () => {
-  expect(parsePayload('Feast-K-0001', 'Feast')).toEqual({ event: 'Feast', ticket: 'K0001' })
+  expect(parsePayload('Feast-K-0001', 'Feast')).toMatchObject({ event: 'Feast', ticket: 'K0001' })
   // At event "Fest-B" the same shape is that event's plain ticket.
   expect(parsePayload('Fest-B-0001', 'Fest-B')).toEqual({ event: 'Fest-B', ticket: '0001' })
+})
+
+test('parsePayload marks a code read the old dashed way', () => {
+  expect(parsePayload('Feast-K-0001', 'Feast')).toEqual({ event: 'Feast', ticket: 'K0001', oldDash: true })
+  expect(parsePayload('Feast-K0001', 'Feast')).toEqual({ event: 'Feast', ticket: 'K0001' })
 })

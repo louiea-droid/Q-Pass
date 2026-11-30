@@ -26,10 +26,13 @@ create table if not exists tickets (
 
 -- Ticket numbers: at least 4 digits (0057), up to 9, no extra leading zeros (12345, not 012345).
 -- Events with categories put the category letter in front: A0057, K12345.
-alter table tickets drop constraint if exists tickets_ticket_check;
 -- Tickets made while ids had a dash (A-0001) lose it: A0001. Old QR codes with the dash still scan at their event.
+-- All or nothing, so the check is never left off.
+begin;
+alter table tickets drop constraint if exists tickets_ticket_check;
 update tickets set ticket = regexp_replace(ticket, '^([A-Z])-', '\1') where ticket ~ '^[A-Z]-';
 alter table tickets add constraint tickets_ticket_check check (ticket ~ '^[A-Z]?(\d{4}|[1-9]\d{4,8})$');
+commit;
 
 -- Ticket categories (Adults · A, Kids · K…): [{ "name", "letter", "from", "to" }]. Empty for a plain event.
 alter table events add column if not exists categories jsonb not null default '[]';
@@ -152,6 +155,8 @@ returns void language plpgsql security definer set search_path = public as $$
 declare
   gone text[];
 begin
+  -- Lock the event first: two admins saving at once take turns, and each removes values by the list it replaces.
+  perform 1 from events where name = p_event for update;
   select coalesce(array_agg(c->>'id'), '{}') into gone
     from events e, jsonb_array_elements(e.columns) c
     where e.name = p_event and not exists (select 1 from jsonb_array_elements(p_columns) n where n->>'id' = c->>'id');

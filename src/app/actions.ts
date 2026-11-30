@@ -2,6 +2,7 @@
 
 import { requireStaff } from '@/lib/guard'
 import { parseGuestCsv, planImport } from '@/lib/csv'
+import { columnsProblem } from '@/lib/columns'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
 import { addCategory, addTickets, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
@@ -35,6 +36,7 @@ export async function updateTicketAction(
 ): Promise<ActionResult> {
   await requireStaff('admin')
   return attempt(async () => {
+    if (patch.extra && Object.values(patch.extra).some((v) => typeof v !== 'string')) throw new Error('Column values must be text.')
     await requireOpenEvent(event)
     await updateTicket(event, ticket, {
       ...(patch.name !== undefined && { name: patch.name.trim() }),
@@ -81,8 +83,12 @@ export async function updateEventAction(name: string, patch: Partial<Omit<EventI
   await requireStaff('admin')
   const { date, venue, details, status, columns } = patch
   try {
-    if (columns) await setColumns(name, columns) // first: a bad name stops the save before tickets change
+    // A bad column name stops the save before tickets change; the columns themselves are saved after the
+    // ticket change, so a refused add/remove leaves them (and their values) as they were.
+    const columnProblem = columns && columnsProblem(columns)
+    if (columnProblem) throw new Error(columnProblem)
     const lastTicket = change > 0 ? await addTickets(name, change) : change < 0 ? await removeTickets(name, -change) : undefined
+    if (columns) await setColumns(name, columns)
     await updateEvent(name, { date, venue, details, status })
     return { lastTicket }
   } catch (e) {

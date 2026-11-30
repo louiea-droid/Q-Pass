@@ -285,7 +285,13 @@ export async function checkIn(args: {
 }): Promise<ScanOutcome> {
   // The event's status is checked inside check_in (one trip per scan); until then treat it as open.
   const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [], columns: [] }
-  const parsed = args.method === 'QR' ? parsePayload(args.payload ?? '', args.event) : null
+  let parsed = args.method === 'QR' ? parsePayload(args.payload ?? '', args.event) : null
+  // "Fest-B-0001" read the old dashed way (Fest, ticket B0001) is really event "Fest-B"'s ticket if that event exists.
+  // Only such codes pay for this lookup; every other scan stays one trip.
+  if (parsed?.oldDash) {
+    const named = `${parsed.event}-${parsed.ticket[0]}`
+    if (await getEvent(named)) parsed = { event: named, ticket: parsed.ticket.slice(1) }
+  }
   const scannedEvent = args.method === 'manual' ? event.name : (parsed?.event ?? null)
   const ticketNo = args.method === 'manual' ? args.ticket : parsed?.ticket
   const decide = (ticket: Ticket | undefined, e = event) =>

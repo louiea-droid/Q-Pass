@@ -18,6 +18,10 @@ export const cleanColumns = (columns: GuestColumn[]): GuestColumn[] =>
 
 /** What's wrong with this list of extra columns, in words for the admin; null when it's fine. */
 export function columnsProblem(columns: GuestColumn[]): string | null {
+  // Ids come from the app (c1, c2…), never from typing: anything else means a stale or crafted request.
+  const ids = columns.map((c) => c.id)
+  if (ids.some((id) => typeof id !== 'string' || !/^c\d+$/.test(id)) || new Set(ids).size !== ids.length)
+    return 'Something went wrong with the columns. Reload the page and try again.'
   const list = cleanColumns(columns)
   if (list.length > MAX_COLUMNS) return `Up to ${MAX_COLUMNS} extra columns.`
   const seen = new Set<string>()

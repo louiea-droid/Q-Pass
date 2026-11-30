@@ -36,7 +36,10 @@ beforeEach(() => {
     }
     if (path.startsWith('rpc/')) return json(rpc[path.slice(4)]!(req.body as Record<string, unknown>))
     if (path === 'log') return failLog ? json({ message: 'boom' }, 500) : json(undefined, 201)
-    if (path === 'events' && req.method === 'GET') return json(eventsRows)
+    if (path === 'events' && req.method === 'GET') {
+      const name = req.query.get('name')?.replace(/^eq\./, '')
+      return json(name ? eventsRows.filter((e) => e.name === name) : eventsRows)
+    }
     if (path === 'events' && req.method === 'POST') {
       const row = req.body as { name: string }
       if (eventsRows.some((e) => e.name === row.name)) return json({ code: '23505', message: 'duplicate key' }, 409)
@@ -357,4 +360,24 @@ test('removing a guest (clearExtra) also clears their extra columns, so the next
   const { updateTicket } = await import('./store-supabase')
   await updateTicket('TAC Gala', '0001', { name: '', info: '', notes: '', clearExtra: true }).catch(() => {})
   expect(reqs.find((q) => q.path === 'tickets' && q.method === 'PATCH')!.body).toEqual({ name: '', info: '', notes: '', extra: {} })
+})
+
+test('an old dashed code from event "Fest-B", scanned at "Fest", is the wrong event, not Fest’s B ticket', async () => {
+  eventsRows = [
+    { name: 'Fest', date: '', venue: '', details: '', ticket_from: '0001', ticket_to: '0010', status: 'open', categories: [{ name: 'B', letter: 'B', from: '0001', to: '0010' }] },
+    { name: 'Fest-B', date: '', venue: '', details: '', ticket_from: '0001', ticket_to: '0010', status: 'open' },
+  ]
+  const { checkIn } = await import('./store-supabase')
+  const r = await checkIn({ payload: 'Fest-B-0001', event: 'Fest', staff, method: 'QR' })
+  expect(r.result).toBe('wrong_event')
+  expect(reqs.some((q) => q.path === 'rpc/check_in')).toBe(false)
+})
+
+test('an old dashed code at its own event (no event "Feast-K") checks in the K ticket', async () => {
+  eventsRows = [{ name: 'Feast', date: '', venue: '', details: '', ticket_from: '0001', ticket_to: '0010', status: 'open' }]
+  rpc.check_in = () => row('K0001', { event: 'Feast', name: 'Ann' })
+  const { checkIn } = await import('./store-supabase')
+  const r = await checkIn({ payload: 'Feast-K-0001', event: 'Feast', staff, method: 'QR' })
+  expect(r.result).toBe('checked_in')
+  expect((reqs.find((q) => q.path === 'rpc/check_in')!.body as { p_ticket: string }).p_ticket).toBe('K0001')
 })
