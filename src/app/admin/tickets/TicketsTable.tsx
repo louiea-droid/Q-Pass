@@ -115,6 +115,20 @@ export default function TicketsTable({
     return () => watch.disconnect()
   }, [hasRows]) // the table is gone while a search matches nothing; watch it again when it's back
 
+  // The Name column grows to fit the widest name, measured in the boxes' own font (ALDWIN is wider than aldwin).
+  // All names, as typed, so it widens while typing and doesn't jump when paging. At most 360px of text.
+  const [namePx, setNamePx] = useState(0)
+  useEffect(() => {
+    const input = tableRef.current?.querySelector<HTMLInputElement>('tbody td input')
+    const ctx = input && document.createElement('canvas').getContext('2d')
+    if (!input || !ctx) return
+    ctx.font = getComputedStyle(input).font
+    const widest = Object.values(draft).reduce((w, d) => (d.name ? Math.max(w, ctx.measureText(d.name).width) : w), 0)
+    setNamePx(Math.min(360, Math.ceil(widest)))
+  }, [draft, hasRows])
+  // 1.75rem = the cell's and the box's padding; never narrower than 12rem.
+  const nameWidth = namePx ? `max(12rem, calc(${namePx}px + 1.75rem))` : undefined
+
   // After "Give tickets": show the new names at once, already saved.
   function given_(numbers: string[], name: string, info: string) {
     const apply = (x: Record<string, Fields>) => {
@@ -321,7 +335,7 @@ export default function TicketsTable({
               <tr>
                 <th scope="col" className="w-20 px-3 py-2.5 font-semibold">Ticket</th>
                 {COLS.map((c) => (
-                  <th key={c.key} scope="col" className={`px-2 py-2.5 font-semibold ${c.width}`}>
+                  <th key={c.key} scope="col" className={`px-2 py-2.5 font-semibold ${c.width}`} style={c.key === 'name' ? { minWidth: nameWidth } : undefined}>
                     {c.label}
                   </th>
                 ))}
