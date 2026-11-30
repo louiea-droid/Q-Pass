@@ -42,14 +42,23 @@ const NAV = [
   },
 ]
 
+// Only the super admin sees Team (who has signed in; tidy the list).
+const TEAM = {
+  href: '/admin/team',
+  label: 'Team',
+  short: 'Team',
+  icon: svg(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></>),
+}
+const navFor = (owner?: boolean) => (owner ? [...NAV.slice(0, 4), TEAM, NAV[4]] : NAV)
+
 /** Desktop: a row of links in the header. Phones and tablets: the floating TabBar at the bottom of the screen. */
-export default function AdminNav() {
+export default function AdminNav({ owner }: { owner?: boolean }) {
   const path = usePathname()
   const current = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href))
   return (
     <>
       <nav aria-label="Admin" className="hidden gap-1 lg:flex">
-        {NAV.map((n) => (
+        {navFor(owner).map((n) => (
           <Link
             key={n.href}
             href={n.href}
@@ -63,18 +72,18 @@ export default function AdminNav() {
         ))}
       </nav>
 
-      <TabBar className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg shadow-[0_10px_30px_-8px_rgb(0_0_0/0.35)] lg:hidden" />
+      <TabBar owner={owner} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg shadow-[0_10px_30px_-8px_rgb(0_0_0/0.35)] lg:hidden" />
     </>
   )
 }
 
-/** The five admin pages as icon tabs. Floating on admin pages (phones and tablets); in the scanner footer for admins. */
-export function TabBar({ className = '' }: { className?: string }) {
+/** The admin pages as icon tabs (six for the super admin). Floating on admin pages (phones and tablets); in the scanner footer for admins. */
+export function TabBar({ className = '', owner }: { className?: string; owner?: boolean }) {
   const path = usePathname()
   const current = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href))
   return (
-    <nav aria-label="Admin" className={`grid grid-cols-5 gap-1 rounded-2xl border border-line-strong bg-surface/90 p-1.5 backdrop-blur-md ${className}`}>
-      {NAV.map((n) => {
+    <nav aria-label="Admin" className={`grid ${owner ? 'grid-cols-6' : 'grid-cols-5'} gap-1 rounded-2xl border border-line-strong bg-surface/90 p-1.5 backdrop-blur-md ${className}`}>
+      {navFor(owner).map((n) => {
         const on = current(n.href)
         return (
           <Link

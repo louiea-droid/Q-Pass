@@ -1,12 +1,13 @@
 'use server'
 
-import { requireStaff } from '@/lib/guard'
+import { removals, requireOwner, requireStaff } from '@/lib/guard'
+import { personKey } from '@/lib/team'
 import { parseGuestCsv, planImport } from '@/lib/csv'
 import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
 import type { Category, EventInfo, ScanOutcome } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
@@ -169,5 +170,16 @@ export async function deleteEventAction(name: string, typed: string): Promise<Ac
   return attempt(async () => {
     if (!(await getEvent(name))) throw new Error('Event not found')
     await deleteEvent(name)
+  })
+}
+
+/** Super admin: takes someone off the Team list and the Desk's per-volunteer list, and signs them out (within a minute elsewhere). */
+export async function removePersonAction(name: string): Promise<ActionResult> {
+  const me = await requireOwner()
+  return attempt(async () => {
+    if (!name.trim()) throw new Error('No name to remove.')
+    if (personKey(name) === personKey(me.name)) throw new Error('You can’t remove yourself.')
+    await removePerson(name)
+    removals.clear() // this server signs them out at once; others within a minute
   })
 }

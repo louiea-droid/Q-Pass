@@ -5,6 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/display'
 import type { Category, LogEntry, LogResult, Ticket } from '@/lib/types'
 import GuestList from './GuestList'
+import { removePersonAction } from '../actions'
+import { confirmDialog } from '../confirm'
+import { toast } from '../toast'
+import { personKey } from '@/lib/team'
 
 type Stats = {
   total: number
@@ -33,11 +37,14 @@ export default function Desk({
   tickets,
   readOnly,
   categories = [],
+  owner,
 }: {
   event: string
   tickets: Ticket[]
   readOnly: boolean
   categories?: Category[]
+  /** The super admin: can remove people from "Check-ins by person" (the Team list). */
+  owner?: boolean
 }) {
   const router = useRouter()
   const [stats, setStats] = useState<Stats | null>(null)
@@ -158,9 +165,32 @@ export default function Desk({
             ) : (
               <ul className="flex flex-col gap-2">
                 {mergeStaff(stats.perStaff).map((s) => (
-                  <li key={s.name} className="flex justify-between gap-3 text-[15px]">
-                    <span className="min-w-0 truncate">{s.name || 'Unknown'}</span>
+                  <li key={s.name} className="flex items-center justify-between gap-3 text-[15px]">
+                    <span className="min-w-0 flex-1 truncate">{s.name || 'Unknown'}</span>
                     <strong className="tabular-nums">{s.count}</strong>
+                    {owner && s.name && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: `Remove ${s.name}?`,
+                            message: 'They leave this list and the Team list, and are signed out. Their check-ins still count. They can sign in again.',
+                            action: 'Remove',
+                          })
+                          if (!ok) return
+                          const r = await removePersonAction(s.name).catch(() => ({ error: 'Couldn’t remove. Try again.' }))
+                          if (r.error) return setError(r.error)
+                          setStats((x) => x && { ...x, perStaff: x.perStaff.filter((p) => personKey(p.name) !== personKey(s.name)) })
+                          toast(`Removed ${s.name}.`)
+                        }}
+                        aria-label={`Remove ${s.name}`}
+                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-bad-text"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

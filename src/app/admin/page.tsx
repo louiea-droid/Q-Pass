@@ -7,7 +7,7 @@ import EventPicker from './EventPicker'
 import ScannerShare from './ScannerShare'
 
 export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>) {
-  await requireStaff('admin')
+  const staff = await requireStaff('admin')
   const { event: wanted } = await searchParams
   const events = await listEvents()
   if (events.length === 0)
@@ -48,7 +48,7 @@ export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>)
           </a>
         </div>
       </div>
-      <Desk key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} />
+      <Desk key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} owner={staff.owner} />
     </>
   )
 }

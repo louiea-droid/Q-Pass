@@ -17,10 +17,22 @@ export function roleForPasscode(input: string, env: { SCANNER_PASSCODE?: string;
   return null
 }
 
+/** Like roleForPasscode, plus the super admin passcode: an admin who is also the owner (the Team page). */
+export function accessForPasscode(
+  input: string,
+  env: { SCANNER_PASSCODE?: string; ADMIN_PASSCODE?: string; SUPER_ADMIN_PASSCODE?: string },
+): { role: Role; owner?: true } | null {
+  const code = input.trim()
+  if (code && env.SUPER_ADMIN_PASSCODE && same(code, env.SUPER_ADMIN_PASSCODE)) return { role: 'admin', owner: true }
+  const role = roleForPasscode(input, env)
+  return role ? { role } : null
+}
+
 const sign = (body: string, secret: string) => createHmac('sha256', secret).update(body).digest('base64url')
 
-export function signSession(s: { name: string; role: Role }, secret: string, now = Date.now()): string {
-  const body = Buffer.from(JSON.stringify({ name: s.name, role: s.role, exp: now + SESSION_MS })).toString('base64url')
+export function signSession(s: { name: string; role: Role; owner?: true }, secret: string, now = Date.now()): string {
+  const claims = { name: s.name, role: s.role, ...(s.owner && { owner: true }), iat: now, exp: now + SESSION_MS }
+  const body = Buffer.from(JSON.stringify(claims)).toString('base64url')
   return `${body}.${sign(body, secret)}`
 }
 
@@ -28,9 +40,10 @@ export function verifySession(token: string, secret: string, now = Date.now()): 
   const [body, sig] = token.split('.')
   if (!body || !sig || !same(sig, sign(body, secret))) return null
   try {
-    const { name, role, exp } = JSON.parse(Buffer.from(body, 'base64url').toString())
+    const { name, role, owner, iat, exp } = JSON.parse(Buffer.from(body, 'base64url').toString())
     if (typeof exp !== 'number' || now > exp || (role !== 'admin' && role !== 'scanner') || typeof name !== 'string') return null
-    return { name, role }
+    // Sessions from before sign-in times were recorded have none: treat them as signed in when they'd started (exp − 12 h).
+    return { name, role, ...(owner === true && role === 'admin' && { owner: true as const }), signedInAt: typeof iat === 'number' ? iat : exp - SESSION_MS }
   } catch {
     return null
   }

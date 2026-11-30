@@ -265,3 +265,33 @@ end $$;
 
 revoke all on function change_categories(text, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function change_categories(text, jsonb, jsonb) to service_role;
+
+-- The Team list: who has signed in (one row per name, any capitals). The super admin removes people to tidy it:
+-- removed_at hides them (also from the Desk's per-volunteer list) and ends sessions started before it. Signing in again clears it.
+create table if not exists people (
+  name_key     text primary key,
+  name         text not null,
+  role         text not null default '',
+  signed_in_at timestamptz,
+  removed_at   timestamptz
+);
+grant select, insert, update, delete on people to service_role;
+revoke all on people from anon, authenticated;
+alter table people enable row level security;
+
+-- Everyone who signed in or scanned, not removed, most recently active first (latest sign-in or scan).
+create or replace function team_list()
+returns json language sql stable security definer set search_path = public as $$
+  with seen as (
+    select lower(regexp_replace(trim(staff_name), '\s+', ' ', 'g')) as k, max(staff_name) as name, max(staff_role) as role, max(time) as last_scan
+    from log where trim(staff_name) <> '' group by 1
+  )
+  select coalesce(json_agg(t order by t.last_active desc nulls last), '[]'::json) from (
+    select coalesce(p.name, trim(s.name)) as name, coalesce(nullif(p.role, ''), s.role, '') as role,
+           greatest(p.signed_in_at, s.last_scan) as last_active
+    from people p full join seen s on s.k = p.name_key
+    where p.removed_at is null
+  ) t;
+$$;
+revoke all on function team_list() from public, anon, authenticated;
+grant execute on function team_list() to service_role;

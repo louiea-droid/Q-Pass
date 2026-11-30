@@ -4,7 +4,8 @@ import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
 import { cleanColumns, columnsProblem } from './columns'
-import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
+import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, ScanOutcome, Staff, Ticket } from './types'
+import { personKey } from './team'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
 // Schema and the check_in / dashboard functions: supabase/schema.sql.
@@ -222,6 +223,45 @@ function checkColumns(columns: GuestColumn[]): GuestColumn[] {
 /** Saves the event's extra columns; values of columns left out are deleted in the same step (set_columns). */
 export async function setColumns(event: string, columns: GuestColumn[]): Promise<void> {
   await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns) } })
+}
+
+/** Records a sign-in on the Team list; someone removed earlier is back on it. */
+export async function recordSignIn(name: string, role: Role): Promise<void> {
+  const clean = name.trim().replace(/\s+/g, ' ')
+  await sb('people?on_conflict=name_key', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
+    body: { name_key: personKey(clean), name: clean, role, signed_in_at: new Date().toISOString(), removed_at: null },
+  })
+}
+
+/** Takes someone off the Team list (and the Desk's per-volunteer list); their sessions end within a minute. */
+export async function removePerson(name: string): Promise<void> {
+  const clean = name.trim().replace(/\s+/g, ' ')
+  // Upsert: someone on the Desk list may never have signed in since the Team list began.
+  await sb('people?on_conflict=name_key', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
+    body: { name_key: personKey(clean), name: clean, removed_at: new Date().toISOString() },
+  })
+}
+
+/** Removed people: name key → when they were removed (ms). */
+export async function removedPeople(): Promise<Map<string, number>> {
+  const { data } = await sb<Row[]>('people?select=name_key,removed_at&removed_at=not.is.null')
+  return new Map((data ?? []).map((r) => [String(r.name_key), Date.parse(String(r.removed_at))]))
+}
+
+export type TeamMember = { name: string; role: Role | ''; lastActive: string }
+
+/** Everyone on the Team list, most recently active first. Last active = latest sign-in or scan. */
+export async function listTeam(): Promise<TeamMember[]> {
+  const { data } = await sb<Row[]>('rpc/team_list', { method: 'POST', body: {} })
+  return (data ?? []).map((r) => ({
+    name: String(r.name),
+    role: r.role === 'admin' || r.role === 'scanner' ? r.role : '',
+    lastActive: r.last_active ? String(r.last_active) : '',
+  }))
 }
 
 /** Deletes the event and everything under it: its scan log, then the event row (tickets cascade). */

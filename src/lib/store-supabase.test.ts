@@ -433,3 +433,33 @@ describe('changing ticket types', () => {
     await expect(changeCategories('TAC Gala', [{ letter: 'A', change: 1 }])).rejects.toThrow('This event has no ticket types yet. Split it first.')
   })
 })
+
+describe('team', () => {
+  test('signing in records the person (again, if they were removed)', async () => {
+    const { recordSignIn } = await import('./store-supabase')
+    await recordSignIn('  Maria  Santos ', 'scanner')
+    const r = reqs.find((q) => q.path === 'people')!
+    expect(r.method).toBe('POST')
+    expect(r.query.get('on_conflict')).toBe('name_key')
+    expect(r.body).toMatchObject({ name_key: 'maria santos', name: 'Maria Santos', role: 'scanner', removed_at: null })
+  })
+
+  test('removing someone marks them removed, by name', async () => {
+    const { removePerson } = await import('./store-supabase')
+    await removePerson('Maria Santos')
+    const r = reqs.find((q) => q.path === 'people')!
+    expect(r.body).toMatchObject({ name_key: 'maria santos', name: 'Maria Santos' })
+    expect(typeof (r.body as { removed_at: string }).removed_at).toBe('string')
+  })
+
+  test('the removed list maps each name to when they were removed', async () => {
+    const { removedPeople } = await import('./store-supabase')
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) =>
+      new URL(input).pathname.endsWith('/people')
+        ? new Response(JSON.stringify([{ name_key: 'maria', removed_at: '2026-11-30T00:00:00Z' }]), { status: 200 })
+        : orig(input, init as never),
+    )
+    expect((await removedPeople()).get('maria')).toBe(Date.parse('2026-11-30T00:00:00Z'))
+  })
+})

@@ -1,6 +1,7 @@
 export type Role = 'admin' | 'scanner'
 
-export type Staff = { name: string; role: Role }
+/** Who is signed in. `owner`: signed in with the super admin passcode. `signedInAt`: when (ms), to sign out people removed later. */
+export type Staff = { name: string; role: Role; owner?: true; signedInAt?: number }
 
 /** A ticket category inside one event, e.g. Kids: letter K, tickets K0001 to K0300. */
 export type Category = { name: string; letter: string; from: string; to: string }

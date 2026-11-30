@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { roleForPasscode, signSession, verifySession } from './session'
+import { accessForPasscode, roleForPasscode, signSession, verifySession } from './session'
 
 const SECRET = 'a-long-random-secret-for-tests-only'
 const env = { SCANNER_PASSCODE: 'harvest-17', ADMIN_PASSCODE: 'sunrise-42' }
@@ -18,7 +18,7 @@ test('an unset passcode never matches (empty input cannot log in)', () => {
 
 test('a signed session round-trips', () => {
   const token = signSession({ name: 'Ana', role: 'scanner' }, SECRET, 1_000)
-  expect(verifySession(token, SECRET, 2_000)).toEqual({ name: 'Ana', role: 'scanner' })
+  expect(verifySession(token, SECRET, 2_000)).toEqual({ name: 'Ana', role: 'scanner', signedInAt: 1_000 })
 })
 
 test('a tampered session is rejected', () => {
@@ -35,4 +35,16 @@ test('a session expires after 12 hours', () => {
   const token = signSession({ name: 'Ana', role: 'admin' }, SECRET, 0)
   expect(verifySession(token, SECRET, 12 * 3600_000 - 1)).not.toBeNull()
   expect(verifySession(token, SECRET, 12 * 3600_000 + 1)).toBeNull()
+})
+
+test('the super admin passcode signs in as an admin who is the owner', () => {
+  const withOwner = { ...env, SUPER_ADMIN_PASSCODE: 'only-louie-9' }
+  expect(accessForPasscode('only-louie-9', withOwner)).toEqual({ role: 'admin', owner: true })
+  expect(accessForPasscode('sunrise-42', withOwner)).toEqual({ role: 'admin' })
+  expect(accessForPasscode('only-louie-9', env)).toBeNull()
+})
+
+test('a session carries when it was signed in, and the owner flag', () => {
+  const token = signSession({ name: 'Louie', role: 'admin', owner: true }, SECRET, 5_000)
+  expect(verifySession(token, SECRET, 6_000)).toEqual({ name: 'Louie', role: 'admin', owner: true, signedInAt: 5_000 })
 })

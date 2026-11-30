@@ -2,6 +2,8 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { SESSION_COOKIE, verifySession } from './session'
+import { removedPeople } from './store-supabase'
+import { cachedRemovals, isRemoved } from './team'
 import type { Role, Staff } from './types'
 
 export function sessionSecret(): string {
@@ -10,14 +12,26 @@ export function sessionSecret(): string {
   return s
 }
 
+/** People the super admin removed, checked at most once a minute per server (scans stay one database trip). */
+export const removals = cachedRemovals(removedPeople)
+
 export async function currentStaff(): Promise<Staff | undefined> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
-  return (token && verifySession(token, sessionSecret())) || undefined
+  const staff = (token && verifySession(token, sessionSecret())) || undefined
+  if (!staff || staff.owner) return staff
+  return isRemoved(staff, await removals()) ? undefined : staff
 }
 
 export async function requireStaff(role: Role = 'scanner'): Promise<Staff> {
   const staff = await currentStaff()
   if (!staff) redirect('/signin')
   if (role === 'admin' && staff.role !== 'admin') redirect('/denied')
+  return staff
+}
+
+/** The super admin only (signed in with SUPER_ADMIN_PASSCODE). */
+export async function requireOwner(): Promise<Staff> {
+  const staff = await requireStaff('admin')
+  if (!staff.owner) redirect('/denied')
   return staff
 }

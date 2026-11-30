@@ -19,10 +19,10 @@ export default function AdminHeader({ staff }: { staff: Staff }) {
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 lg:order-last">
           <HelpButton admin />
           <ThemeToggle />
-          <span className="hidden truncate text-sm text-muted sm:inline">{staff.name}, admin</span>
+          <span className="hidden truncate text-sm text-muted sm:inline">{staff.name}, {staff.owner ? 'super admin' : 'admin'}</span>
           <SignOutButton className="h-10 shrink-0 rounded-full border border-line-strong px-3.5 text-sm font-semibold transition-colors duration-200 hover:bg-soft" />
         </div>
-        <AdminNav />
+        <AdminNav owner={staff.owner} />
       </div>
     </header>
   )
