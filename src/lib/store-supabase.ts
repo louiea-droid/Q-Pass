@@ -287,15 +287,17 @@ const toTicket = (r: Row): Ticket => ({
 
 /** Supabase returns at most 1,000 rows per request, so read in pages. */
 export async function listTickets(event: string): Promise<Ticket[]> {
-  const out: Ticket[] = []
-  for (let from = 0; ; from += 1000) {
-    const { data } = await sb<Row[]>(`tickets?select=*&event=eq.${q(event)}&order=ticket`, {
-      headers: { 'Range-Unit': 'items', Range: `${from}-${from + 999}` },
+  const page = (from: number, count = false) =>
+    sb<Row[]>(`tickets?select=*&event=eq.${q(event)}&order=ticket`, {
+      headers: { 'Range-Unit': 'items', Range: `${from}-${from + 999}`, ...(count && { Prefer: 'count=exact' }) },
     })
-    out.push(...data.map(toTicket))
-    // The database sorts as text ("10000" before "9999"), so put them in number order here.
-    if (data.length < 1000) return out.sort((a, b) => compareTickets(a.ticket, b.ticket))
-  }
+  // The first page also brings the total ("0-999/1234"), so the rest are asked for at the same time.
+  const first = await page(0, true)
+  const total = Number(first.range?.split('/')[1]) || first.data.length
+  const rest = await Promise.all(Array.from({ length: Math.ceil(total / 1000) - 1 }, (_, i) => page((i + 1) * 1000)))
+  const out = [first, ...rest].flatMap((p) => p.data.map(toTicket))
+  // The database sorts as text ("10000" before "9999"), so put them in number order here.
+  return out.sort((a, b) => compareTickets(a.ticket, b.ticket))
 }
 
 /** An ilike pattern for a name, the way groupKey compares names: any case, any spacing between words. */

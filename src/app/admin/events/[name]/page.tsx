@@ -20,9 +20,10 @@ const decode = (s: string) => {
 /** One event: header with shortcuts, Edit and a ⋯ menu (close / reopen), then the report. */
 export default async function EventPage({ params }: PageProps<'/admin/events/[name]'>) {
   await requireStaff('admin')
-  const event = await getEvent(decode((await params).name))
+  const name = decode((await params).name)
+  // Both need only the name: ask for them at the same time.
+  const [event, tickets] = await Promise.all([getEvent(name), listTickets(name)])
   if (!event) notFound()
-  const tickets = await listTickets(event.name)
   const q = encodeURIComponent(event.name)
 
   return (

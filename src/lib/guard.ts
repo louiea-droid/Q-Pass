@@ -1,6 +1,7 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { cache } from 'react'
 import { SESSION_COOKIE, verifySession } from './session'
 import { removedPeople } from './store-supabase'
 import { cachedRemovals, isRemoved } from './team'
@@ -15,12 +16,13 @@ export function sessionSecret(): string {
 /** People the super admin removed, checked at most once a minute per server (scans stay one database trip). */
 export const removals = cachedRemovals(removedPeople)
 
-export async function currentStaff(): Promise<Staff | undefined> {
+/** Who is signed in. Once per request (cache): the admin layout and its page both ask. */
+export const currentStaff = cache(async (): Promise<Staff | undefined> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   const staff = (token && verifySession(token, sessionSecret())) || undefined
   if (!staff || staff.owner) return staff
   return isRemoved(staff, await removals()) ? undefined : staff
-}
+})
 
 export async function requireStaff(role: Role = 'scanner'): Promise<Staff> {
   const staff = await currentStaff()

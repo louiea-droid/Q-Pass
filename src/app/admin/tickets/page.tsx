@@ -9,6 +9,8 @@ import TicketsTable from './TicketsTable'
 export default async function TicketsPage({ searchParams }: PageProps<'/admin/tickets'>) {
   await requireStaff('admin')
   const { event: wanted } = await searchParams
+  // Asked for by name (the usual way here): its tickets load alongside the event list, not after it.
+  const early = typeof wanted === 'string' && wanted ? listTickets(wanted).catch(() => null) : null
   const events = await listEvents()
   if (events.length === 0)
     return (
@@ -21,7 +23,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
       </section>
     )
   const event = events.find((e) => e.name === wanted) ?? events.find((e) => e.status === 'open') ?? events[0]
-  const tickets = await listTickets(event.name)
+  const tickets = (event.name === wanted && (await early)) || (await listTickets(event.name))
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">

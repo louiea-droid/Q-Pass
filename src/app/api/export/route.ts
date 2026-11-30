@@ -9,10 +9,9 @@ export async function GET(request: Request) {
   if (staff?.role !== 'admin') return new Response('Admins only', { status: 403 })
   const params = new URL(request.url).searchParams
   const event = params.get('event') ?? ''
-  const e = await getEvent(event)
+  const [e, tickets] = await Promise.all([getEvent(event), listTickets(event)]) // both need only the name
   if (!e) return new Response('Event not found', { status: 404 })
   const kind = params.get('only') === 'noshow' ? 'no-shows' : params.get('template') ? 'guest list template' : 'tickets'
-  const tickets = await listTickets(event)
   const body = kind === 'no-shows' ? ticketsCsv(noShows(tickets), e.categories, e.columns) : kind === 'tickets' ? ticketsCsv(tickets, e.categories, e.columns) : guestTemplateCsv(tickets, e.columns)
   const csv = '﻿' + body // BOM so Excel reads names with accents correctly
   return new Response(csv, {

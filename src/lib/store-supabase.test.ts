@@ -494,3 +494,13 @@ test('countCheckedIn asks only for the count (no rows, no dashboard)', async () 
   expect(asked!.path).toContain('checked_in_at=not.is.null')
   expect(asked!.headers.Prefer).toBe('count=exact')
 })
+
+test('listTickets reads the first 1,000 with the total, then the rest at the same time (no empty last page)', async () => {
+  tickets = Array.from({ length: 2000 }, (_, i) => row(String(i + 1).padStart(4, '0')))
+  const { listTickets } = await import('./store-supabase')
+  const all = await listTickets('TAC Gala')
+  expect(all).toHaveLength(2000)
+  expect(all[0].ticket).toBe('0001')
+  expect(reqs.filter((q) => q.path === 'tickets')).toHaveLength(2)
+  expect(reqs.find((q) => q.path === 'tickets')!.headers.Prefer).toBe('count=exact')
+})
