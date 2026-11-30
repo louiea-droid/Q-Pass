@@ -2,7 +2,7 @@ import 'server-only'
 import { decideCheckIn } from './checkin'
 import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
-import { categoryProblem, compareTickets } from './categories'
+import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
 import { cleanColumns, columnsProblem } from './columns'
 import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, ScanOutcome, Staff, Ticket } from './types'
 
@@ -135,6 +135,29 @@ export async function addCategory(name: string, category: Category, existing?: {
   } else if (existing) throw new Error('This event already has ticket types.')
   const added = checkCategories([...current, category]).at(-1)!
   await sb('rpc/add_category', { method: 'POST', body: { p_event: name, p_category: added, p_existing: renamed } })
+}
+
+/**
+ * Edit details on an event with ticket types: renames types, adds or removes tickets at the end of each, and adds a
+ * new type, all in one database step (change_categories), which also refuses to remove tickets that are given or used.
+ */
+export async function changeCategories(name: string, changes: TypeChange[], added?: Category): Promise<void> {
+  const e = await getEvent(name)
+  if (!e) throw new Error('Event not found')
+  if (!e.categories.length) throw new Error('This event has no ticket types yet. Split it first.')
+  // Trim and capitalise before checking, so "s" is the letter S.
+  const fresh = added && { ...added, name: added.name.trim(), letter: added.letter.trim().toUpperCase(), from: added.from.trim(), to: added.to.trim() }
+  const problem = typeChangesProblem(e.categories, changes, fresh)
+  if (problem) throw new Error(problem)
+  const clean = changes.map((ch) => ({
+    letter: ch.letter,
+    ...(ch.name !== undefined && { name: ch.name.trim() }),
+    ...(ch.change && { change: ch.change }),
+  }))
+  await sb('rpc/change_categories', {
+    method: 'POST',
+    body: { p_event: name, p_changes: clean, p_new: fresh ? cleanCategory(fresh) : null },
+  })
 }
 
 /** Adds `count` tickets after the event's last one. Returns the new last ticket number. */

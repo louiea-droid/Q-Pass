@@ -3,9 +3,10 @@
 import { requireStaff } from '@/lib/guard'
 import { parseGuestCsv, planImport } from '@/lib/csv'
 import { columnsProblem } from '@/lib/columns'
+import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
 import type { Category, EventInfo, ScanOutcome } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
@@ -78,17 +79,26 @@ export async function addCategoryAction(event: string, category: Category, exist
 /**
  * `change` = tickets to add (+) or remove (−) at the end. The name and first ticket are locked.
  * `patch.columns` replaces the extra guest columns; the values of a column left out are deleted.
+ * `types` (events with ticket types): renames, adds/removes tickets per type, and a new type, in one database step.
  */
-export async function updateEventAction(name: string, patch: Partial<Omit<EventInfo, 'name'>>, change = 0): Promise<ActionResult & { lastTicket?: string }> {
+export async function updateEventAction(
+  name: string,
+  patch: Partial<Omit<EventInfo, 'name'>>,
+  change = 0,
+  types?: { changes: TypeChange[]; added?: Category },
+): Promise<ActionResult & { lastTicket?: string }> {
   await requireStaff('admin')
   const { date, venue, details, status, columns } = patch
+  const typesChanged = !!types && (types.changes.length > 0 || !!types.added)
   try {
     // A bad column name stops the save before tickets change; the columns themselves are saved after the
     // ticket change, so a refused add/remove leaves them (and their values) as they were.
     const columnProblem = columns && columnsProblem(columns)
     if (columnProblem) throw new Error(columnProblem)
-    // Removing a column deletes guests' values, which a closed event otherwise keeps as they are.
-    if (columns) await requireOpenEvent(name)
+    // Removing a column deletes guests' values, and changing ticket types adds or removes tickets:
+    // a closed event otherwise keeps both as they are.
+    if (columns || typesChanged) await requireOpenEvent(name)
+    if (typesChanged) await changeCategories(name, types!.changes, types!.added)
     const lastTicket = change > 0 ? await addTickets(name, change) : change < 0 ? await removeTickets(name, -change) : undefined
     if (columns) await setColumns(name, columns)
     await updateEvent(name, { date, venue, details, status })

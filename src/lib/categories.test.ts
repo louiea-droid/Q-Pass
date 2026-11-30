@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { dropTicketDash, categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketInput, typedTicketProblem, compareTickets, followsTicket } from './categories'
+import { describe, expect, test } from 'vitest'
+import { typeChangesProblem, dropTicketDash, categoryOf, categoryProblem, eventTicketCount, ticketLabel, ticketLetter, typedTicketInput, typedTicketProblem, compareTickets, followsTicket } from './categories'
 import type { EventInfo } from './types'
 
 const ev = {
@@ -73,4 +73,29 @@ test('dropTicketDash drops the dash after a ticket letter as it is typed', () =>
 test('typedTicketInput keeps the letter when a dash follows it', () => {
   expect(typedTicketInput('k-', ['A', 'K'])).toBe('K')
   expect(typedTicketInput('K-57', ['A', 'K'])).toBe('K57')
+})
+
+describe('typeChangesProblem', () => {
+  const cats = [
+    { name: 'Adults', letter: 'A', from: '0001', to: '1000' },
+    { name: 'Kids', letter: 'K', from: '0001', to: '0200' },
+  ]
+  test('fine: rename, add, remove, and a new type', () => {
+    expect(typeChangesProblem(cats, [{ letter: 'K', name: 'Children', change: 100 }, { letter: 'A', change: -50 }])).toBeNull()
+    expect(typeChangesProblem(cats, [], { name: 'Seniors', letter: 'S', from: '0001', to: '0050' })).toBeNull()
+  })
+  test('a blank or long name', () => {
+    expect(typeChangesProblem(cats, [{ letter: 'K', name: '  ' }])).toBe('Give the ticket type a name.')
+    expect(typeChangesProblem(cats, [{ letter: 'K', name: 'x'.repeat(21) }])).toBe('Keep the ticket type name to 20 characters.')
+  })
+  test('removing every ticket of a type', () =>
+    expect(typeChangesProblem(cats, [{ letter: 'K', change: -200 }])).toBe('Kids has 200 tickets; keep at least one.'))
+  test('going past the event limit', () =>
+    expect(typeChangesProblem(cats, [{ letter: 'A', change: 9000 }])).toBe('An event can have up to 10,000 tickets. This would make 10,200.'))
+  test('a type that isn’t there, or a count that isn’t whole', () => {
+    expect(typeChangesProblem(cats, [{ letter: 'Z', change: 1 }])).toBe('Ticket type Z isn’t on this event. Reload the page.')
+    expect(typeChangesProblem(cats, [{ letter: 'K', change: 1.5 }])).toBe('Type how many tickets, like 50.')
+  })
+  test('a new type is checked like any other', () =>
+    expect(typeChangesProblem(cats, [], { name: 'Kids 2', letter: 'K', from: '0001', to: '0010' })).toBe('Letter K is already used.'))
 })

@@ -65,3 +65,38 @@ export const followsTicket = (next: string, prev: string) => ticketLetter(next) 
 
 /** Ticket boxes drop the dash typed after a ticket letter as it's typed: "K-57" → "K57", "A-12, k-5" → "A12, k5". "Mary-Ann" keeps hers. */
 export const dropTicketDash = (s: string) => s.replace(/(^|[\s,;–-])([A-Za-z])-/g, '$1$2')
+
+/** One ticket type's change in Edit details: a new name, and/or tickets added (+) or removed (−) at the end. */
+export type TypeChange = { letter: string; name?: string; change?: number }
+
+/**
+ * What's wrong with changing `cats` this way (and adding `added`), in words for the admin; null when it's fine.
+ * The database checks again (removed tickets must be unused); this catches what can be told without it.
+ */
+export function typeChangesProblem(cats: Category[], changes: TypeChange[], added?: Category): string | null {
+  let total = 0
+  const after = cats.map((c) => ({ ...c }))
+  for (const ch of changes) {
+    const c = after.find((x) => x.letter === ch.letter)
+    if (!c) return `Ticket type ${ch.letter} isn’t on this event. Reload the page.`
+    if (ch.name !== undefined) {
+      const name = ch.name.trim()
+      if (!name) return 'Give the ticket type a name.'
+      if (name.length > 20) return 'Keep the ticket type name to 20 characters.'
+    }
+    const n = ch.change ?? 0
+    if (!Number.isInteger(n)) return 'Type how many tickets, like 50.'
+    const to = Number(c.to) + n
+    if (to < Number(c.from)) return `${c.name} has ${size(c.from, c.to).toLocaleString('en')} tickets; keep at least one.`
+    if (to > 999_999_999) return 'That goes past the biggest ticket number (9 digits).'
+    c.to = String(to)
+  }
+  if (added) {
+    const p = categoryProblem(cats, added)
+    if (p) return p
+    after.push(added)
+  }
+  total = after.reduce((n, c) => n + size(c.from, c.to), 0)
+  if (total > MAX_TICKETS) return `An event can have up to ${MAX_TICKETS.toLocaleString('en')} tickets. This would make ${total.toLocaleString('en')}.`
+  return null
+}

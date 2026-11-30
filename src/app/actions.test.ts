@@ -10,6 +10,10 @@ vi.mock('@/lib/store', () => ({
   addTickets: vi.fn(async () => (calls.push('addTickets'), '1010')),
   setColumns: vi.fn(async () => void calls.push('setColumns')),
   updateEvent: vi.fn(async () => void calls.push('updateEvent')),
+  changeCategories: vi.fn(async (_e: string, changes: { letter: string }[]) => {
+    calls.push('changeCategories')
+    if (changes.some((c) => c.letter === 'X')) throw new Error('Can’t remove from Kids: K0200 given or checked in.')
+  }),
   getEvent: vi.fn(async (name: string) => ({ name, status: name === 'Closed Gala' ? 'closed' : 'open', categories: [], columns: [] })),
 }))
 
@@ -40,6 +44,23 @@ test('extra values that are not text are refused', async () => {
 test('guest columns can’t be changed on a closed event (removing one would delete guests’ values)', async () => {
   const { updateEventAction } = await import('./actions')
   const r = await updateEventAction('Closed Gala', { columns: [] })
+  expect(r.error).toBe('This event is closed. Reopen it on the Events page to make changes.')
+  expect(calls).toEqual([])
+})
+
+test('ticket type changes save first; if refused, nothing else is saved', async () => {
+  const { updateEventAction } = await import('./actions')
+  expect((await updateEventAction('Feast', { venue: 'Hall', columns: [] }, 0, { changes: [{ letter: 'K', change: 5 }] })).error).toBeUndefined()
+  expect(calls).toEqual(['changeCategories', 'setColumns', 'updateEvent'])
+  calls.length = 0
+  const r = await updateEventAction('Feast', { venue: 'Hall' }, 0, { changes: [{ letter: 'X', change: -1 }] })
+  expect(r.error).toBe('Can’t remove from Kids: K0200 given or checked in.')
+  expect(calls).toEqual(['changeCategories'])
+})
+
+test('ticket types can’t be changed on a closed event', async () => {
+  const { updateEventAction } = await import('./actions')
+  const r = await updateEventAction('Closed Gala', {}, 0, { changes: [{ letter: 'K', change: 5 }] })
   expect(r.error).toBe('This event is closed. Reopen it on the Events page to make changes.')
   expect(calls).toEqual([])
 })

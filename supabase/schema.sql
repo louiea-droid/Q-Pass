@@ -192,3 +192,76 @@ revoke all on function set_columns(text, jsonb) from public, anon, authenticated
 grant execute on function set_columns(text, jsonb) to service_role;
 revoke all on function set_ticket_extra(text, text, jsonb) from public, anon, authenticated;
 grant execute on function set_ticket_extra(text, text, jsonb) to service_role;
+
+-- Edit details on an event with ticket types, in one step: renames types, adds or removes tickets at the end of each
+-- (p_changes: [{ "letter", "name"?, "change"? }]), and adds a new type (p_new). Removing refuses tickets that are given
+-- or checked in, and nothing is saved then. The event row is locked, so two admins saving at once take turns.
+create or replace function change_categories(p_event text, p_changes jsonb, p_new jsonb default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  cats jsonb;
+  ch jsonb;
+  c jsonb;
+  i int;
+  n int;
+  old_to int;
+  new_to int;
+  l text;
+  used text;
+begin
+  select categories into cats from events where name = p_event for update;
+  if not found then raise exception 'Event not found'; end if;
+
+  for ch in select value from jsonb_array_elements(p_changes) loop
+    l := ch->>'letter';
+    i := null; -- select … into keeps the last loop's value when nothing matches
+    select (t.ord - 1)::int into i from jsonb_array_elements(cats) with ordinality t(v, ord) where t.v->>'letter' = l;
+    if i is null then raise exception 'Ticket type % isn’t on this event. Reload the page.', l; end if;
+    c := cats->i;
+    if ch ? 'name' then c := jsonb_set(c, '{name}', ch->'name'); end if;
+    n := coalesce((ch->>'change')::int, 0);
+    old_to := (c->>'to')::int;
+    new_to := old_to + n;
+    if n > 0 then
+      insert into tickets (event, ticket)
+        select p_event, l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series(old_to + 1, new_to) k
+        on conflict do nothing;
+    elsif n < 0 then
+      if new_to < (c->>'from')::int then
+        raise exception '% has % tickets; keep at least one.', c->>'name', old_to - (c->>'from')::int + 1;
+      end if;
+      select string_agg(ticket, ', ' order by ticket) into used from (
+        select ticket from tickets
+        where event = p_event and (name <> '' or checked_in_at is not null)
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series(new_to + 1, old_to) k)
+        order by ticket limit 5
+      ) u;
+      if used is not null then
+        raise exception 'Can’t remove from %: % given or checked in. Clear them first, or remove fewer.', c->>'name', used;
+      end if;
+      delete from tickets
+        where event = p_event
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series(new_to + 1, old_to) k);
+    end if;
+    if n <> 0 then c := jsonb_set(c, '{to}', to_jsonb(lpad(new_to::text, greatest(4, length(new_to::text)), '0'))); end if;
+    cats := jsonb_set(cats, array[i::text], c);
+  end loop;
+
+  if p_new is not null then
+    if exists (select 1 from jsonb_array_elements(cats) x where x->>'letter' = p_new->>'letter') then
+      raise exception 'Letter % is already used.', p_new->>'letter';
+    end if;
+    cats := cats || jsonb_build_array(p_new);
+    insert into tickets (event, ticket)
+      select p_event, (p_new->>'letter') || lpad(k::text, greatest(4, length(k::text)), '0')
+      from generate_series((p_new->>'from')::int, (p_new->>'to')::int) k;
+  end if;
+
+  if (select sum((x->>'to')::int - (x->>'from')::int + 1) from jsonb_array_elements(cats) x) > 10000 then
+    raise exception 'An event can have up to 10,000 tickets.';
+  end if;
+  update events set categories = cats where name = p_event;
+end $$;
+
+revoke all on function change_categories(text, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function change_categories(text, jsonb, jsonb) to service_role;

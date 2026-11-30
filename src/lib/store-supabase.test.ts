@@ -395,3 +395,41 @@ test('createEvent from a page loaded before ticket types existed (no categories 
   await createEvent(e as never)
   expect(tickets.map((t) => t.ticket)).toEqual(['0001', '0002'])
 })
+
+describe('changing ticket types', () => {
+  const typed = (cats: unknown[]) => [{ name: 'Feast', date: '', venue: '', details: '', ticket_from: '0001', ticket_to: '1000', status: 'open', categories: cats }]
+  const adults = { name: 'Adults', letter: 'A', from: '0001', to: '1000' }
+  const kids = { name: 'Kids', letter: 'K', from: '0001', to: '0200' }
+
+  test('renames, adds and removes in one database step', async () => {
+    eventsRows = typed([adults, kids])
+    rpc.change_categories = () => null
+    const { changeCategories } = await import('./store-supabase')
+    await changeCategories('Feast', [{ letter: 'K', name: ' Children ', change: 100 }, { letter: 'A', change: -50 }])
+    expect(reqs.find((q) => q.path === 'rpc/change_categories')!.body).toEqual({
+      p_event: 'Feast',
+      p_changes: [{ letter: 'K', name: 'Children', change: 100 }, { letter: 'A', change: -50 }],
+      p_new: null,
+    })
+  })
+
+  test('a new ticket type goes in the same step, cleaned', async () => {
+    eventsRows = typed([adults, kids])
+    rpc.change_categories = () => null
+    const { changeCategories } = await import('./store-supabase')
+    await changeCategories('Feast', [], { name: ' Seniors ', letter: 's', from: '1', to: '50' })
+    expect((reqs.find((q) => q.path === 'rpc/change_categories')!.body as { p_new: unknown }).p_new).toEqual({ name: 'Seniors', letter: 'S', from: '0001', to: '0050' })
+  })
+
+  test('a bad change is refused before the database is asked', async () => {
+    eventsRows = typed([adults, kids])
+    const { changeCategories } = await import('./store-supabase')
+    await expect(changeCategories('Feast', [{ letter: 'K', change: -200 }])).rejects.toThrow('Kids has 200 tickets; keep at least one.')
+    expect(reqs.some((q) => q.path === 'rpc/change_categories')).toBe(false)
+  })
+
+  test('a plain event is told to split first', async () => {
+    const { changeCategories } = await import('./store-supabase')
+    await expect(changeCategories('TAC Gala', [{ letter: 'A', change: 1 }])).rejects.toThrow('This event has no ticket types yet. Split it first.')
+  })
+})
