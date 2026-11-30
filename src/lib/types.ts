@@ -62,6 +62,8 @@ export type ScanOutcome = {
   checkedInBy?: string
   /** Set when this name holds several tickets: how many of them are checked in. */
   group?: { total: number; here: number }
+  /** The event's check-ins after this scan, when check_in counted them (the door's counter, without another request). */
+  eventCheckedIn?: number
   /** Sent with "Add the letter": the event's ticket type letters, for a phone loaded before the event was split. */
   letters?: string[]
 }

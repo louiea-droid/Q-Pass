@@ -38,3 +38,14 @@ test('the removed list can be refreshed at once (after removing someone on this 
   await get()
   expect(fetch).toHaveBeenCalledTimes(2)
 })
+
+test('an expired list is still answered at once, and refreshed in the background (a scan never waits on it)', async () => {
+  let now = 0
+  const fetch = vi.fn(async () => new Map([['maria', 1]]))
+  const get = cachedRemovals(fetch, 60_000, () => now)
+  await get()
+  now = 60_001
+  fetch.mockImplementationOnce(() => new Promise(() => {})) // a refresh that never comes back
+  expect((await get()).get('maria')).toBe(1)
+  expect(fetch).toHaveBeenCalledTimes(2)
+})

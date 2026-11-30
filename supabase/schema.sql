@@ -101,7 +101,16 @@ begin
   end if;
   insert into log (event, ticket, result, staff_name, staff_role, method)
     values (p_event, p_ticket, res, p_staff_name, p_staff_role, p_method);
-  return case when res = 'not_found' then null else row_to_json(before) end;
+  if res = 'not_found' then return null; end if;
+  -- Added to the ticket as it was: the name's tickets (a family: total / here, after this scan) and the event's
+  -- check-ins, so the door needs no second request. Older app versions ignore the extra fields.
+  return (row_to_json(before)::jsonb || jsonb_build_object(
+    'group_total', (select count(*) from tickets t where t.event = p_event and before.name <> ''
+                      and lower(regexp_replace(trim(t.name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(before.name), '\s+', ' ', 'g'))),
+    'group_here',  (select count(*) from tickets t where t.event = p_event and before.name <> '' and t.checked_in_at is not null
+                      and lower(regexp_replace(trim(t.name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(before.name), '\s+', ' ', 'g'))),
+    'event_checked_in', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null)
+  ))::json;
 end $$;
 
 -- Everything the dashboard shows, in one round trip.

@@ -463,3 +463,34 @@ describe('team', () => {
     expect((await removedPeople()).get('maria')).toBe(Date.parse('2026-11-30T00:00:00Z'))
   })
 })
+
+test('check_in answers with the family count and the event’s checked-in count in the same trip', async () => {
+  rpc.check_in = () => ({ ...row('0001', { name: 'Cruz' }), group_total: 3, group_here: 2, event_checked_in: 57 })
+  const { checkIn } = await import('./store-supabase')
+  const r = await checkIn({ payload: 'TAC Gala-0001', event: 'TAC Gala', staff, method: 'QR' })
+  expect(r).toMatchObject({ result: 'checked_in', group: { total: 3, here: 2 }, eventCheckedIn: 57 })
+  expect(reqs.filter((q) => q.path !== 'log')).toHaveLength(1)
+})
+
+test('a one-ticket name gets no family line', async () => {
+  rpc.check_in = () => ({ ...row('0001', { name: 'Ann' }), group_total: 1, group_here: 1, event_checked_in: 5 })
+  const { checkIn } = await import('./store-supabase')
+  const r = await checkIn({ payload: 'TAC Gala-0001', event: 'TAC Gala', staff, method: 'QR' })
+  expect(r.group).toBeUndefined()
+  expect(r.eventCheckedIn).toBe(5)
+})
+
+test('countCheckedIn asks only for the count (no rows, no dashboard)', async () => {
+  const orig = globalThis.fetch
+  let asked: { path: string; headers: Record<string, string> } | null = null
+  vi.stubGlobal('fetch', async (input: string, init: { headers?: Record<string, string> }) => {
+    const u = new URL(input)
+    if (!u.pathname.endsWith('/tickets')) return orig(input, init as never)
+    asked = { path: u.pathname + u.search, headers: init.headers ?? {} }
+    return new Response('[]', { status: 200, headers: { 'Content-Range': '*/57' } })
+  })
+  const { countCheckedIn } = await import('./store-supabase')
+  expect(await countCheckedIn('TAC Gala')).toBe(57)
+  expect(asked!.path).toContain('checked_in_at=not.is.null')
+  expect(asked!.headers.Prefer).toBe('count=exact')
+})

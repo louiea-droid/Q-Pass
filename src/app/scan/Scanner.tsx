@@ -231,7 +231,8 @@ export default function Scanner({
       if (!ok) {
         lock.current.paused = true
         setPaused(true)
-      } else refreshCount()
+      } else if (typeof o.eventCheckedIn === 'number') setCount(o.eventCheckedIn) // counted by the check-in itself
+      else refreshCount() // before that schema update
     } catch (e) {
       setOutcome(null)
       const s = storage()

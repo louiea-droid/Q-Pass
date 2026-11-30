@@ -225,6 +225,14 @@ export async function setColumns(event: string, columns: GuestColumn[]): Promise
   await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns) } })
 }
 
+/** The event's check-ins, counted by the database (no rows sent back): the door's counter, polled by every phone. */
+export async function countCheckedIn(event: string): Promise<number> {
+  const { range } = await sb(`tickets?select=ticket&event=eq.${q(event)}&checked_in_at=not.is.null&limit=0`, {
+    headers: { Prefer: 'count=exact' },
+  })
+  return Number(range?.split('/')[1] ?? 0)
+}
+
 /** Records a sign-in on the Team list; someone removed earlier is back on it. */
 export async function recordSignIn(name: string, role: Role): Promise<void> {
   const clean = name.trim().replace(/\s+/g, ' ')
@@ -378,7 +386,15 @@ export async function checkIn(args: {
   // Deleted (e.g. a scan saved offline before the event was removed): answer red instead of throwing, so it is not retried forever.
   if (data?.blocked === 'missing') return { result: 'event_closed', message: 'This event was deleted' }
   if (data?.blocked === 'closed') return decide(undefined, { ...event, status: 'closed' })
-  return decide(data ? toTicket(data) : undefined)
+  const outcome = decide(data ? toTicket(data) : undefined)
+  // check_in also counts the name's tickets (a family) and the event's check-ins, so the door needs no second trip.
+  // Before that schema update these are missing, and store.checkIn looks the family up as before.
+  if (data && typeof data.event_checked_in === 'number') {
+    outcome.eventCheckedIn = data.event_checked_in
+    const total = Number(data.group_total ?? 0), here = Number(data.group_here ?? 0)
+    if (total > 1) outcome.group = { total, here }
+  }
+  return outcome
 }
 
 export async function undoCheckIn(event: string, ticket: string, staff: Staff): Promise<void> {
