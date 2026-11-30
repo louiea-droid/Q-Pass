@@ -6,10 +6,11 @@ import { useId, useRef, useState, useTransition } from 'react'
 import { createEventAction, deleteEventAction, updateEventAction } from '../../actions'
 import { MAX_TICKETS, isValidEventName, normalizeTicket } from '@/lib/qr'
 import { cleanColumns, columnsProblem } from '@/lib/columns'
-import type { EventInfo, GuestColumn } from '@/lib/types'
+import type { Category, EventInfo, GuestColumn } from '@/lib/types'
+import { typeChangesProblem, type TypeChange } from '@/lib/categories'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
-import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftProblems, draftsToCategories, emptyDraft } from './Categories'
+import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftProblems, draftsToCategories, emptyDraft, startEdits, TicketTypesEditor, type TypeEdit, typeChangesFrom } from './Categories'
 import GuestColumns from './GuestColumns'
 
 const input =
@@ -305,15 +306,33 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
   // The tickets this change adds or removes, and the last ticket after it.
   const [changeFrom, changeTo, newLast] = mode === 'add' ? [pad(last + 1), pad(last + count), pad(last + count)] : [pad(last - count + 1), event.ticketTo, pad(last - count)]
 
-  const save = (patch: Partial<Omit<EventInfo, 'name'>>, where: 'details' | 'status', change = 0) =>
+  // Ticket types (events that have them): each type's name and Add/Remove, plus a new type.
+  const [typeEdits, setTypeEdits] = useState<Record<string, TypeEdit>>(() => startEdits(event.categories))
+  const [newType, setNewType] = useState<DraftCategory | null>(null)
+  const typeChanges = typeChangesFrom(event.categories, typeEdits)
+  const typeAdded = newType ? draftsToCategories([newType])[0] : undefined
+  const typesProblem =
+    !hasCategories ? ''
+    : !typeChanges ? 'Type how many tickets as a whole number, like 50.'
+    : newType && (!typeAdded!.name || !typeAdded!.letter || !typeAdded!.from || !typeAdded!.to) ? ''
+    : (typeChangesProblem(event.categories, typeChanges, typeAdded) ?? '')
+  const typesAdded = (typeChanges ?? []).some((c) => (c.change ?? 0) > 0) || !!typeAdded
+
+  const save = (
+    patch: Partial<Omit<EventInfo, 'name'>>,
+    where: 'details' | 'status',
+    change = 0,
+    types?: { changes: TypeChange[]; added?: Category },
+  ) =>
     start(async () => {
       setError(null)
-      const r = await updateEventAction(event.name, patch, change).catch(() => ({ error: 'Couldn’t save. Try again.' }))
+      const r = await updateEventAction(event.name, patch, change, types).catch(() => ({ error: 'Couldn’t save. Try again.' }))
       if (r.error) return setError({ where, text: r.error })
       const n = Math.abs(change).toLocaleString('en')
       toast(
         patch.status === 'closed' ? 'Event closed. Scanning is off.'
         : patch.status === 'open' ? 'Event reopened.'
+        : types && typesAdded ? 'Saved. Get the new tickets’ QR codes on the QR codes page.'
         : change > 0 ? `Added ${n} tickets (${changeFrom} to ${changeTo}). Get their QR codes on the QR codes page.`
         : change < 0 ? `Removed ${n} tickets (${changeFrom} to ${changeTo}). Tickets now run ${event.ticketFrom} to ${newLast}.`
         : 'Saved the event details.',
@@ -372,14 +391,6 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
           Edit details
         </button>
         <div className="my-1 border-t border-line sm:hidden" />
-        {open && (
-          <>
-            <button type="button" role="menuitem" popoverTarget={categoriesId} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-soft">
-              {hasCategories ? 'Ticket types…' : 'Split into ticket types…'}
-            </button>
-            <div className="my-1 border-t border-line" />
-          </>
-        )}
         {!open ? (
           <button type="button" role="menuitem" disabled={pending} onClick={() => save({ status: 'open' }, 'status')} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left hover:bg-soft">
             <span className="text-[15px] font-semibold">{pending ? 'Reopening…' : 'Reopen event'}</span>
@@ -481,7 +492,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
         </form>
       </div>
 
-      {open && <CategoriesDialog id={categoriesId} event={event} />}
+      {open && !hasCategories && <CategoriesDialog id={categoriesId} event={event} />}
 
       {/* Edit dialog */}
       <div
@@ -494,11 +505,13 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
           setOpened((n) => n + 1)
           setDirty(false)
           setColumns(event.columns)
+          setTypeEdits(startEdits(event.categories))
+          setNewType(null)
           setMode('add')
           setHowMany('')
           setError(null)
         }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl backdrop:bg-black/50 overflow-y-auto"
+        className={`m-auto max-h-[calc(100dvh-2rem)] ${hasCategories ? 'w-[min(40rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]'} rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl backdrop:bg-black/50 overflow-y-auto`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
@@ -506,7 +519,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
               Edit event details
             </h2>
             <p className="text-sm text-muted">
-              {hasCategories ? 'The name can’t change. To add tickets, add a ticket type from the ⋯ menu.' : 'The name can’t change. Tickets can be added or removed at the end.'}
+              {hasCategories ? 'The name can’t change. Ticket types can be renamed, and tickets added or removed at the end of each.' : 'The name can’t change. Tickets can be added or removed at the end.'}
             </p>
           </div>
           <button
@@ -531,12 +544,16 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             if (howMany.trim() && !count) return setError({ where: 'details', text: `Type how many tickets to ${mode}, like 50.` })
             const columnProblem = columnsProblem(columns)
             if (columnProblem) return setError({ where: 'details', text: columnProblem })
+            if (newType && (!typeAdded!.name || !typeAdded!.letter || !typeAdded!.from || !typeAdded!.to))
+              return setError({ where: 'details', text: 'Fill in the new ticket type: name, letter, first and last number.' })
+            if (typesProblem) return setError({ where: 'details', text: typesProblem })
             const kept = cleanColumns(columns)
             const changed = JSON.stringify(kept) !== JSON.stringify(event.columns)
             // Removing a column deletes what was typed in it for every guest: ask first.
             const gone = event.columns.filter((c) => !kept.some((k) => k.id === c.id)).map((c) => c.name)
             const patch = { date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')), ...(changed && { columns: kept }) }
-            const go = () => save(patch, 'details', mode === 'add' ? count : -count)
+            const types = hasCategories ? { changes: typeChanges ?? [], added: typeAdded } : undefined
+            const go = () => save(patch, 'details', mode === 'add' ? count : -count, types)
             if (!gone.length) return go()
             const names = gone.join(', ')
             confirmDialog({
@@ -614,7 +631,33 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
                 </>
               )}
             </p>
+            {/* Its own step with its own warning: splitting renames every ticket, so printed QR codes stop working. */}
+            {open && (
+              <button type="button" popoverTarget={categoriesId} className="w-fit text-sm font-semibold text-primary underline underline-offset-4">
+                Split into ticket types…
+              </button>
+            )}
           </fieldset>
+          )}
+          {hasCategories && (
+            <div className="sm:col-span-2">
+              <TicketTypesEditor
+                cats={event.categories}
+                edits={typeEdits}
+                onEdits={(e) => {
+                  setTypeEdits(e)
+                  setDirty(true)
+                  setError(null)
+                }}
+                added={newType}
+                onAdded={(d) => {
+                  setNewType(d)
+                  setDirty(true)
+                  setError(null)
+                }}
+                problem={typesProblem}
+              />
+            </div>
           )}
           <div className="sm:col-span-2">
             <GuestColumns

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { addCategoryAction } from '../../actions'
-import { categoryProblem } from '@/lib/categories'
+import { categoryProblem, type TypeChange } from '@/lib/categories'
 import { normalizeTicket } from '@/lib/qr'
 import type { Category, EventInfo } from '@/lib/types'
 import { toast } from '../../toast'
@@ -233,5 +233,126 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
         </div>
       </form>
     </div>
+  )
+}
+
+/** What's typed for one existing ticket type in Edit details. */
+export type TypeEdit = { name: string; mode: 'add' | 'remove'; howMany: string }
+
+export const startEdits = (cats: Category[]): Record<string, TypeEdit> =>
+  Object.fromEntries(cats.map((c) => [c.letter, { name: c.name, mode: 'add' as const, howMany: '' }]))
+
+/** The typed edits as changes to save: only what differs. `null` when a "how many" isn't a whole number. */
+export function typeChangesFrom(cats: Category[], edits: Record<string, TypeEdit>): TypeChange[] | null {
+  const out: TypeChange[] = []
+  for (const c of cats) {
+    const e = edits[c.letter]
+    if (!e) continue
+    const typed = e.howMany.trim()
+    if (typed && !/^\d{1,5}$/.test(typed)) return null
+    const n = Number(typed || 0) * (e.mode === 'add' ? 1 : -1)
+    const renamed = e.name.trim() !== c.name
+    if (renamed || n) out.push({ letter: c.letter, ...(renamed && { name: e.name }), ...(n && { change: n }) })
+  }
+  return out
+}
+
+/**
+ * Ticket types in Edit details: each type's name, its numbers, and Add/Remove tickets at the end of its range;
+ * + Add ticket type for a new one. The letter can't change: printed QR codes carry it.
+ */
+export function TicketTypesEditor({
+  cats,
+  edits,
+  onEdits,
+  added,
+  onAdded,
+  problem,
+}: {
+  cats: Category[]
+  edits: Record<string, TypeEdit>
+  onEdits: (e: Record<string, TypeEdit>) => void
+  added: DraftCategory | null
+  onAdded: (d: DraftCategory | null) => void
+  problem: string
+}) {
+  const set = (letter: string, e: Partial<TypeEdit>) => onEdits({ ...edits, [letter]: { ...edits[letter], ...e } })
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-xl bg-soft p-3">
+      <legend className="float-left mb-1 text-sm font-bold">Ticket types</legend>
+      <ul className="clear-both flex flex-col gap-3">
+        {cats.map((c) => {
+          const e = edits[c.letter] ?? { name: c.name, mode: 'add', howMany: '' }
+          const n = /^\d{1,5}$/.test(e.howMany.trim()) ? Number(e.howMany) : 0
+          const last = Number(c.to)
+          const pad = (v: number) => String(v).padStart(4, '0')
+          return (
+            <li key={c.letter} className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={e.name}
+                  maxLength={20}
+                  aria-label={`Name of ticket type ${c.letter}`}
+                  onChange={(ev) => set(c.letter, { name: ev.target.value })}
+                  className={`${input.replace('w-full', 'w-36')} font-bold`}
+                />
+                <span className="text-sm text-muted tabular-nums">
+                  {c.letter}
+                  {c.from} to {c.letter}
+                  {c.to}
+                </span>
+                <div role="radiogroup" aria-label={`Add or remove ${e.name || c.letter} tickets`} className="flex h-10 shrink-0 rounded-lg border border-line-strong bg-paper p-1">
+                  {(['add', 'remove'] as const).map((m) => (
+                    <label
+                      key={m}
+                      className={`flex cursor-pointer items-center rounded-md px-3 text-sm font-semibold transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-primary ${
+                        e.mode === m ? (m === 'add' ? 'bg-primary text-primary-ink' : 'bg-bad text-on-flag') : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      <input type="radio" name={`mode-${c.letter}`} value={m} checked={e.mode === m} onChange={() => set(c.letter, { mode: m })} className="sr-only" />
+                      {m === 'add' ? 'Add' : 'Remove'}
+                    </label>
+                  ))}
+                </div>
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="How many"
+                  aria-label={`How many ${e.name || c.letter} tickets to ${e.mode}`}
+                  value={e.howMany}
+                  onChange={(ev) => set(c.letter, { howMany: ev.target.value })}
+                  className={`${input.replace('w-full', 'w-28')} tabular-nums`}
+                />
+              </div>
+              {n > 0 && (
+                <p aria-live="polite" className="text-xs text-muted">
+                  {e.mode === 'add' ? 'Adds' : 'Removes'}{' '}
+                  <strong className="text-ink tabular-nums">
+                    {e.mode === 'add' ? `${c.letter}${pad(last + 1)} to ${c.letter}${pad(last + n)}` : `${c.letter}${pad(last - n + 1)} to ${c.letter}${c.to}`}
+                  </strong>
+                  .{e.mode === 'remove' && ' Only tickets with no name and no check-in can go.'}
+                </p>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {added ? (
+        <div className="flex flex-col gap-1 border-t border-line pt-3">
+          <p className="text-sm font-bold">New ticket type</p>
+          <CategoryRow value={added} onChange={onAdded} onRemove={() => onAdded(null)} />
+        </div>
+      ) : (
+        <button type="button" onClick={() => onAdded(emptyDraft())} className="w-fit text-sm font-semibold text-primary underline underline-offset-4">
+          + Add ticket type
+        </button>
+      )}
+      <p className="text-xs text-muted">A ticket type’s letter can’t change: it’s printed in its QR codes.</p>
+      {problem && (
+        <p role="alert" className="text-sm font-semibold text-bad-text">
+          {problem}
+        </p>
+      )}
+    </fieldset>
   )
 }
