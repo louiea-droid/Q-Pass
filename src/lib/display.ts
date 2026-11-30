@@ -63,6 +63,20 @@ export function arrivalBuckets(times: string[], minutes = 15): { start: number; 
   return out
 }
 
+const SLOTS = [15, 30, 60, 120, 240, 360, 720, 1440]
+
+/**
+ * Arrivals in the smallest slot (15 min, 30 min, 1 h, 2 h…) that keeps the chart to `maxBars` bars, so it fits its card:
+ * an evening stays at 15 minutes; check-ins spread over days (tests, a multi-day event) get bigger slots.
+ */
+export function arrivalSlots(times: string[], maxBars = 48): { minutes: number; buckets: { start: number; count: number }[] } {
+  for (const minutes of SLOTS) {
+    const buckets = arrivalBuckets(times, minutes)
+    if (buckets.length <= maxBars || minutes === SLOTS.at(-1)) return { minutes, buckets }
+  }
+  return { minutes: 15, buckets: [] }
+}
+
 /** Guests with a name on their ticket who never checked in, in ticket order. */
 export const noShows = <T extends { ticket: string; name: string; checkedInAt: string }>(tickets: T[]): T[] =>
   tickets.filter((t) => isGiven(t) && !t.checkedInAt).sort((a, b) => compareTickets(a.ticket, b.ticket))

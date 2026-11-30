@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrivalBuckets, categoryCounts, headline, isGiven, matchTicket, mergeStaff, noShows, pickableEvents } from './display'
+import { arrivalBuckets, arrivalSlots, categoryCounts, headline, isGiven, matchTicket, mergeStaff, noShows, pickableEvents } from './display'
 
 test('a named ticket is headed by the name', () => {
   expect(headline({ ticket: '0057', name: 'Juan Dela Cruz' })).toBe('Juan Dela Cruz')
@@ -112,4 +112,12 @@ test('searching a lettered ticket as written (K57) finds K0057', () => {
   expect(matchTicket(k, 'K57', 'all')).toBe(true)
   expect(matchTicket(k, 'k57', 'all')).toBe(true)
   expect(matchTicket(k, 'K58', 'all')).toBe(false)
+})
+
+test('arrivalSlots: 15 minutes for an evening, bigger slots for a long stretch, never more than 48 bars', () => {
+  expect(arrivalSlots(['2027-01-03T10:01:00Z', '2027-01-03T10:46:00Z']).minutes).toBe(15)
+  const days = arrivalSlots(['2027-01-01T01:00:00Z', '2027-01-03T11:30:00Z'])
+  expect(days.buckets.length).toBeLessThanOrEqual(48)
+  expect(days.minutes).toBe(120)
+  expect(days.buckets.reduce((n, b) => n + b.count, 0)).toBe(2)
 })

@@ -1,13 +1,17 @@
-import { arrivalBuckets, arrivalCounts, noShows } from '@/lib/display'
+import { arrivalCounts, arrivalSlots, noShows } from '@/lib/display'
 import type { EventInfo, Ticket } from '@/lib/types'
 import ArrivalsChart from './ArrivalsChart'
 
 const card = 'flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5'
 
 /** After-event report: totals, arrivals per 15 minutes beside the no-show list. */
+/** "15 minutes", "hour", "2 hours", "day": the chart's slot, for its title. */
+export const slotName = (m: number) => (m === 60 ? 'hour' : m === 1440 ? 'day' : m < 60 ? `${m} minutes` : `${m / 60} hours`)
+
 export default function EventReport({ event, tickets }: { event: EventInfo; tickets: Ticket[] }) {
   const c = arrivalCounts(tickets)
   const missing = noShows(tickets)
+  const slots = arrivalSlots(tickets.map((t) => t.checkedInAt))
   const pct = (n: number) => (c.named ? `${Math.round((n / c.named) * 100)}% of tickets given` : '')
   const stats: { label: string; value: number; note?: string }[] = [
     { label: 'Tickets given', value: c.named, note: `of ${tickets.length.toLocaleString('en')} printed` },
@@ -32,9 +36,9 @@ export default function EventReport({ event, tickets }: { event: EventInfo; tick
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-labelledby="arrivals-title" className={card}>
           <h3 id="arrivals-title" className="text-base font-extrabold">
-            Arrivals per 15 minutes
+            Arrivals per {slotName(slots.minutes)}
           </h3>
-          <ArrivalsChart buckets={arrivalBuckets(tickets.map((t) => t.checkedInAt))} />
+          <ArrivalsChart buckets={slots.buckets} minutes={slots.minutes} />
         </section>
 
         <section aria-labelledby="noshow-title" className={card}>

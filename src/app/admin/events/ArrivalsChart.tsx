@@ -6,20 +6,27 @@ import { useSyncExternalStore } from 'react'
 // rendering them on the server would not match the browser and React would throw a hydration error.
 const noSubscribe = () => () => {}
 const hm = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+// Spread over more than a day: the day goes with the time ("Sat 2:00 PM").
+const dayHm = (ms: number) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const slotText = (m: number) => (m === 60 ? 'an hour' : m === 1440 ? 'a day' : m < 60 ? `${m} minutes` : `${m / 60} hours`)
 
-/** Check-ins per 15 minutes as thin bars. One series, so no legend; the busiest slot is named in text. */
-export default function ArrivalsChart({ buckets }: { buckets: { start: number; count: number }[] }) {
+/**
+ * Check-ins per slot (15 minutes, or bigger for a long stretch: see arrivalSlots) as thin bars that share the card's
+ * width, so it never scrolls. One series, so no legend; the busiest slot is named in text.
+ */
+export default function ArrivalsChart({ buckets, minutes = 15 }: { buckets: { start: number; count: number }[]; minutes?: number }) {
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false)
-  const time = (ms: number) => (inBrowser ? hm(ms) : '')
+  const days = buckets.length > 1 && buckets.at(-1)!.start - buckets[0].start >= 24 * 3600_000
+  const time = (ms: number) => (inBrowser ? (days ? dayHm(ms) : hm(ms)) : '')
   if (!buckets.length) return <p className="text-sm text-muted">No one has checked in yet.</p>
   const max = Math.max(...buckets.map((b) => b.count))
   const peak = buckets.find((b) => b.count === max)!
-  // Labels on the hour, fewer when the range is long; none at the very end, where it would be cut off.
-  const labelEvery = 4 * Math.max(1, Math.ceil(buckets.length / 24))
+  // About six labels, whatever the range; none at the very end, where it would be cut off.
+  const labelEvery = Math.max(1, Math.ceil(buckets.length / 6))
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="text-sm text-muted">
-        Busiest: <strong className="text-ink">{time(peak.start)}</strong>, {max} {max === 1 ? 'arrival' : 'arrivals'} in 15 minutes
+        Busiest: <strong className="text-ink">{time(peak.start)}</strong>, {max} {max === 1 ? 'arrival' : 'arrivals'} in {slotText(minutes)}
       </figcaption>
       <div className="flex gap-2">
         {/* Y axis: just the top value, recessive. */}
@@ -27,10 +34,11 @@ export default function ArrivalsChart({ buckets }: { buckets: { start: number; c
           <span>{max}</span>
           <span>0</span>
         </div>
-        <div className="min-w-0 flex-1 overflow-x-auto">
-          <div className="flex h-40 min-w-full items-end gap-0.5 border-b border-line-strong" style={{ width: `${buckets.length * 8}px` }}>
+        <div className="min-w-0 flex-1">
+          {/* Bars share the width (at most 48: arrivalSlots), so the chart fits its card. Thin, capped at 24px wide. */}
+          <div className="flex h-40 items-end gap-0.5 border-b border-line-strong">
             {buckets.map((b) => (
-              <div key={b.start} className="group relative flex h-full min-w-2 flex-1 items-end">
+              <div key={b.start} className="group relative flex h-full min-w-0 max-w-6 flex-1 items-end">
                 <div
                   className="w-full rounded-t-[4px] bg-primary transition-opacity duration-150 group-hover:opacity-80"
                   style={{ height: `${(b.count / max) * 100}%` }}
@@ -42,10 +50,11 @@ export default function ArrivalsChart({ buckets }: { buckets: { start: number; c
               </div>
             ))}
           </div>
-          <div className="relative mt-1 h-4 text-xs text-muted" aria-hidden="true" style={{ width: `${buckets.length * 8}px`, minWidth: '100%' }}>
+          {/* Labels sit under their bar: bars are capped at 24px + 2px gap, so position by bar, not by share of the width. */}
+          <div className="relative mt-1 h-4 text-xs text-muted" aria-hidden="true">
             {buckets.map((b, i) =>
               i % labelEvery === 0 && i < buckets.length - 2 ? (
-                <span key={b.start} className="absolute whitespace-nowrap" style={{ left: `${(i / buckets.length) * 100}%` }}>
+                <span key={b.start} className="absolute whitespace-nowrap" style={{ left: `min(${(i / buckets.length) * 100}%, ${i * 26}px)` }}>
                   {time(b.start)}
                 </span>
               ) : null,
