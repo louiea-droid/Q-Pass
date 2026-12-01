@@ -28,6 +28,7 @@ const SCANNING: Topic[] = [
     steps: [
       'Use the flashlight button if it’s dark, and flatten creased paper.',
       'Still nothing? Tap “Type a ticket number” and type the number printed on the ticket.',
+      'If the ticket has a letter, type it too, like K57. A number on its own gets “Add the letter”.',
     ],
   },
   {
@@ -49,12 +50,28 @@ const ADMIN: Topic[] = [
     ],
   },
   {
+    q: 'Adults and kids tickets (ticket types)',
+    steps: [
+      'When you create the event, tap “+ Add ticket type” and give each type a name, a letter and its numbers, like Adults A0001 to A1000 and Kids K0001 to K0300.',
+      'Already made the event? On its page, tap ⋯ then “Split into ticket types”. Your tickets keep their names and check-ins, but QR codes downloaded before the split stop working, so download them again. Split before the event, not while people are scanning.',
+      'A ticket type’s letter can’t change, because it’s printed in its QR codes. Its name can, under “Edit details”.',
+    ],
+  },
+  {
     q: 'Add or remove tickets',
     steps: [
-      'Open the event on Events and tap “Edit”. Under Tickets, pick Add or Remove and type how many.',
+      'Open the event on Events and tap “Edit details”. Pick Add or Remove and type how many.',
       'Tickets are added or removed at the end. For example, adding 50 to 0001–1000 adds 1001–1050.',
       'Only tickets with no name and no check-in can be removed.',
       'After adding, download the new tickets’ QR codes on QR codes. Type the range in the search, like 1001-1050.',
+    ],
+  },
+  {
+    q: 'Extra guest columns (phone, table…)',
+    steps: [
+      'Every guest has a Name, Address and Note. Need more? Under “Edit details” → “Guest columns”, tap “+ Add column”. Up to 10 per event.',
+      'The columns show on Tickets and in the CSV download and upload.',
+      'Removing a column asks first, then deletes what was typed in it for every guest.',
     ],
   },
   {
@@ -66,7 +83,7 @@ const ADMIN: Topic[] = [
     ],
   },
   {
-    q: 'Edit names, details and notes',
+    q: 'Edit names, addresses and notes',
     steps: [
       'Click any cell in the table to change it. A dash (—) means it’s empty.',
       'Press Enter or click away to save. Esc undoes what you typed.',
@@ -75,7 +92,10 @@ const ADMIN: Topic[] = [
   },
   {
     q: 'Print the QR codes',
-    steps: ['On QR codes, download one ticket’s code, or all of them as a zip file to print.'],
+    steps: [
+      'On QR codes, download one ticket’s code, or all of them as a zip file to print.',
+      'Events with ticket types get a section, and a zip, per type.',
+    ],
   },
   {
     q: 'Get volunteers scanning',
@@ -98,7 +118,21 @@ const ADMIN: Topic[] = [
       'The event page shows who came, when they arrived, and the no-shows.',
     ],
   },
+  {
+    q: 'Team (owner only)',
+    steps: [
+      'Signing in with the super admin passcode adds a Team page: everyone who has signed in.',
+      'Remove someone who no longer helps. They’re signed out, and their check-ins still count.',
+    ],
+  },
 ]
+
+type Video = { title: string; src: string; poster: string }
+const VOLUNTEER_VIDEO: Video = { title: 'Watch: scanning at the door', src: '/help/volunteer.mp4', poster: '/help/volunteer.jpg' }
+const ADMIN_VIDEO: Video = { title: 'Watch: running an event', src: '/help/admin.mp4', poster: '/help/admin.jpg' }
+
+/** Volunteers get the door video; admins get theirs first, then the door one. */
+export const helpVideos = (admin: boolean): Video[] => (admin ? [ADMIN_VIDEO, VOLUNTEER_VIDEO] : [VOLUNTEER_VIDEO])
 
 /** "?" button that opens the how-tos. Admins see everything; volunteers see the scanning help only. */
 export default function HelpButton({ admin = false }: { admin?: boolean }) {
@@ -133,6 +167,16 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
           </form>
         </div>
         <div className="flex flex-col gap-5 p-5">
+          {helpVideos(admin).map((v) => (
+            <section key={v.src} className="flex flex-col gap-2">
+              <h3 className="text-sm font-bold text-muted">{v.title}</h3>
+              {/* preload="none": nothing downloads until someone presses play. */}
+              <video controls playsInline preload="none" poster={v.poster} src={v.src} className="max-h-[60dvh] w-full rounded-xl border border-line bg-black object-contain" />
+              <a href={v.src} download className="self-start text-sm font-semibold text-ink underline underline-offset-4 hover:text-muted">
+                Download video
+              </a>
+            </section>
+          ))}
           {groups.map(([title, topics]) => (
             <section key={title} className="flex flex-col gap-2">
               {admin && <h3 className="text-sm font-bold text-muted">{title}</h3>}
