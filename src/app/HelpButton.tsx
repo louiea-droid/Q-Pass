@@ -17,10 +17,10 @@ const SCANNING: Topic[] = [
   {
     q: 'What the red results mean',
     steps: [
-      '“Already used”: someone already came in with this ticket. Don’t let them in yet. Ask an admin.',
-      '“Ticket for a different event”: check that the event at the top is the right one.',
-      '“Not a valid ticket”: the code isn’t a Q-Pass ticket. Ask an admin.',
-      '“This event is closed”: an admin closed check-in. Ask them to reopen it.',
+      '“Already scanned”: someone already came in with this ticket. Don’t let them in yet. Ask an admin.',
+      '“Wrong event”: check that the event at the top is the right one.',
+      '“Not valid”: the code isn’t a Q-Pass ticket. Ask an admin.',
+      '“Event closed”: an admin closed check-in. Ask them to reopen it.',
     ],
   },
   {
@@ -35,7 +35,7 @@ const SCANNING: Topic[] = [
     q: 'The internet dropped',
     steps: [
       'Keep scanning. An amber “Saved offline” card means let them in.',
-      'The scans are checked once the phone is back online. Keep this page open until then.',
+      'The scans are sent once the phone is back online. Closed the page? Open the scanner again and they go then.',
     ],
   },
 ]
@@ -79,7 +79,7 @@ const ADMIN: Topic[] = [
     steps: [
       'For one person, find their ticket number in the table, click the Name cell and type their name.',
       'For a family or several tickets, use “Give tickets”: type the name and the ticket numbers. A dash adds a run, like 10-14.',
-      'Have a guest list? Use Import to bring it in from a file.',
+      'Have a guest list? Use “Import names” to bring it in from a file.',
     ],
   },
   {
@@ -154,6 +154,8 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
         ref={ref}
         aria-labelledby="help-title"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        // Closing the box stops a playing video, so its music doesn't carry on unseen.
+        onClose={(e) => e.currentTarget.querySelectorAll('video').forEach((v) => v.pause())}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
