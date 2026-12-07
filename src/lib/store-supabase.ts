@@ -165,6 +165,10 @@ export async function changeCategories(name: string, changes: TypeChange[], adde
     method: 'POST',
     body: { p_event: name, p_changes: clean, p_new: fresh ? cleanCategory(fresh) : null },
   })
+  // The database function from before deleting types existed ignores `delete` and still succeeds: say so, don't show "saved".
+  const deleted = changes.filter((ch) => ch.delete).map((ch) => ch.letter)
+  if (deleted.length && (await getEvent(name))?.categories.some((c) => deleted.includes(c.letter) && c.letter !== fresh?.letter))
+    throw new Error('The ticket type wasn’t deleted: the database needs the latest update. Run supabase/schema.sql in the Supabase SQL Editor, then try again.')
 }
 
 /** Adds `count` tickets after the event's last one. Returns the new last ticket number. */

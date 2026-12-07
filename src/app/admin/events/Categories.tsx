@@ -293,7 +293,7 @@ export function TicketTypesEditor({
           // Marked for deleting: nothing happens until Save, and Undo brings it back.
           if (e.deleted)
             return (
-              <li key={c.letter} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2.5">
+              <li key={c.letter} aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2.5">
                 <span className="min-w-0 flex-[1_1_16rem] text-sm">
                   <strong>{c.name}</strong> will be deleted when you save, with tickets {c.letter}
                   {c.from} to {c.letter}

@@ -435,10 +435,17 @@ describe('changing ticket types', () => {
 
   test('a deleted type goes to the database as delete: true', async () => {
     eventsRows = typed([adults, kids])
-    rpc.change_categories = () => null
+    rpc.change_categories = () => ((eventsRows = typed([adults])), null) // the new function: K is gone
     const { changeCategories } = await import('./store-supabase')
     await changeCategories('Feast', [{ letter: 'K', delete: true }])
     expect((reqs.find((q) => q.path === 'rpc/change_categories')!.body as { p_changes: unknown }).p_changes).toEqual([{ letter: 'K', delete: true }])
+  })
+
+  test('a delete the database ignored (old schema) is reported, not shown as saved', async () => {
+    eventsRows = typed([adults, kids])
+    rpc.change_categories = () => null // the old function: does nothing with delete
+    const { changeCategories } = await import('./store-supabase')
+    await expect(changeCategories('Feast', [{ letter: 'K', delete: true }])).rejects.toThrow('supabase/schema.sql')
   })
 
   test('a bad change is refused before the database is asked', async () => {

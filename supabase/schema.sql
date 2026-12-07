@@ -237,6 +237,11 @@ begin
     c := cats->i;
     -- Delete the whole type: only when none of its tickets is given or checked in. Its letter is then free.
     if coalesce((ch->>'delete')::boolean, false) then
+      -- Lock them first: a ticket being given out right now waits, so the check below sees it.
+      perform 1 from tickets
+        where event = p_event
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series((c->>'from')::int, (c->>'to')::int) k)
+        for update;
       select string_agg(ticket, ', ' order by ticket) into used from (
         select ticket from tickets
         where event = p_event and (name <> '' or checked_in_at is not null)
@@ -264,6 +269,10 @@ begin
       if new_to < (c->>'from')::int then
         raise exception '% has % tickets; keep at least one.', c->>'name', old_to - (c->>'from')::int + 1;
       end if;
+      perform 1 from tickets
+        where event = p_event
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series(new_to + 1, old_to) k)
+        for update;
       select string_agg(ticket, ', ' order by ticket) into used from (
         select ticket from tickets
         where event = p_event and (name <> '' or checked_in_at is not null)
