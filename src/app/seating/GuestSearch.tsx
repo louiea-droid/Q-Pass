@@ -27,7 +27,8 @@ export default function GuestSearch({
           type="search"
           value={query}
           onChange={(e) => setQuery(dropTicketDash(e.target.value))}
-          placeholder="Name or ticket number"
+          // The scanner's copy has no ticket numbers, so there it's names only.
+          placeholder={guests.some((g) => g.ticket) ? 'Name or ticket number' : 'Name'}
           autoComplete="off"
           className="h-10 w-full rounded-lg border-[1.5px] border-line-strong bg-surface px-3 text-[15px] font-medium focus:border-primary focus:outline-none"
         />
@@ -35,8 +36,8 @@ export default function GuestSearch({
       {query.trim() && !found.length && <p className="text-sm text-muted">No guest matches.</p>}
       {found.length > 0 && (
         <ul className="flex flex-col gap-1">
-          {found.map(({ guest, table }) => (
-            <li key={guest.ticket}>
+          {found.map(({ guest, table }, i) => (
+            <li key={guest.ticket || i}>
               <button
                 type="button"
                 onClick={() => {
@@ -48,7 +49,7 @@ export default function GuestSearch({
               >
                 <span className="min-w-0 truncate font-semibold">{guest.name}</span>
                 <span className="shrink-0 text-muted">
-                  · {guest.ticket} · {table ? `Table ${table.name}` : 'Not seated yet'}
+                  · {guest.ticket && `${guest.ticket} · `}{table ? `Table ${table.name}` : 'Not seated yet'}
                 </span>
               </button>
             </li>

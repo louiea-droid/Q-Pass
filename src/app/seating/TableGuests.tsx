@@ -10,9 +10,9 @@ export default function TableGuests({ table, guests }: { table: SeatTable; guest
       </p>
       {guests.length ? (
         <ul className="flex flex-col divide-y divide-line">
-          {guests.map((g) => (
-            <li key={g.ticket} className="py-2 text-lg font-semibold">
-              {g.name} <span className="text-sm font-medium text-muted">{g.ticket}</span>
+          {guests.map((g, i) => (
+            <li key={g.ticket || i} className="py-2 text-lg font-semibold">
+              {g.name} {g.ticket && <span className="text-sm font-medium text-muted">{g.ticket}</span>}
             </li>
           ))}
         </ul>

@@ -16,7 +16,7 @@ beforeEach(() => {
   staff.mockResolvedValue({ name: 'Maria', role: 'scanner' })
 })
 
-test('a signed-in scanner gets tables and named guests only, with no info or notes', async () => {
+test('a signed-in scanner gets tables and guest names only: no ticket numbers, info or notes', async () => {
   getEvent.mockResolvedValue({ name: 'Feast', tables })
   listTickets.mockResolvedValue([
     { ticket: '0001', name: 'Ann', info: 'allergy', notes: 'vip', tableId: 't1' },
@@ -26,7 +26,7 @@ test('a signed-in scanner gets tables and named guests only, with no info or not
   const res = await GET(req())
   expect(res.status).toBe(200)
   const body = await res.json()
-  expect(body).toEqual({ tables, guests: [{ ticket: '0001', name: 'Ann', tableId: 't1' }] })
+  expect(body).toEqual({ tables, guests: [{ ticket: '', name: 'Ann', tableId: 't1' }] })
 })
 
 test('signed out gets 401 and no store lookup', async () => {

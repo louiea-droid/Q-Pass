@@ -19,7 +19,7 @@ On event day, guests ask "where do I sit?" before or after they're scanned. Volu
 
 ## Anti-goals
 - A volunteer accidentally moving or editing a table. The view-only map has no drag, no keyboard moves and no edit controls.
-- Volunteers seeing more about guests than they need. The scanner's data has names, ticket numbers and tables only: no address, notes or extra columns.
+- Volunteers seeing more about guests than they need. The scanner's data has names and tables only: no ticket numbers (user's choice, 2026-12-07: a volunteer could look up a name and type its number in at the door; lost tickets go to an admin), address, notes or extra columns. The scanner's search is by name only.
 - Slowing down scanning. Nothing loads until "Find a table" is opened.
 
 ## Approaches
