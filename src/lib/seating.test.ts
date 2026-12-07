@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanTables, findTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
+import { cleanTables, findTable, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -105,4 +105,14 @@ test('cleanTables drops an angle of 0 and an angle on a round table', () => {
   expect(cleanTables([t('t1', '1', { shape: 'long', angle: 0 })])[0]).not.toHaveProperty('angle')
   expect(cleanTables([t('t1', '1', { angle: 45 })])[0]).not.toHaveProperty('angle')
   expect(cleanTables([t('t1', '1', { shape: 'long', angle: 135 })])[0].angle).toBe(135)
+})
+
+test('matchesTable finds a table by its name, with or without "table"', () => {
+  expect(matchesTable('13', '13')).toBe(true)
+  expect(matchesTable('13', ' Table 13 ')).toBe(true)
+  expect(matchesTable('VIP', 'vip')).toBe(true)
+  expect(matchesTable('VIP', 'table vip')).toBe(true)
+  expect(matchesTable('13', '1')).toBe(false) // whole name only, so "1" doesn't list table 13
+  expect(matchesTable('', '13')).toBe(false) // not seated
+  expect(matchesTable('13', '')).toBe(false)
 })

@@ -64,6 +64,12 @@ export const findTable = (tables: SeatTable[], name: string) => {
 /** A table's name from its id; '' for an unknown or empty id. */
 export const tableName = (tables: SeatTable[], id: string) => tables.find((t) => t.id === id)?.name ?? ''
 
+/** Does a search like "13" or "Table 13" name this table? The whole name only, any case. */
+export function matchesTable(name: string, query: string): boolean {
+  const q = query.trim().toLowerCase().replace(/^table\s*/, '')
+  return !!q && !!name && q === name.trim().toLowerCase()
+}
+
 /** How many tickets sit at each table, by table id. An id of a table that's gone (or the stage) isn't counted. */
 export function seatedCounts(tickets: Pick<Ticket, 'tableId'>[], tables: SeatTable[]): Map<string, number> {
   const live = new Set(tables.filter((t) => t.shape !== 'stage').map((t) => t.id))

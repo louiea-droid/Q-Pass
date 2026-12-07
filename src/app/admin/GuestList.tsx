@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../actions'
 import { dropTicketDash } from '@/lib/categories'
 import { headline, matchTicket, type TicketFilter } from '@/lib/display'
-import { tableName } from '@/lib/seating'
+import { matchesTable, tableName } from '@/lib/seating'
 import type { SeatTable, Ticket } from '@/lib/types'
 import Pager from './Pager'
 import { groupCounts, groupKey } from '@/lib/groups'
@@ -28,7 +28,7 @@ export default function GuestList({ event, tickets, readOnly, tables = [] }: { e
   const [size, setSize] = useState(10)
 
   const q = query.trim().toLowerCase()
-  const matches = tickets.filter((t) => matchTicket(t, query, filter))
+  const matches = tickets.filter((t) => matchTicket(t, query, filter) || (matchTicket(t, '', filter) && matchesTable(tableName(tables, t.tableId), query)))
   const groups = groupCounts(tickets)
   // The list refreshes as people arrive; stay on a page that still exists.
   const current = Math.min(page, Math.max(0, Math.ceil(matches.length / size) - 1))
@@ -40,7 +40,7 @@ export default function GuestList({ event, tickets, readOnly, tables = [] }: { e
         Find a guest
       </h2>
       <label className="relative block">
-        <span className="sr-only">Search by name or ticket number</span>
+        <span className="sr-only">Search by name, ticket number or table</span>
         <svg className="pointer-events-none absolute top-3 left-3.5 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
@@ -52,7 +52,7 @@ export default function GuestList({ event, tickets, readOnly, tables = [] }: { e
             setQuery(dropTicketDash(e.target.value))
             setPage(0)
           }}
-          placeholder="Name or ticket number"
+          placeholder="Name, ticket number or table"
           className="h-11 w-full rounded-lg border-[1.5px] border-line-strong bg-surface pr-3 pl-10 text-[15px] font-medium focus:border-primary focus:outline-none"
         />
       </label>
