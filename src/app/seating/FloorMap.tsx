@@ -17,7 +17,7 @@ type Props = {
   editable?: { onMove(id: string, x: number, y: number): void; onMoveEnd(id: string, x0: number, y0: number, x: number, y: number): void }
 }
 
-/** The room: tables and the stage where they stand. Never narrower than 560px, so names stay readable; it scrolls sideways instead. */
+/** The room: tables and the stage where they stand. It fits the width it's given; tables shrink on a narrow map (a phone) so the whole room shows at once. */
 export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable }: Props) {
   const plan = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
@@ -26,8 +26,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
   const keyStart = useRef<{ id: string; x0: number; y0: number; x: number; y: number } | null>(null)
 
   return (
-    <div className="overflow-x-auto rounded-xl">
-      <div ref={plan} className="relative aspect-16/10 w-full min-w-140 overflow-hidden rounded-xl border border-line bg-soft">
+    <div ref={plan} className="@container relative aspect-16/10 w-full overflow-hidden rounded-xl border border-line bg-soft">
         {tables.map((t) => {
           const n = counts.get(t.id) ?? 0
           const on = t.id === selected
@@ -36,8 +35,8 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
           const spin = t.shape === 'long' ? (t.angle ?? 0) : 0
           const shape =
             t.shape === 'stage'
-              ? 'h-10 w-32 rounded-lg bg-ink text-paper sm:h-12 sm:w-44'
-              : `${t.shape === 'round' ? 'size-12 rounded-full sm:size-16' : 'h-11 w-20 rounded-lg sm:h-12 sm:w-28'} border-2 ${
+              ? 'h-7 w-24 rounded-md bg-ink text-paper @md:h-10 @md:w-32 @md:rounded-lg @2xl:h-12 @2xl:w-44'
+              : `${t.shape === 'round' ? 'size-9 rounded-full @md:size-12 @2xl:size-16' : 'h-8 w-14 rounded-md @md:h-11 @md:w-20 @md:rounded-lg @2xl:h-12 @2xl:w-28'} border-2 ${
                   on || lit ? 'border-primary bg-accent text-accent-ink' : 'border-line-strong bg-surface'
                 }`
           return (
@@ -113,13 +112,12 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
               } : {})}
             >
               <span style={{ rotate: `${-spin}deg` }} className="flex max-w-full flex-col items-center">
-                <span className="max-w-full truncate px-1 text-sm font-bold">{t.shape === 'stage' ? 'Stage' : t.name}</span>
-                {t.shape !== 'stage' && <span className={`text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+                <span className="max-w-full truncate px-0.5 text-[11px] font-bold @md:px-1 @md:text-sm">{t.shape === 'stage' ? 'Stage' : t.name}</span>
+                {t.shape !== 'stage' && <span className={`text-[10px] @md:text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
               </span>
             </button>
           )
         })}
-      </div>
     </div>
   )
 }

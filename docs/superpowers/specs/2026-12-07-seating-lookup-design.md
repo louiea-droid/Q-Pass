@@ -40,8 +40,7 @@ On event day, guests ask "where do I sit?" before or after they're scanned. Volu
   - *(My call)* A "Seating" section sits below "Find a guest". It's hidden when the event has no tables.
 - **Search results:** up to 8 results, matching name (any case) or ticket number. The ticket-number rules already used by the Desk search apply here too.
   - *(My call)* Picking a result highlights its table for a few seconds and opens the pop-up. If the guest has no table, the result says "Not seated yet" and nothing opens.
-- **Phones:** the scanner's "Find a table" fills the screen. The map scrolls sideways if the phone is too narrow for it to stay readable.
-  - *(My call)* The map is never drawn narrower than about 560px, so the table labels stay legible.
+- **Phones:** the scanner's "Find a table" fills the screen. *(Changed by the user, 2026-12-07)* The whole room fits the phone's width with no sideways scrolling; tables and labels get smaller on a narrow map so everything is visible at once.
 
 ## Left to the builder
 - Exact look of the pop-up, the search results and the highlight, following the app's styles.
