@@ -3,9 +3,12 @@ import type { SeatTable, Ticket } from './types'
 export const MAX_TABLES = 200
 export const MAX_SEATS = 50
 
-/** "t1", "t2"…: one more than the highest so far, so a removed table's id is never handed to a new one. */
-export const nextTableId = (tables: Pick<SeatTable, 'id'>[]) =>
-  `t${Math.max(0, ...tables.map((t) => Number(t.id.slice(1)) || 0)) + 1}`
+/**
+ * "t" plus the clock in ms (or one more than the highest id, if that's bigger). Only the highest id would come
+ * back after that table is deleted, and a stale tab could then seat guests at the new table; the clock never does.
+ */
+export const nextTableId = (tables: Pick<SeatTable, 'id'>[], now = Date.now()) =>
+  `t${Math.max(Math.max(0, ...tables.map((t) => Number(t.id.slice(1)) || 0)) + 1, now)}`
 
 /** Names match without regard to case or spaces: "VIP 1" is "vip1". */
 export const tableKey = (name: string) => name.toLowerCase().replace(/\s+/g, '')

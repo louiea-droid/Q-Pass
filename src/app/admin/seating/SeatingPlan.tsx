@@ -21,12 +21,19 @@ const label = (t: SeatTable) => (t.shape === 'stage' ? 'Stage' : `Table ${t.name
 
 export default function SeatingPlan({ event, tables: initial, tickets }: { event: string; tables: SeatTable[]; tickets: Ticket[] }) {
   const router = useRouter()
-  const [tables, setTables] = useState(initial)
+  const [tables, setTablesState] = useState(initial)
+  // Always the newest list, even inside a handler from an older render: a drag or arrow move saves this,
+  // so it can't undo a rename that saved (on blur) after the drag began.
+  const latest = useRef(initial)
+  const setTables = (next: SeatTable[]) => {
+    latest.current = next
+    setTablesState(next)
+  }
   const [seat, setSeat] = useState<Record<string, string>>(() => Object.fromEntries(tickets.map((t) => [t.ticket, t.tableId])))
   const [selected, setSelected] = useState<string | null>(null)
   const plan = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean; before: SeatTable[] } | null>(null)
-  const keyBefore = useRef<SeatTable[] | null>(null)
+  const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
+  const keyStart = useRef<{ id: string; x0: number; y0: number } | null>(null)
 
   const guests = tickets.filter(isGiven)
   // Only tables that exist count: a guest whose table is gone is not seated.
@@ -46,20 +53,22 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
     return false
   }
 
-  const change = (id: string, patch: Partial<SeatTable>) => saveTables(tables.map((t) => (t.id === id ? { ...t, ...patch } : t)), tables)
-  const move = (id: string, x: number, y: number) => setTables((ts) => ts.map((t) => (t.id === id ? { ...t, x: clamp(x), y: clamp(y) } : t)))
+  const change = (id: string, patch: Partial<SeatTable>) => saveTables(latest.current.map((t) => (t.id === id ? { ...t, ...patch } : t)), latest.current)
+  /** The newest list with one table at (x, y). */
+  const at = (id: string, x: number, y: number) => latest.current.map((t) => (t.id === id ? { ...t, x: clamp(x), y: clamp(y) } : t))
+  const move = (id: string, x: number, y: number) => setTables(at(id, x, y))
 
   function add(shape: SeatTable['shape']) {
     const t: SeatTable = {
-      id: nextTableId(tables),
-      name: shape === 'stage' ? 'Stage' : nextTableName(tables),
+      id: nextTableId(latest.current),
+      name: shape === 'stage' ? 'Stage' : nextTableName(latest.current),
       shape,
       seats: shape === 'round' ? 10 : shape === 'long' ? 8 : 0,
       x: 0.5,
       y: 0.5,
     }
     setSelected(t.id)
-    saveTables([...tables, t], tables)
+    saveTables([...latest.current, t], latest.current)
   }
 
   async function remove(t: SeatTable) {
@@ -74,7 +83,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
     setSelected(null)
     // The database unseats them in the same call; do it here too, so a new table can't pick them up.
     setSeat((s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === t.id ? '' : v])))
-    if (await saveTables(tables.filter((x) => x.id !== t.id), tables)) router.refresh()
+    if (await saveTables(latest.current.filter((x) => x.id !== t.id), latest.current)) router.refresh()
     else setSeat(prevSeat)
   }
 
@@ -141,7 +150,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
                 onPointerDown={(e) => {
                   if (e.button !== 0) return
                   e.currentTarget.setPointerCapture(e.pointerId)
-                  drag.current = { id: t.id, x0: t.x, y0: t.y, px: e.clientX, py: e.clientY, x: t.x, y: t.y, moved: false, before: tables }
+                  drag.current = { id: t.id, x0: t.x, y0: t.y, px: e.clientX, py: e.clientY, x: t.x, y: t.y, moved: false }
                 }}
                 onPointerMove={(e) => {
                   const d = drag.current
@@ -158,10 +167,11 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
                 onPointerUp={() => {
                   const d = drag.current
                   drag.current = null
-                  if (d?.moved) saveTables(d.before.map((x) => (x.id === d.id ? { ...x, x: d.x, y: d.y } : x)), d.before)
+                  if (d?.moved) saveTables(at(d.id, d.x, d.y), at(d.id, d.x0, d.y0))
                 }}
                 onPointerCancel={() => {
-                  if (drag.current) setTables(drag.current.before)
+                  const d = drag.current
+                  if (d) setTables(at(d.id, d.x0, d.y0))
                   drag.current = null
                 }}
                 // Arrows move 1% per press (held: it repeats); it saves once the key is let go.
@@ -169,13 +179,14 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
                   const a = ARROWS[e.key]
                   if (!a) return
                   e.preventDefault()
-                  keyBefore.current ??= tables
+                  keyStart.current ??= { id: t.id, x0: t.x, y0: t.y }
                   move(t.id, t.x + a[0] / 100, t.y + a[1] / 100)
                 }}
                 onKeyUp={(e) => {
-                  if (!ARROWS[e.key] || !keyBefore.current) return
-                  saveTables(tables, keyBefore.current)
-                  keyBefore.current = null
+                  const k = keyStart.current
+                  if (!ARROWS[e.key] || !k) return
+                  keyStart.current = null
+                  saveTables(latest.current, at(k.id, k.x0, k.y0))
                 }}
               >
                 <span className="max-w-full truncate px-1 text-sm font-bold">{t.shape === 'stage' ? 'Stage' : t.name}</span>

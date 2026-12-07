@@ -5,9 +5,11 @@ import type { SeatTable } from './types'
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
   ({ id, name, shape: 'round', seats: 10, x: 0.5, y: 0.5, ...extra })
 
-test('nextTableId counts up from the highest id', () => {
-  expect(nextTableId([])).toBe('t1')
-  expect(nextTableId([t('t1', '1'), t('t7', 'VIP')])).toBe('t8')
+test('nextTableId is above the highest id and the clock, so a deleted table’s id never comes back', () => {
+  expect(nextTableId([], 0)).toBe('t1')
+  expect(nextTableId([t('t1', '1'), t('t7', 'VIP')], 0)).toBe('t8')
+  expect(nextTableId([t('t7', 'VIP')], 1000)).toBe('t1000')
+  expect(nextTableId([])).toMatch(/^t\d{13,}$/)
 })
 test('tableKey ignores case and spaces', () => expect(tableKey(' VIP  1 ')).toBe(tableKey('vip1')))
 test('tablesProblem', () => {
