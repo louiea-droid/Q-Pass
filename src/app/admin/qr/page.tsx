@@ -23,7 +23,7 @@ export default async function QrPage({ searchParams }: PageProps<'/admin/qr'>) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
           <h1 className="text-2xl font-extrabold">QR codes</h1>
           <p className="text-sm text-muted">
             {event.categories.length

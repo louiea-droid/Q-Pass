@@ -30,7 +30,7 @@ export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>)
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
           <h1 className="text-2xl font-extrabold wrap-anywhere">{event.name}</h1>
           <p className="text-sm text-muted">
             {[event.venue, event.status === 'open' ? 'open for scanning' : 'closed, so changes are off'].filter(Boolean).join(', ')}
