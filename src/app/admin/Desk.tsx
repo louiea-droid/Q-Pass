@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/display'
 import type { Category, LogEntry, LogResult, SeatTable, Ticket } from '@/lib/types'
 import GuestList from './GuestList'
+import SeatingView from '../seating/SeatingView'
+import { seatingGuests } from '@/lib/seating'
 import { removePersonAction } from '../actions'
 import { confirmDialog } from '../confirm'
 import { toast } from '../toast'
@@ -200,6 +202,14 @@ export default function Desk({
           </section>
         </div>
       </div>
+      {tables.length > 0 && (
+        <section aria-labelledby="seating" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <h2 id="seating" className="text-lg font-extrabold">
+            Seating
+          </h2>
+          <SeatingView tables={tables} guests={seatingGuests(tickets)} />
+        </section>
+      )}
     </>
   )
 }

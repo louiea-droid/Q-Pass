@@ -32,6 +32,10 @@ const SCANNING: Topic[] = [
     ],
   },
   {
+    q: 'Find a guest’s table',
+    steps: ['Tap “Find a table” under the scan buttons. Search a name or ticket number, or tap a table to see who sits there.'],
+  },
+  {
     q: 'The internet dropped',
     steps: [
       'Keep scanning. An amber “Saved offline” card means let them in.',
@@ -97,7 +101,7 @@ const ADMIN: Topic[] = [
       'Click a table to rename it, change its seats, or add guests by name or ticket number. Guests already at another table move.',
       'Not seated yet lists everyone with a name and no table. Select a table, then tap “Seat here”.',
       'A table can take more guests than seats. It then shows in red, like 11/10.',
-      'The Desk and the scanner show each guest’s table.',
+      'The Desk and the scanner show each guest’s table. Tap a table to see who sits there, or search a name to find their table.',
     ],
   },
   {

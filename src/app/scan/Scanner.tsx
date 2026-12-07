@@ -14,6 +14,7 @@ import type { Category, ScanOutcome, Staff } from '@/lib/types'
 import ThemeToggle from '../ThemeToggle'
 import HelpButton from '../HelpButton'
 import { TabBar } from '../admin/AdminNav'
+import FindTable from './FindTable'
 import { playTone, unlockAudio, useWakeLock } from './door'
 
 type Torch = ReturnType<ReturnType<Html5Qrcode['getRunningTrackCameraCapabilities']>['torchFeature']>
@@ -120,6 +121,7 @@ export default function Scanner({
   const [error, setError] = useState('')
   const [cameraError, setCameraError] = useState('')
   const [typing, setTyping] = useState(false)
+  const [finding, setFinding] = useState(false)
   const [count, setCount] = useState<number | null>(null)
   const lock = useRef({ busy: false, paused: false, last: '', lastAt: 0 })
   const [torch, setTorch] = useState<Torch | null>(null)
@@ -559,6 +561,12 @@ export default function Scanner({
                 )}
               </div>
             )}
+            {!typing && (
+              <button onClick={() => setFinding(true)} className="mt-2 h-10 w-full rounded-xl text-sm font-semibold text-muted hover:bg-soft">
+                Find a table
+              </button>
+            )}
+            {finding && <FindTable event={event} onClose={() => setFinding(false)} />}
             {staff.role === 'admin' && <TabBar className="mt-3 bg-surface lg:hidden" />}
           </div>
         </>
