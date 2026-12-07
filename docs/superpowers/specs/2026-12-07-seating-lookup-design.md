@@ -47,3 +47,9 @@ On event day, guests ask "where do I sit?" before or after they're scanned. Volu
 - Exact look of the pop-up, the search results and the highlight, following the app's styles.
 - Where the "Find a table" button sits on the scanner screen, as long as it doesn't crowd the scan button.
 - Wording on screen (plain and short).
+
+## Addendum: rotating long tables (user request, 2026-12-07)
+- A long table can be rotated. The table pop-up on the Seating page has a **Rotate** button. Each press turns it 45°: 0 → 45 → 90 → 135 → 0.
+- Stored on the table as `angle` (0, 45, 90 or 135; missing means 0) in the existing `events.tables` list. No schema change.
+- Only the table's shape turns. Its name and count stay upright. Round tables and the stage have no angle.
+- The Desk and scanner maps draw the same angle.
