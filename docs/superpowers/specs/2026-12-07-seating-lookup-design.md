@@ -1,0 +1,49 @@
+# Seating lookup: table pop-up, search, and the map for volunteers
+
+Follows `2026-12-07-seating-plan-design.md` (built on branch `seating-plan`).
+
+## Why
+On event day, guests ask "where do I sit?" before or after they're scanned. Volunteers at the door and admins at the desk need to find a guest's table fast and point to it on the map. On the Seating page, the side panel that lists a table's guests is easy to miss, so admins want the list in a pop-up instead.
+
+## Goals
+- **Pop-up for a table.** Clicking a table opens a pop-up in the middle of the screen with the table's name, how full it is (`8/10`), and its guests' names in large type, each with its ticket number.
+  - On the **Seating page**, the pop-up replaces the side panel and holds everything the panel had: add guest, remove guest, rename, seats, round/long, delete.
+  - On the **view-only map**, it only lists the names.
+- **Search by name or ticket number** on the Seating page, the Desk, and the scanner's map. Results show the guest and their table ("Ana Cruz · 0057 · Table 4"). Picking a result lights up that table on the map and opens its pop-up. A guest with no table shows "Not seated yet".
+- **A view-only map on the Desk.** It shows the same plan as the Seating page with the search, and has no dragging or editing.
+- **"Find a table" on the scanner.** A button on the scanner screen opens the view-only map with the search, for the event being scanned. It's open to every signed-in staff member, scanners included (user's choice).
+
+## Non-goals
+- Uploading a picture of the venue as the map's background (user dropped it).
+- A page for guests to look up their own table.
+
+## Anti-goals
+- A volunteer accidentally moving or editing a table. The view-only map has no drag, no keyboard moves and no edit controls.
+- Volunteers seeing more about guests than they need. The scanner's data has names, ticket numbers and tables only: no address, notes or extra columns.
+- Slowing down scanning. Nothing loads until "Find a table" is opened.
+
+## Approaches
+1. **One shared map with an edit mode and a view mode, plus a pop-up built on the browser's `<dialog>` (picked).** The scanner gets a small read-only data feed and keeps the last copy for when the Wi-Fi drops.
+2. A map for admins, and only a search list for volunteers. Less to build, but volunteers can't point to where the table is.
+3. Let scanner accounts open the Desk's view-only map. Ruled out: it would open admin pages to scanner accounts.
+
+## Decisions
+- **Shared map:** `SeatingPlan.tsx` is split into:
+  - a map that draws the tables and the stage, used everywhere, with editing only when an `editable` flag is on;
+  - the table pop-up (edit and view variants);
+  - the search box.
+  The Seating page uses them with editing on. The Desk and the scanner use them with editing off.
+- **Pop-up:** a native `<dialog>` opened with `showModal()`, so Esc, focus trapping and screen readers come from the browser. It closes with a ✕ button, Esc, or a click on the backdrop.
+- **The scanner's data:** `GET /api/seating?event=…` returns `{ tables, guests: [{ ticket, name, tableId }] }`, with named tickets only. It's open to any signed-in staff and works like `/api/count`: 401 when signed out, 404 for an unknown event. It loads when "Find a table" opens.
+  - *(My call)* The last answer is kept on the phone (localStorage, one copy per event). When the request fails, the saved copy is shown with "Saved copy, may be out of date". With no copy, it says "Can't load the map. Check the connection and try again."
+- **The Desk:** the map and search go on the Desk page, using the event data already loaded there. No new request.
+  - *(My call)* A "Seating" section sits below "Find a guest". It's hidden when the event has no tables.
+- **Search results:** up to 8 results, matching name (any case) or ticket number. The ticket-number rules already used by the Desk search apply here too.
+  - *(My call)* Picking a result highlights its table for a few seconds and opens the pop-up. If the guest has no table, the result says "Not seated yet" and nothing opens.
+- **Phones:** the scanner's "Find a table" fills the screen. The map scrolls sideways if the phone is too narrow for it to stay readable.
+  - *(My call)* The map is never drawn narrower than about 560px, so the table labels stay legible.
+
+## Left to the builder
+- Exact look of the pop-up, the search results and the highlight, following the app's styles.
+- Where the "Find a table" button sits on the scanner screen, as long as it doesn't crowd the scan button.
+- Wording on screen (plain and short).
