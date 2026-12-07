@@ -8,7 +8,8 @@ import { groupCounts, groupKey } from '@/lib/groups'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket, type TicketFilter } from '@/lib/display'
 import { ticketChanges, type TicketCells as Fields } from '@/lib/columns'
-import type { Category, GuestColumn, Ticket } from '@/lib/types'
+import { tableName } from '@/lib/seating'
+import type { Category, GuestColumn, SeatTable, Ticket } from '@/lib/types'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
 
@@ -45,12 +46,14 @@ export default function TicketsTable({
   readOnly,
   categories = [],
   columns = [],
+  tables = [],
 }: {
   event: string
   tickets: Ticket[]
   readOnly: boolean
   categories?: Category[]
   columns?: GuestColumn[]
+  tables?: SeatTable[]
 }) {
   const COLS = tableColumns(columns)
   const [draft, setDraft] = useState<Record<string, Fields>>(() => byTicket(tickets, columns))
@@ -339,6 +342,7 @@ export default function TicketsTable({
                     {c.label}
                   </th>
                 ))}
+                <th scope="col" className="min-w-24 px-3 py-2.5 font-semibold">Table</th>
                 <th scope="col" className="w-28 px-3 py-2.5 font-semibold">Status</th>
                 <th scope="col" className="w-24 px-3 py-2.5 font-semibold">Group</th>
                 <th scope="col" className="w-36 px-3 py-2.5 font-semibold">Checked in</th>
@@ -398,6 +402,7 @@ export default function TicketsTable({
                         />
                       </td>
                     ))}
+                    <td className="px-3 py-1.5 text-[13px] whitespace-nowrap">{tableName(tables, t.tableId)}</td>
                     {/* Pills never break across lines; the table scrolls sideways instead. */}
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       {state === 'saving' ? (

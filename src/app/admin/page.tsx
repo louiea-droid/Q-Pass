@@ -50,7 +50,7 @@ export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>)
           </a>
         </div>
       </div>
-      <Desk key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} owner={staff.owner} />
+      <Desk key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} tables={event.tables} owner={staff.owner} />
     </>
   )
 }

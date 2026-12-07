@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/display'
-import type { Category, LogEntry, LogResult, Ticket } from '@/lib/types'
+import type { Category, LogEntry, LogResult, SeatTable, Ticket } from '@/lib/types'
 import GuestList from './GuestList'
 import { removePersonAction } from '../actions'
 import { confirmDialog } from '../confirm'
@@ -37,12 +37,14 @@ export default function Desk({
   tickets,
   readOnly,
   categories = [],
+  tables = [],
   owner,
 }: {
   event: string
   tickets: Ticket[]
   readOnly: boolean
   categories?: Category[]
+  tables?: SeatTable[]
   /** The super admin: can remove people from "Check-ins by person" (the Team list). */
   owner?: boolean
 }) {
@@ -101,7 +103,7 @@ export default function Desk({
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} />
       <div className="flex flex-wrap items-start gap-5">
-        <GuestList event={event} tickets={tickets} readOnly={readOnly} />
+        <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} />
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
           <section aria-labelledby="live" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <div className="flex items-baseline justify-between gap-3">

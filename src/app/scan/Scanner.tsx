@@ -610,6 +610,7 @@ function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
           Checked in
         </span>
         <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
+        {outcome.table && <span className="text-3xl leading-tight font-extrabold text-[#d7f0e0]">Table {outcome.table}</span>}
         {outcome.name && <span className="text-[15px] text-[#d7f0e0]">Ticket {label}</span>}
         {outcome.group && <GroupLine group={outcome.group} />}
       </section>
@@ -633,6 +634,7 @@ function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
       {outcome.ticket ? (
         <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
       ) : null}
+      {outcome.table && <span className="text-3xl leading-tight font-extrabold text-[#ffe1dd]">Table {outcome.table}</span>}
       {detail && <span className="text-[15px] leading-tight text-[#ffe1dd]">{detail}</span>}
       {outcome.group && <GroupLine group={outcome.group} />}
       <span className="mt-auto text-sm leading-snug font-semibold">

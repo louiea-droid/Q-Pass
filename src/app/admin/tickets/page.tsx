@@ -47,7 +47,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
           </a>
         </div>
       </div>
-      <TicketsTable key={`${event.name}|${event.columns.map((c) => c.id).join()}`} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} columns={event.columns} />
+      <TicketsTable key={`${event.name}|${event.columns.map((c) => c.id).join()}|${event.tables.map((x) => x.id).join()}`} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} columns={event.columns} tables={event.tables} />
     </>
   )
 }

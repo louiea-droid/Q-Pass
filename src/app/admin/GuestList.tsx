@@ -5,7 +5,8 @@ import { useState, useTransition } from 'react'
 import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../actions'
 import { dropTicketDash } from '@/lib/categories'
 import { headline, matchTicket, type TicketFilter } from '@/lib/display'
-import type { Ticket } from '@/lib/types'
+import { tableName } from '@/lib/seating'
+import type { SeatTable, Ticket } from '@/lib/types'
 import Pager from './Pager'
 import { groupCounts, groupKey } from '@/lib/groups'
 import { confirmDialog } from '../confirm'
@@ -20,7 +21,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 ]
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
 
-export default function GuestList({ event, tickets, readOnly }: { event: string; tickets: Ticket[]; readOnly: boolean }) {
+export default function GuestList({ event, tickets, readOnly, tables = [] }: { event: string; tickets: Ticket[]; readOnly: boolean; tables?: SeatTable[] }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState(0)
@@ -93,7 +94,7 @@ export default function GuestList({ event, tickets, readOnly }: { event: string;
       ) : (
         <ul className="flex flex-col gap-2">
           {shown.map((t) => (
-            <Guest key={t.ticket} event={event} t={t} group={groups.get(groupKey(t.name))} readOnly={readOnly} />
+            <Guest key={t.ticket} event={event} t={t} group={groups.get(groupKey(t.name))} readOnly={readOnly} table={tableName(tables, t.tableId)} />
           ))}
         </ul>
       )}
@@ -118,11 +119,13 @@ function Guest({
   t,
   group,
   readOnly,
+  table = '',
 }: {
   event: string
   t: Ticket
   group?: { total: number; here: number }
   readOnly: boolean
+  table?: string
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -198,6 +201,11 @@ function Guest({
           {group && group.total > 1 && (
             <span className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted">
               Group of {group.total}, {group.here} here
+            </span>
+          )}
+          {table && (
+            <span className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted">
+              Table {table}
             </span>
           )}
         </span>
