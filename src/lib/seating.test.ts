@@ -11,6 +11,14 @@ test('nextTableId is above the highest id and the clock, so a deleted table’s 
   expect(nextTableId([t('t7', 'VIP')], 1000)).toBe('t1000')
   expect(nextTableId([])).toMatch(/^t\d{13,}$/)
 })
+test('findTable also reads "Table 4" as 4, but a direct match wins and the stage never matches', () => {
+  const stage = t('t9', 'Stage', { shape: 'stage' })
+  expect(findTable([t('t1', '4')], 'Table 4')?.id).toBe('t1')
+  expect(findTable([t('t1', '4')], 'table4')?.id).toBe('t1')
+  expect(findTable([t('t1', '4'), t('t2', 'Table 4')], 'Table 4')?.id).toBe('t2')
+  expect(findTable([stage], 'Table Stage')).toBeUndefined()
+  expect(findTable([stage], 'stage')).toBeUndefined()
+})
 test('tableKey ignores case and spaces', () => expect(tableKey(' VIP  1 ')).toBe(tableKey('vip1')))
 test('tablesProblem', () => {
   expect(tablesProblem([t('t1', '1'), t('t2', ' 1 ')])).toBe('Two tables are both called 1.')

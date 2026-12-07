@@ -42,6 +42,11 @@ alter table events add column if not exists categories jsonb not null default '[
 alter table events  add column if not exists columns jsonb not null default '[]';
 alter table tickets add column if not exists extra   jsonb not null default '{}';
 
+-- Seating: tables on the event's floor plan: [{ "id": "t1", "name": "4", "shape": "round", "seats": 10, "x": 0.5, "y": 0.5 }].
+-- Each ticket keeps its table by id, so renaming or moving a table keeps the guests seated.
+alter table events  add column if not exists tables   jsonb not null default '[]';
+alter table tickets add column if not exists table_id text  not null default '';
+
 create table if not exists log (
   id         bigint generated always as identity primary key,
   time       timestamptz not null default now(),
@@ -112,7 +117,7 @@ begin
     'event_checked_in', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null),
     -- The guest's table name (the app shows it so the door can point them to their seat); '' when unseated.
     'table_name', coalesce((select t->>'name' from events e, jsonb_array_elements(e.tables) t
-                      where e.name = p_event and t->>'id' = before.table_id and before.table_id <> ''), '')
+                      where e.name = p_event and t->>'id' = before.table_id and before.table_id <> '' limit 1), '')
   ))::json;
 end $$;
 
@@ -307,11 +312,6 @@ returns json language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function team_list() from public, anon, authenticated;
 grant execute on function team_list() to service_role;
-
--- Seating: tables on the event's floor plan: [{ "id": "t1", "name": "4", "shape": "round", "seats": 10, "x": 0.5, "y": 0.5 }].
--- Each ticket keeps its table by id, so renaming or moving a table keeps the guests seated.
-alter table events  add column if not exists tables   jsonb not null default '[]';
-alter table tickets add column if not exists table_id text  not null default '';
 
 -- Saves an event's tables and, in the same step, unseats guests whose table is no longer listed.
 create or replace function set_tables(p_event text, p_tables jsonb)

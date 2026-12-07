@@ -338,6 +338,14 @@ describe('guest columns', () => {
     expect(reqs.find((q) => q.path === 'rpc/set_columns')!.body).toEqual({ p_event: 'TAC Gala', p_columns: [{ id: 'c2', name: 'Table no.' }] })
   })
 
+  test('setColumns lets an existing Table column stay, but refuses a new one', async () => {
+    rpc.set_columns = () => null
+    const { setColumns } = await import('./store-supabase')
+    const table = { id: 'c1', name: 'Table' }
+    await setColumns('TAC Gala', [table], [table])
+    await expect(setColumns('TAC Gala', [table])).rejects.toThrow('Table is already a column.')
+  })
+
   test('setColumns refuses a bad list without asking the database', async () => {
     const { setColumns } = await import('./store-supabase')
     await expect(setColumns('TAC Gala', [{ id: 'c1', name: 'Address' }])).rejects.toThrow('Address is already a column.')

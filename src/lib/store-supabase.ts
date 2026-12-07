@@ -216,15 +216,15 @@ export async function updateEvent(name: string, patch: Partial<Omit<EventInfo, '
 }
 
 /** Checked, trimmed extra columns; throws the problem in words for the admin. */
-function checkColumns(columns: GuestColumn[]): GuestColumn[] {
-  const problem = columnsProblem(columns)
+function checkColumns(columns: GuestColumn[], saved: GuestColumn[] = []): GuestColumn[] {
+  const problem = columnsProblem(columns, saved)
   if (problem) throw new Error(problem)
   return cleanColumns(columns)
 }
 
 /** Saves the event's extra columns; values of columns left out are deleted in the same step (set_columns). */
-export async function setColumns(event: string, columns: GuestColumn[]): Promise<void> {
-  await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns) } })
+export async function setColumns(event: string, columns: GuestColumn[], saved: GuestColumn[] = []): Promise<void> {
+  await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns, saved) } })
 }
 
 /** Saves the event's tables; guests seated at a removed table are unseated in the same step (set_tables). */

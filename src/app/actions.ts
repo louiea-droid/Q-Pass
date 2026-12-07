@@ -94,14 +94,14 @@ export async function updateEventAction(
   try {
     // A bad column name stops the save before tickets change; the columns themselves are saved after the
     // ticket change, so a refused add/remove leaves them (and their values) as they were.
-    const columnProblem = columns && columnsProblem(columns)
-    if (columnProblem) throw new Error(columnProblem)
     // Removing a column deletes guests' values, and changing ticket types adds or removes tickets:
     // a closed event otherwise keeps both as they are.
-    if (columns || typesChanged) await requireOpenEvent(name)
+    const open = columns || typesChanged ? await requireOpenEvent(name) : undefined
+    const columnProblem = columns && columnsProblem(columns, open?.columns)
+    if (columnProblem) throw new Error(columnProblem)
     if (typesChanged) await changeCategories(name, types!.changes, types!.added)
     const lastTicket = change > 0 ? await addTickets(name, change) : change < 0 ? await removeTickets(name, -change) : undefined
-    if (columns) await setColumns(name, columns)
+    if (columns) await setColumns(name, columns, open?.columns)
     await updateEvent(name, { date, venue, details, status })
     return { lastTicket }
   } catch (e) {

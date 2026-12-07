@@ -52,8 +52,12 @@ export function tablesProblem(tables: SeatTable[]): string | null {
 }
 
 /** The table with this name (any case or spacing); never the stage. */
-export const findTable = (tables: SeatTable[], name: string) =>
-  tables.find((t) => t.shape !== 'stage' && tableKey(t.name) === tableKey(name))
+export const findTable = (tables: SeatTable[], name: string) => {
+  const seats = tables.filter((t) => t.shape !== 'stage')
+  const key = tableKey(name)
+  // A leading word "table" is optional: "Table 4" finds table 4, unless a table is really called "Table 4".
+  return seats.find((t) => tableKey(t.name) === key) ?? seats.find((t) => tableKey(t.name) === key.replace(/^table/, ''))
+}
 
 /** A table's name from its id; '' for an unknown or empty id. */
 export const tableName = (tables: SeatTable[], id: string) => tables.find((t) => t.id === id)?.name ?? ''

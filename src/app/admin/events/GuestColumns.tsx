@@ -19,7 +19,7 @@ export default function GuestColumns({
   onChange: (columns: GuestColumn[]) => void
   saved?: GuestColumn[]
 }) {
-  const problem = columnsProblem(value)
+  const problem = columnsProblem(value, saved)
   return (
     <fieldset className="flex flex-col gap-2 rounded-xl bg-soft p-3">
       <legend className="float-left mb-1 text-sm font-bold">Guest columns</legend>

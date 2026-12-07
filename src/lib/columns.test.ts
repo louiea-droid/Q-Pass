@@ -8,6 +8,12 @@ test('nextColumnId counts up from the highest id, never reusing one', () => {
   expect(nextColumnId([col('c1', 'Phone'), col('c4', 'Table')])).toBe('c5')
 })
 
+test('a column already named Table keeps saving; only new or renamed ones are refused', () => {
+  const saved = [col('c1', 'Table')]
+  expect(columnsProblem([col('c1', ' table ')], saved)).toBeNull()
+  expect(columnsProblem([col('c2', 'Table')], saved)).toBe('Table is already a column.')
+  expect(columnsProblem([col('c1', 'Table')], [col('c1', 'Phone')])).toBe('Table is already a column.')
+})
 test('columnsProblem', () => {
   expect(columnsProblem([col('c1', 'Phone'), col('c2', 'phone')])).toBe('Two columns are both called phone.')
   expect(columnsProblem([col('c1', 'address')])).toBe('Address is already a column.')

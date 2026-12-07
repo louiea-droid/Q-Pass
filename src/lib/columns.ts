@@ -17,7 +17,8 @@ export const cleanColumns = (columns: GuestColumn[]): GuestColumn[] =>
   columns.map((c) => ({ id: c.id, name: c.name.trim() })).filter((c) => c.name)
 
 /** What's wrong with this list of extra columns, in words for the admin; null when it's fine. */
-export function columnsProblem(columns: GuestColumn[]): string | null {
+/** `saved` = the event's current columns: one that keeps its id and name may keep a reserved name (it was there before). */
+export function columnsProblem(columns: GuestColumn[], saved: GuestColumn[] = []): string | null {
   // Ids come from the app (c1, c2…), never from typing: anything else means a stale or crafted request.
   const ids = columns.map((c) => c.id)
   if (ids.some((id) => typeof id !== 'string' || !/^c\d+$/.test(id)) || new Set(ids).size !== ids.length)
@@ -28,7 +29,8 @@ export function columnsProblem(columns: GuestColumn[]): string | null {
   for (const c of list) {
     const key = c.name.toLowerCase()
     if (c.name.length > 30) return 'Keep column names to 30 characters.'
-    if (TAKEN[key]) return `${TAKEN[key]} is already a column.`
+    const kept = saved.some((s) => s.id === c.id && s.name.trim().toLowerCase() === key)
+    if (TAKEN[key] && !kept) return `${TAKEN[key]} is already a column.`
     if (seen.has(key)) return `Two columns are both called ${c.name}.`
     seen.add(key)
   }

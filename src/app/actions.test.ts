@@ -54,6 +54,14 @@ test('guest columns can’t be changed on a closed event (removing one would del
   expect(calls).toEqual([])
 })
 
+test('an event that already has a Table column can still save', async () => {
+  const { updateEventAction } = await import('./actions')
+  const { getEvent } = await import('@/lib/store')
+  vi.mocked(getEvent).mockResolvedValueOnce({ name: 'Feast', status: 'open', categories: [], columns: [{ id: 'c1', name: 'Table' }] } as never)
+  const r = await updateEventAction('Feast', { date: '2027-01-01', columns: [{ id: 'c1', name: 'Table' }] })
+  expect(r.error).toBeUndefined()
+})
+
 test('ticket type changes save first; if refused, nothing else is saved', async () => {
   const { updateEventAction } = await import('./actions')
   expect((await updateEventAction('Feast', { venue: 'Hall', columns: [] }, 0, { changes: [{ letter: 'K', change: 5 }] })).error).toBeUndefined()

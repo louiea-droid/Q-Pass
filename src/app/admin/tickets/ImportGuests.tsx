@@ -143,7 +143,7 @@ export default function ImportGuests({ event, closed, tableClash }: { event: str
           )}
           {!!result?.unknownTables?.length && (
             <p className="rounded-xl bg-note p-3 text-note-ink">
-              No table called {result.unknownTables.join(' or ')}. Those guests weren’t seated.
+              No table called {list(result.unknownTables)}. Those guests weren’t seated.
             </p>
           )}
           {!!result?.badLines?.length && (

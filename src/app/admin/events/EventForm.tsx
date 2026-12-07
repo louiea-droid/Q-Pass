@@ -542,7 +542,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             ev.preventDefault()
             const f = new FormData(ev.currentTarget)
             if (howMany.trim() && !count) return setError({ where: 'details', text: `Type how many tickets to ${mode}, like 50.` })
-            const columnProblem = columnsProblem(columns)
+            const columnProblem = columnsProblem(columns, event.columns)
             if (columnProblem) return setError({ where: 'details', text: columnProblem })
             if (newType && (!typeAdded!.name || !typeAdded!.letter || !typeAdded!.from || !typeAdded!.to))
               return setError({ where: 'details', text: 'Fill in the new ticket type: name, letter, first and last number.' })
