@@ -67,6 +67,7 @@ const ADMIN: Topic[] = [
       'Open the event on Events and tap “Edit details”. Pick Add or Remove and type how many.',
       'Tickets are added or removed at the end. For example, adding 50 to 0001–1000 adds 1001–1050.',
       'Only tickets with no name and no check-in can be removed.',
+      'No longer need a ticket type? Tap “Delete type” next to it, then Save. It works only when none of its tickets has a name or a check-in, and one type must stay. Its printed tickets stop working.',
       'After adding, download the new tickets’ QR codes on QR codes. Type the range in the search, like 1001-1050.',
     ],
   },

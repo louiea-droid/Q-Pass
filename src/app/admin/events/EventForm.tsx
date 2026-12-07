@@ -519,7 +519,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
               Edit event details
             </h2>
             <p className="text-sm text-muted">
-              {hasCategories ? 'The name can’t change. Ticket types can be renamed, and tickets added or removed at the end of each.' : 'The name can’t change. Tickets can be added or removed at the end.'}
+              {hasCategories ? 'The name can’t change. Ticket types can be renamed or deleted, and tickets added or removed at the end of each.' : 'The name can’t change. Tickets can be added or removed at the end.'}
             </p>
           </div>
           <button

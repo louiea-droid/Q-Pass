@@ -152,11 +152,15 @@ export async function changeCategories(name: string, changes: TypeChange[], adde
   const fresh = added && { ...added, name: added.name.trim(), letter: added.letter.trim().toUpperCase(), from: added.from.trim(), to: added.to.trim() }
   const problem = typeChangesProblem(e.categories, changes, fresh)
   if (problem) throw new Error(problem)
-  const clean = changes.map((ch) => ({
-    letter: ch.letter,
-    ...(ch.name !== undefined && { name: ch.name.trim() }),
-    ...(ch.change && { change: ch.change }),
-  }))
+  const clean = changes.map((ch) =>
+    ch.delete
+      ? { letter: ch.letter, delete: true }
+      : {
+          letter: ch.letter,
+          ...(ch.name !== undefined && { name: ch.name.trim() }),
+          ...(ch.change && { change: ch.change }),
+        },
+  )
   await sb('rpc/change_categories', {
     method: 'POST',
     body: { p_event: name, p_changes: clean, p_new: fresh ? cleanCategory(fresh) : null },

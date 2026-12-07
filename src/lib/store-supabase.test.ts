@@ -433,6 +433,14 @@ describe('changing ticket types', () => {
     expect((reqs.find((q) => q.path === 'rpc/change_categories')!.body as { p_new: unknown }).p_new).toEqual({ name: 'Seniors', letter: 'S', from: '0001', to: '0050' })
   })
 
+  test('a deleted type goes to the database as delete: true', async () => {
+    eventsRows = typed([adults, kids])
+    rpc.change_categories = () => null
+    const { changeCategories } = await import('./store-supabase')
+    await changeCategories('Feast', [{ letter: 'K', delete: true }])
+    expect((reqs.find((q) => q.path === 'rpc/change_categories')!.body as { p_changes: unknown }).p_changes).toEqual([{ letter: 'K', delete: true }])
+  })
+
   test('a bad change is refused before the database is asked', async () => {
     eventsRows = typed([adults, kids])
     const { changeCategories } = await import('./store-supabase')

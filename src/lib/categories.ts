@@ -66,8 +66,8 @@ export const followsTicket = (next: string, prev: string) => ticketLetter(next) 
 /** Ticket boxes drop the dash typed after a ticket letter as it's typed: "K-57" → "K57", "A-12, k-5" → "A12, k5". "Mary-Ann" keeps hers. */
 export const dropTicketDash = (s: string) => s.replace(/(^|[\s,;–-])([A-Za-z])-/g, '$1$2')
 
-/** One ticket type's change in Edit details: a new name, and/or tickets added (+) or removed (−) at the end. */
-export type TypeChange = { letter: string; name?: string; change?: number }
+/** One ticket type's change in Edit details: a new name, and/or tickets added (+) or removed (−) at the end; or `delete`: the type and its (unused) tickets go. */
+export type TypeChange = { letter: string; name?: string; change?: number; delete?: boolean }
 
 /**
  * What's wrong with changing `cats` this way (and adding `added`), in words for the admin; null when it's fine.
@@ -79,6 +79,11 @@ export function typeChangesProblem(cats: Category[], changes: TypeChange[], adde
   for (const ch of changes) {
     const c = after.find((x) => x.letter === ch.letter)
     if (!c) return `Ticket type ${ch.letter} isn’t on this event. Reload the page.`
+    // Deleted: it drops out, and its letter is free for a new type (printed tickets with it would then scan as that type).
+    if (ch.delete) {
+      after.splice(after.indexOf(c), 1)
+      continue
+    }
     if (ch.name !== undefined) {
       const name = ch.name.trim()
       if (!name) return 'Give the ticket type a name.'
@@ -92,10 +97,11 @@ export function typeChangesProblem(cats: Category[], changes: TypeChange[], adde
     c.to = String(to)
   }
   if (added) {
-    const p = categoryProblem(cats, added)
+    const p = categoryProblem(after, added)
     if (p) return p
     after.push(added)
   }
+  if (!after.length) return 'Keep at least one ticket type.'
   total = after.reduce((n, c) => n + size(c.from, c.to), 0)
   if (total > MAX_TICKETS) return `An event can have up to ${MAX_TICKETS.toLocaleString('en')} tickets. This would make ${total.toLocaleString('en')}.`
   return null
