@@ -61,6 +61,7 @@ export default function Desk({
   const mapBox = useRef<HTMLDetailsElement>(null)
   const [lit, setLit] = useState<string | null>(null)
   const litTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(litTimer.current), [])
   // A guest's Table tag: open the room map, light that table up for 3 seconds and bring it into view.
   const showTable = (id: string) => {
     const box = mapBox.current
@@ -121,10 +122,11 @@ export default function Desk({
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} />
       <div className="flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+        {/* On a phone this column dissolves so the Room map can go last, after Live activity and Check-ins by person. */}
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 max-sm:contents">
           <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} onTable={tables.length ? showTable : undefined} />
           {tables.length > 0 && (
-            <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4 sm:p-5">
+            <details ref={mapBox} className="group rounded-2xl border max-sm:order-last max-sm:w-full border-line bg-surface p-4 sm:p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
                 Room map
                 <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -137,7 +139,7 @@ export default function Desk({
             </details>
           )}
         </div>
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5 max-sm:w-full">
           <section aria-labelledby="live" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="live" className="text-lg font-extrabold">
@@ -177,7 +179,7 @@ export default function Desk({
                         <time dateTime={r.time} className="font-semibold tabular-nums">
                           {time(r.time)}
                         </time>
-                        <span className="max-w-28 truncate text-muted">{r.staffName || 'Unknown'}</span>
+                        <span className="max-w-32 truncate text-muted">by {r.staffName || 'Unknown'}</span>
                       </span>
                     </li>
                   )

@@ -126,3 +126,11 @@ test('guestMatches lists the guests at a searched table first, then other matche
   expect(guestMatches(tickets, tables, '13', 'notgiven').map((x) => x.ticket)).toEqual(['A0130']) // the filter still applies
   expect(guestMatches(tickets, tables, '', 'all')).toHaveLength(4)
 })
+
+test('matchesTable reads a table renamed "Table 4" as 4, and ignores extra spaces', () => {
+  expect(matchesTable('Table 4', '4')).toBe(true)
+  expect(matchesTable('Table 4', 'table 4')).toBe(true)
+  expect(matchesTable('VIP  Lounge', 'vip lounge')).toBe(true)
+  expect(matchesTable('Table 4', '14')).toBe(false)
+  expect(matchesTable('Table', 'table')).toBe(true) // a table literally called "Table"
+})

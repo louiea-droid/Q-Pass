@@ -66,8 +66,9 @@ export const tableName = (tables: SeatTable[], id: string) => tables.find((t) =>
 
 /** Does a search like "13" or "Table 13" name this table? The whole name only, any case. */
 export function matchesTable(name: string, query: string): boolean {
-  const q = query.trim().toLowerCase().replace(/^table\s*/, '')
-  return !!q && !!name && q === name.trim().toLowerCase()
+  // Like findTable: case and spaces don't count, and a leading "table" is dropped on both sides ("Table 4" is 4).
+  const bare = (s: string) => tableKey(s).replace(/^table(?=.)/, '')
+  return !!tableKey(query) && !!tableKey(name) && bare(query) === bare(name)
 }
 
 /** The Desk's guest search: guests at a table the search names come first, then the usual name/ticket matches. */

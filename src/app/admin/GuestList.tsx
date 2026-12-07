@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useId, useRef, useState, useTransition } from 'react'
+import { useCallback, useId, useRef, useState, useTransition } from 'react'
 import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../actions'
 import { dropTicketDash } from '@/lib/categories'
 import { headline, type TicketFilter } from '@/lib/display'
@@ -48,7 +48,7 @@ export default function GuestList({
   const shown = matches.slice(current * size, current * size + size)
 
   return (
-    <section aria-labelledby="find" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <section aria-labelledby="find" className="flex min-w-0 flex-col gap-3 rounded-2xl max-sm:w-full border border-line bg-surface p-4 sm:p-5">
       <h2 id="find" className="text-lg font-extrabold">
         Guests
       </h2>
@@ -150,7 +150,8 @@ function Guest({
   const label = headline(t)
   const menuId = useId()
   const moreRef = useRef<HTMLButtonElement>(null)
-  const hideMenu = () => document.getElementById(menuId)?.hidePopover()
+  // Stable, so the scroll listener added when the menu opens can be removed when it closes.
+  const hideMenu = useCallback(() => document.getElementById(menuId)?.hidePopover(), [menuId])
   // Popovers sit in the top layer: put the menu under its ⋯ button, right-aligned, kept on screen.
   const placeMenu = (menu: HTMLElement) => {
     const r = moreRef.current?.getBoundingClientRect()
@@ -286,16 +287,17 @@ function Guest({
           <div
             id={menuId}
             popover="auto"
-            role="menu"
-            aria-label={`Actions for ${label}`}
+            // Placed once when it opens, so scrolling closes it rather than leaving it behind.
             onToggle={(e) => {
-              if (e.newState === 'open') placeMenu(e.currentTarget)
+              if (e.newState === 'open') {
+                placeMenu(e.currentTarget)
+                window.addEventListener('scroll', hideMenu, { capture: true, passive: true })
+              } else window.removeEventListener('scroll', hideMenu, { capture: true })
             }}
             className="inset-auto m-0 w-52 rounded-xl border border-line-strong bg-surface p-1.5 text-ink shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)]"
           >
             <button
               type="button"
-              role="menuitem"
               onClick={() => {
                 hideMenu()
                 setDraft({ name: t.name, info: t.info, notes: t.notes })
@@ -308,7 +310,6 @@ function Guest({
             {t.checkedInAt ? (
               <button
                 type="button"
-                role="menuitem"
                 onClick={async () => {
                   hideMenu()
                   if (await confirmDialog({ title: 'Undo check-in?', message: `${label} will need to be checked in again.`, action: 'Undo check-in' }))
@@ -322,7 +323,6 @@ function Guest({
               t.name && (
                 <button
                   type="button"
-                  role="menuitem"
                   onClick={async () => {
                     hideMenu()
                     if (
