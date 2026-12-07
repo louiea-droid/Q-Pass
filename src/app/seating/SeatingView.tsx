@@ -6,6 +6,7 @@ import type { SeatGuest, SeatTable } from '@/lib/types'
 import FloorMap from './FloorMap'
 import GuestSearch from './GuestSearch'
 import TableDialog from './TableDialog'
+import TableGuests from './TableGuests'
 
 /** A table id that lights up for 3 seconds after `flash(id)`. */
 export function useHighlight(): [string | null, (id: string) => void] {
@@ -27,8 +28,6 @@ export default function SeatingView({ tables, guests }: { tables: SeatTable[]; g
 
   const counts = seatedCounts(guests, tables)
   const table = tables.find((t) => t.id === open) ?? null
-  const here = guests.filter((g) => g.tableId === open)
-  const n = counts.get(open ?? '') ?? 0
 
   return (
     <div className="flex flex-col gap-3">
@@ -43,28 +42,7 @@ export default function SeatingView({ tables, guests }: { tables: SeatTable[]; g
       />
       <FloorMap tables={tables} counts={counts} highlight={highlight} onOpen={setOpen} />
       <TableDialog table={table} onClose={() => setOpen(null)}>
-        {table?.shape === 'stage' ? (
-          <p className="text-[15px] text-muted">The front of the room.</p>
-        ) : (
-          table && (
-            <>
-              <p className={`text-sm font-semibold ${n > table.seats ? 'text-bad-text' : 'text-muted'}`}>
-                {n}/{table.seats} seated
-              </p>
-              {here.length ? (
-                <ul className="flex flex-col divide-y divide-line">
-                  {here.map((g) => (
-                    <li key={g.ticket} className="py-2 text-lg font-semibold">
-                      {g.name} <span className="text-sm font-medium text-muted">{g.ticket}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-[15px] text-muted">Nobody is seated here yet.</p>
-              )}
-            </>
-          )
-        )}
+        {table && <TableGuests table={table} guests={guests.filter((g) => g.tableId === table.id)} />}
       </TableDialog>
     </div>
   )

@@ -10,9 +10,10 @@ import FloorMap from '../../seating/FloorMap'
 import GuestSearch from '../../seating/GuestSearch'
 import { useHighlight } from '../../seating/SeatingView'
 import TableDialog from '../../seating/TableDialog'
+import TableGuests from '../../seating/TableGuests'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket } from '@/lib/display'
-import { nextTableId, nextTableName, seatedCounts, tableName, tablesProblem } from '@/lib/seating'
+import { nextAngle, nextTableId, nextTableName, seatedCounts, tableName, tablesProblem } from '@/lib/seating'
 import type { SeatTable, Ticket } from '@/lib/types'
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
@@ -22,6 +23,8 @@ const button =
   'flex h-10 shrink-0 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
 const input = 'h-10 w-full rounded-lg border-[1.5px] border-line-strong bg-surface px-3 text-[15px] font-medium focus:border-primary focus:outline-none'
 const label = (t: SeatTable) => (t.shape === 'stage' ? 'Stage' : `Table ${t.name}`)
+const heading = 'text-xs font-bold tracking-wider text-muted uppercase'
+const quiet = 'h-10 w-fit rounded-lg px-2 -mx-2 text-sm font-semibold text-bad-text hover:bg-soft'
 
 export default function SeatingPlan({ event, tables: initial, tickets }: { event: string; tables: SeatTable[]; tickets: Ticket[] }) {
   const router = useRouter()
@@ -44,6 +47,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
   const seatedTotal = [...counts.values()].reduce((a, b) => a + b, 0)
   const notSeated = guests.filter((g) => !counts.has(seat[g.ticket] ?? ''))
   const current = tables.find((t) => t.id === open) ?? null
+  const chosen = tables.find((t) => t.id === selected) ?? null
   const openTable = (id: string) => {
     setSelected(id)
     setOpen(id)
@@ -143,27 +147,38 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
           editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
         />
         <p className="text-xs text-muted">
-          {tables.length ? 'Click a table to seat guests. Drag a table to move it, or select it and use the arrow keys.' : 'Add a table to start the plan.'}
+          {tables.length ? 'Click a table to see its guests and change it. Drag a table to move it, or select it and use the arrow keys.' : 'Add a table to start the plan.'}
         </p>
       </section>
 
-      <NotSeated guests={notSeated} tables={tables} onSeat={seatAt} />
-
-      <TableDialog table={current} onClose={() => setOpen(null)}>
-        {current && (
+      {/* Below the 65px admin header on a laptop; scrolls on its own if it's taller than the screen. */}
+      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[81px] lg:max-h-[calc(100dvh-97px)] lg:overflow-y-auto">
+        {chosen ? (
           <TablePanel
-            key={current.id}
-            table={current}
+            key={chosen.id}
+            table={chosen}
             guests={guests}
             notSeated={notSeated}
             seat={seat}
             tables={tables}
-            count={counts.get(current.id) ?? 0}
-            onChange={(patch) => change(current.id, patch)}
-            onDelete={() => remove(current)}
+            count={counts.get(chosen.id) ?? 0}
+            onChange={(patch) => change(chosen.id, patch)}
+            onDelete={() => remove(chosen)}
             onSeat={seatAt}
           />
+        ) : (
+          <section aria-label="Selected table" className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
+            <p className="text-[15px] font-semibold">Click a table to see who sits there.</p>
+            <p className="text-sm text-muted">
+              {seatedTotal} of {guests.length} seated
+            </p>
+          </section>
         )}
+        <NotSeated guests={notSeated} tables={tables} onSeat={seatAt} />
+      </div>
+
+      <TableDialog table={current} onClose={() => setOpen(null)}>
+        {current && <TableGuests table={current} guests={guests.filter((g) => seat[g.ticket] === current.id)} />}
       </TableDialog>
     </div>
   )
@@ -181,7 +196,7 @@ type PanelProps = {
   onSeat: (ticket: string, tableId: string) => void
 }
 
-/** What goes in a table's pop-up on this page: edit it, delete it, and seat guests. */
+/** The side panel for the selected table: its guests, its settings, and deleting it. */
 function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, onDelete, onSeat }: PanelProps) {
   const [query, setQuery] = useState('')
   const here = guests.filter((g) => seat[g.ticket] === table.id)
@@ -201,119 +216,138 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
       e.currentTarget.blur()
     }
   }
-  // Close the pop-up before asking: the confirm is then the only modal on screen.
-  const del = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.currentTarget.closest('dialog')?.close()
-    onDelete()
-  }
 
   if (table.shape === 'stage')
     return (
-      <>
-        <p className="text-[15px] text-muted">The stage shows where the front of the room is. It has no seats.</p>
-        <button type="button" onClick={del} className={`${button} w-fit text-bad-text`}>
-          Delete stage
-        </button>
-      </>
+      <section aria-labelledby="panel-title" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+        <h2 id="panel-title" className="text-lg font-extrabold">
+          Stage
+        </h2>
+        <p className="text-[15px] text-muted">It shows where the front of the room is. It has no seats.</p>
+        <div className="mt-2 border-t border-line pt-2">
+          <button type="button" onClick={onDelete} className={quiet}>
+            Delete stage
+          </button>
+        </div>
+      </section>
     )
 
   return (
-    <>
-      <p className={`text-sm font-semibold ${count > table.seats ? 'text-bad-text' : 'text-muted'}`}>
-        {count}/{table.seats} seated
-      </p>
-      <div className="flex gap-2.5">
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
-          Name
-          <input key={table.name} defaultValue={table.name} maxLength={30} autoComplete="off" onBlur={commit('name', table.name)} onKeyDown={keys(table.name)} className={input} />
-        </label>
-        <label className="flex w-24 flex-col gap-1 text-sm font-semibold">
-          Seats
-          <input
-            key={table.seats}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={50}
-            defaultValue={table.seats}
-            onBlur={commit('seats', String(table.seats))}
-            onKeyDown={keys(String(table.seats))}
-            className={input}
-          />
-        </label>
-      </div>
-      <div className="flex items-center gap-2">
-        <div role="group" aria-label="Shape" className="flex rounded-lg border border-line-strong p-0.5">
-          {(['round', 'long'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={table.shape === s}
-              onClick={() => table.shape !== s && onChange({ shape: s })}
-              className={`h-9 rounded-md px-3 text-sm font-semibold ${table.shape === s ? 'bg-primary text-primary-ink' : 'text-muted hover:bg-soft'}`}
-            >
-              {s === 'round' ? 'Round' : 'Long'}
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={del} className={`${button} ml-auto text-bad-text`}>
-          Delete
-        </button>
+    <section aria-labelledby="panel-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="panel-title" className="min-w-0 truncate text-lg font-extrabold">
+          Table {table.name}
+        </h2>
+        <span className={`shrink-0 text-sm font-bold tabular-nums ${count > table.seats ? 'text-bad-text' : 'text-muted'}`}>
+          {count}/{table.seats}
+        </span>
       </div>
 
-      <h3 className="pt-1 text-sm font-bold">Seated here</h3>
-      {here.length ? (
-        <ul className="flex flex-col divide-y divide-line">
-          {here.map((g) => (
-            <li key={g.ticket} className="flex items-center gap-2 py-1">
-              <span className="min-w-0 flex-1 truncate text-lg font-semibold">
-                {g.name} <span className="text-sm font-medium text-muted">{g.ticket}</span>
-              </span>
-              <button
-                type="button"
-                aria-label={`Take ${g.name} (${g.ticket}) off this table`}
-                onClick={() => onSeat(g.ticket, '')}
-                className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-bad-text"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted">Nobody yet.</p>
-      )}
-
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        Add guest
-        <input type="search" value={query} onChange={(e) => setQuery(dropTicketDash(e.target.value))} placeholder="Name or ticket number" autoComplete="off" className={input} />
-      </label>
-      {query.trim() && !found.length && <p className="text-sm text-muted">No guest with a name matches.</p>}
-      {found.length > 0 && (
-        <ul className="flex flex-col gap-1">
-          {found.map((g) => {
-            const at = tableName(tables, seat[g.ticket] ?? '')
-            return (
-              <li key={g.ticket}>
+      <div className="flex flex-col gap-2">
+        <h3 className={heading}>Guests</h3>
+        {here.length ? (
+          <ul className="flex flex-col divide-y divide-line">
+            {here.map((g) => (
+              <li key={g.ticket} className="flex items-center gap-2 py-1">
+                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                  {g.name} <span className="text-sm font-medium text-muted">{g.ticket}</span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    onSeat(g.ticket, table.id)
-                    setQuery('')
-                  }}
-                  className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-soft"
+                  aria-label={`Take ${g.name} (${g.ticket}) off this table`}
+                  onClick={() => onSeat(g.ticket, '')}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-bad-text"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[15px]">
-                    {g.name} <span className="text-sm text-muted">{g.ticket}</span>
-                  </span>
-                  {at && <span className="shrink-0 text-xs text-muted">at {at}, moves here</span>}
+                  ✕
                 </button>
               </li>
-            )
-          })}
-        </ul>
-      )}
-    </>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Nobody yet.</p>
+        )}
+        <label className="mt-1 flex flex-col gap-1 text-sm font-semibold">
+          Add guest
+          <input type="search" value={query} onChange={(e) => setQuery(dropTicketDash(e.target.value))} placeholder="Name or ticket number" autoComplete="off" className={input} />
+        </label>
+        {query.trim() && !found.length && <p className="text-sm text-muted">No guest with a name matches.</p>}
+        {found.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {found.map((g) => {
+              const at = tableName(tables, seat[g.ticket] ?? '')
+              return (
+                <li key={g.ticket}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSeat(g.ticket, table.id)
+                      setQuery('')
+                    }}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-soft"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-[15px]">
+                      {g.name} <span className="text-sm text-muted">{g.ticket}</span>
+                    </span>
+                    {at && <span className="shrink-0 text-xs text-muted">at {at}, moves here</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <h3 className={heading}>Table settings</h3>
+        <div className="flex gap-2.5">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
+            Name
+            <input key={table.name} defaultValue={table.name} maxLength={30} autoComplete="off" onBlur={commit('name', table.name)} onKeyDown={keys(table.name)} className={input} />
+          </label>
+          <label className="flex w-24 flex-col gap-1 text-sm font-semibold">
+            Seats
+            <input
+              key={table.seats}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={50}
+              defaultValue={table.seats}
+              onBlur={commit('seats', String(table.seats))}
+              onKeyDown={keys(String(table.seats))}
+              className={input}
+            />
+          </label>
+        </div>
+        <div className="flex items-center gap-2">
+          <div role="group" aria-label="Shape" className="flex h-10 rounded-lg border border-line-strong p-0.5">
+            {(['round', 'long'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={table.shape === s}
+                // A round table has no angle.
+                onClick={() => table.shape !== s && onChange(s === 'round' ? { shape: s, angle: undefined } : { shape: s })}
+                className={`rounded-md px-3 text-sm font-semibold ${table.shape === s ? 'bg-primary text-primary-ink' : 'text-muted hover:bg-soft'}`}
+              >
+                {s === 'round' ? 'Round' : 'Long'}
+              </button>
+            ))}
+          </div>
+          {table.shape === 'long' && (
+            <button type="button" onClick={() => onChange({ angle: nextAngle(table.angle) })} className={button}>
+              Rotate <span className="ml-1.5 text-sm font-medium text-muted tabular-nums">{table.angle ?? 0}°</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-line pt-2">
+        <button type="button" onClick={onDelete} className={quiet}>
+          Delete table
+        </button>
+      </div>
+    </section>
   )
 }
 

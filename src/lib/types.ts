@@ -10,7 +10,7 @@ export type Category = { name: string; letter: string; from: string; to: string 
 export type GuestColumn = { id: string; name: string }
 
 /** A table (or the stage) on the event's floor plan. x and y are 0-1 fractions of the plan's width and height: the table's centre. A stage is named 'Stage' with 0 seats. */
-export type SeatTable = { id: string; name: string; shape: 'round' | 'long' | 'stage'; seats: number; x: number; y: number }
+export type SeatTable = { id: string; name: string; shape: 'round' | 'long' | 'stage'; seats: number; x: number; y: number; angle?: 0 | 45 | 90 | 135 }
 /** What the scanner phone keeps about a seated guest: name, ticket number and table id only. */
 export type SeatGuest = { ticket: string; name: string; tableId: string }
 export type SeatingData = { tables: SeatTable[]; guests: SeatGuest[] }

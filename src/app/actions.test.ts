@@ -86,7 +86,7 @@ test('saveTablesAction refuses a list that isn’t a list of plain objects, and 
   expect((await saveTablesAction('Feast', [null] as never)).error).toBe(oops)
   expect((await saveTablesAction('Feast', [[1]] as never)).error).toBe(oops)
   expect(calls).toEqual([])
-  const table = { id: 't1', name: '1', shape: 'round' as const, seats: 10, x: 0.5, y: 0.5 }
+  const table = { id: 't1', name: '1', shape: 'long' as const, seats: 10, x: 0.5, y: 0.5, angle: 90 as const }
   expect((await saveTablesAction('Closed Gala', [{ ...table, sneaky: true } as never])).error).toBeUndefined()
   expect(calls).toEqual(['setTables'])
   expect(saved).toEqual([table])

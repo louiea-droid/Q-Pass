@@ -190,7 +190,7 @@ const RELOAD = 'Something went wrong. Reload the page and try again.'
 export async function saveTablesAction(event: string, tables: SeatTable[]): Promise<ActionResult> {
   await requireStaff('admin')
   if (!Array.isArray(tables) || tables.some((t) => typeof t !== 'object' || t === null || Array.isArray(t))) return { error: RELOAD }
-  return attempt(() => setTables(event, tables.map(({ id, name, shape, seats, x, y }) => ({ id, name, shape, seats, x, y }))))
+  return attempt(() => setTables(event, tables.map(({ id, name, shape, seats, x, y, angle }) => ({ id, name, shape, seats, x, y, angle }))))
 }
 
 /** Seats one guest at a table ('' unseats). Works on closed events too. */

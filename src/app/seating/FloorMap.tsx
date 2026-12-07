@@ -32,6 +32,8 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
           const n = counts.get(t.id) ?? 0
           const on = t.id === selected
           const lit = t.id === highlight
+          // Only a long table turns; its name and count turn back, so they stay upright.
+          const spin = t.shape === 'long' ? (t.angle ?? 0) : 0
           const shape =
             t.shape === 'stage'
               ? 'h-10 w-32 rounded-lg bg-ink text-paper sm:h-12 sm:w-44'
@@ -44,7 +46,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
               type="button"
               aria-pressed={editable ? on : undefined}
               aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
-              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
+              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, rotate: `${spin}deg` }}
               className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${
                 editable ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
               } ${shape} ${
@@ -109,8 +111,10 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
                 },
               } : {})}
             >
-              <span className="max-w-full truncate px-1 text-sm font-bold">{t.shape === 'stage' ? 'Stage' : t.name}</span>
-              {t.shape !== 'stage' && <span className={`text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+              <span style={{ rotate: `${-spin}deg` }} className="flex max-w-full flex-col items-center">
+                <span className="max-w-full truncate px-1 text-sm font-bold">{t.shape === 'stage' ? 'Stage' : t.name}</span>
+                {t.shape !== 'stage' && <span className={`text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+              </span>
             </button>
           )
         })}

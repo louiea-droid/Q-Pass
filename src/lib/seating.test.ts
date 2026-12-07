@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanTables, findTable, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
+import { cleanTables, findTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -88,4 +88,21 @@ test('seatingGuests keeps named tickets and only three fields', () => {
   const out = seatingGuests([tk('A0001', 'Ann'), tk('A0002', ' ')])
   expect(out).toEqual([{ ticket: 'A0001', name: 'Ann', tableId: 't1' }])
   expect('info' in out[0]).toBe(false)
+})
+test('nextAngle turns a long table 45 degrees at a time, back to 0 after 135', () => {
+  expect(nextAngle(undefined)).toBe(45)
+  expect(nextAngle(45)).toBe(90)
+  expect(nextAngle(135)).toBe(0)
+})
+test('tablesProblem allows an angle of 0, 45, 90 or 135, on a long table only', () => {
+  const wrong = 'Something went wrong with the tables. Reload the page and try again.'
+  expect(tablesProblem([t('t1', '1', { shape: 'long', angle: 30 as never })])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { angle: 45 })])).toBe(wrong)
+  expect(tablesProblem([t('t1', 'Stage', { shape: 'stage', seats: 0, angle: 45 })])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { shape: 'long', angle: 90 })])).toBeNull()
+})
+test('cleanTables drops an angle of 0 and an angle on a round table', () => {
+  expect(cleanTables([t('t1', '1', { shape: 'long', angle: 0 })])[0]).not.toHaveProperty('angle')
+  expect(cleanTables([t('t1', '1', { angle: 45 })])[0]).not.toHaveProperty('angle')
+  expect(cleanTables([t('t1', '1', { shape: 'long', angle: 135 })])[0].angle).toBe(135)
 })

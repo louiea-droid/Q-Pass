@@ -22,11 +22,11 @@ export function nextTableName(tables: Pick<SeatTable, 'name'>[]): string {
   return String(n)
 }
 
-/** Trimmed names, positions kept on the plan (0 to 1), and no seats on a stage. */
+/** Trimmed names, positions kept on the plan (0 to 1), no seats on a stage, and an angle only on a turned long table. */
 export const cleanTables = (tables: SeatTable[]): SeatTable[] =>
-  tables.map((t) => ({
+  tables.map(({ angle, ...t }) => ({
     ...t, name: t.name.trim(), x: Math.min(1, Math.max(0, t.x)), y: Math.min(1, Math.max(0, t.y)),
-    seats: t.shape === 'stage' ? 0 : t.seats,
+    seats: t.shape === 'stage' ? 0 : t.seats, ...(t.shape === 'long' && angle ? { angle } : {}),
   }))
 
 /** What's wrong with this list of tables, in words for the admin; null when it's fine. */
@@ -37,7 +37,8 @@ export function tablesProblem(tables: SeatTable[]): string | null {
   if (
     ids.some((id) => typeof id !== 'string' || !/^t\d+$/.test(id)) || new Set(ids).size !== ids.length ||
     tables.some((t) => !['round', 'long', 'stage'].includes(t.shape) || typeof t.name !== 'string' ||
-      !Number.isFinite(t.x) || !Number.isFinite(t.y) || !Number.isInteger(t.seats))
+      !Number.isFinite(t.x) || !Number.isFinite(t.y) || !Number.isInteger(t.seats) ||
+      (t.angle !== undefined && (t.shape !== 'long' || ![0, 45, 90, 135].includes(t.angle))))
   ) return 'Something went wrong with the tables. Reload the page and try again.'
   const seen = new Set<string>()
   for (const t of cleanTables(tables)) {
@@ -83,3 +84,6 @@ export function searchGuests(guests: SeatGuest[], tables: SeatTable[], query: st
 /** Named tickets only, cut down to what the scanner needs. */
 export const seatingGuests = (tickets: Ticket[]): SeatGuest[] =>
   tickets.filter(isGiven).map(({ ticket, name, tableId }) => ({ ticket, name, tableId }))
+
+/** A long table's next angle: 45° more each time, back to 0 after 135. */
+export const nextAngle = (a?: number) => (((a ?? 0) + 45) % 180) as 0 | 45 | 90 | 135
