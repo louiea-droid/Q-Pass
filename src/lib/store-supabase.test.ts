@@ -55,6 +55,10 @@ beforeEach(() => {
       const page = tickets.slice(from, Math.min(to, from + 999) + 1) // server caps pages at 1,000 rows
       return json(page, 200, { 'Content-Range': `${from}-${from + page.length - 1}/${tickets.length}` })
     }
+    if (path === 'tickets' && req.method === 'PATCH') {
+      const no = req.query.get('ticket')?.replace(/^eq./, '')
+      return json(tickets.filter((t) => t.ticket === no)) // the rows it changed
+    }
     return json(undefined, 204)
   })
 })
@@ -359,7 +363,7 @@ test('removing a guest (clearExtra) also clears their extra columns, so the next
   tickets = [row('0001')]
   const { updateTicket } = await import('./store-supabase')
   await updateTicket('TAC Gala', '0001', { name: '', info: '', notes: '', clearExtra: true }).catch(() => {})
-  expect(reqs.find((q) => q.path === 'tickets' && q.method === 'PATCH')!.body).toEqual({ name: '', info: '', notes: '', extra: {} })
+  expect(reqs.find((q) => q.path === 'tickets' && q.method === 'PATCH')!.body).toEqual({ name: '', info: '', notes: '', extra: {}, table_id: '' })
 })
 
 test('an old dashed code from event "Fest-B", scanned at "Fest", is the wrong event, not Fest’s B ticket', async () => {
@@ -503,4 +507,60 @@ test('listTickets reads the first 1,000 with the total, then the rest at the sam
   expect(all[0].ticket).toBe('0001')
   expect(reqs.filter((q) => q.path === 'tickets')).toHaveLength(2)
   expect(reqs.find((q) => q.path === 'tickets')!.headers.Prefer).toBe('count=exact')
+})
+
+describe('seating', () => {
+  const tbl = (id: string, name: string, extra: Record<string, unknown> = {}) => ({ id, name, shape: 'round', seats: 10, x: 0.5, y: 0.5, ...extra })
+
+  test('setTables sends cleaned tables to set_tables', async () => {
+    let body: { p_tables: { name: string }[] } | undefined
+    rpc.set_tables = (b) => ((body = b as never), null)
+    const { setTables } = await import('./store-supabase')
+    await setTables('TAC Gala', [tbl('t1', ' 4 ')] as never)
+    expect(body!.p_tables[0].name).toBe('4')
+  })
+
+  test('setTables refuses a bad list without calling the database', async () => {
+    const { setTables } = await import('./store-supabase')
+    await expect(setTables('TAC Gala', [tbl('t1', '4'), tbl('t2', '4')] as never)).rejects.toThrow('Two tables are both called 4.')
+    expect(reqs.some((q) => q.path === 'rpc/set_tables')).toBe(false)
+  })
+
+  test("seatGuest writes table_id, and refuses a table the event doesn't have or the stage", async () => {
+    eventsRows[0].tables = [tbl('t1', '1'), tbl('t2', 'Stage', { shape: 'stage', seats: 0 })]
+    tickets = [row('0001')]
+    const { seatGuest } = await import('./store-supabase')
+    await seatGuest('TAC Gala', '0001', 't1')
+    expect(reqs.find((q) => q.path === 'tickets' && q.method === 'PATCH')!.body).toEqual({ table_id: 't1' })
+    await expect(seatGuest('TAC Gala', '0001', 't9')).rejects.toThrow('That table is gone. Reload the page.')
+    await expect(seatGuest('TAC Gala', '0001', 't2')).rejects.toThrow('That table is gone. Reload the page.')
+    reqs = []
+    await seatGuest('TAC Gala', '0001', '')
+    expect(reqs.map((q) => q.path)).toEqual(['tickets'])
+    expect(reqs[0].body).toEqual({ table_id: '' })
+    await expect(seatGuest('TAC Gala', '0999', '')).rejects.toThrow('Ticket not found')
+  })
+
+  test('freeing a ticket also clears its table', async () => {
+    tickets = [row('0001')]
+    const { updateTicket } = await import('./store-supabase')
+    await updateTicket('TAC Gala', '0001', { name: '', clearExtra: true })
+    expect(reqs.find((q) => q.method === 'PATCH')!.body).toMatchObject({ table_id: '' })
+  })
+
+  test("a check-in reports the guest's table", async () => {
+    const { checkIn } = await import('./store-supabase')
+    rpc.check_in = () => row('0001', { name: 'Juan', table_name: 'VIP', event_checked_in: 1 })
+    expect((await checkIn({ payload: 'TAC Gala-0001', event: 'TAC Gala', staff, method: 'QR' })).table).toBe('VIP')
+    rpc.check_in = () => row('0001', { name: 'Juan', table_name: '', event_checked_in: 1 })
+    expect((await checkIn({ payload: 'TAC Gala-0001', event: 'TAC Gala', staff, method: 'QR' })).table).toBeUndefined()
+  })
+
+  test('an event lists its tables, and a ticket its table', async () => {
+    eventsRows[0].tables = [tbl('t1', '1')]
+    tickets = [row('0001', { table_id: 't1' })]
+    const { getEvent, listTickets } = await import('./store-supabase')
+    expect((await getEvent('TAC Gala'))?.tables).toEqual([tbl('t1', '1')])
+    expect((await listTickets('TAC Gala'))[0].tableId).toBe('t1')
+  })
 })

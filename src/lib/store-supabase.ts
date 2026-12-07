@@ -4,7 +4,8 @@ import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
 import { cleanColumns, columnsProblem } from './columns'
-import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, ScanOutcome, Staff, Ticket } from './types'
+import { cleanTables, tablesProblem } from './seating'
+import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, ScanOutcome, SeatTable, Staff, Ticket } from './types'
 import { personKey } from './team'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
@@ -56,7 +57,7 @@ const toEvent = (r: Row): EventInfo => ({
   name: String(r.name), date: String(r.date ?? ''), venue: String(r.venue ?? ''), details: String(r.details ?? ''),
   ticketFrom: String(r.ticket_from), ticketTo: String(r.ticket_to), status: r.status === 'closed' ? 'closed' : 'open',
   categories: Array.isArray(r.categories) ? (r.categories as Category[]) : [],
-  tables: [],
+  tables: Array.isArray(r.tables) ? (r.tables as SeatTable[]) : [],
   columns: Array.isArray(r.columns) ? (r.columns as GuestColumn[]) : [],
 })
 
@@ -226,6 +227,21 @@ export async function setColumns(event: string, columns: GuestColumn[]): Promise
   await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns) } })
 }
 
+/** Saves the event's tables; guests seated at a removed table are unseated in the same step (set_tables). */
+export async function setTables(event: string, tables: SeatTable[]): Promise<void> {
+  const problem = tablesProblem(tables)
+  if (problem) throw new Error(problem)
+  await sb('rpc/set_tables', { method: 'POST', body: { p_event: event, p_tables: cleanTables(tables) } })
+}
+
+/** Seats a guest at a table ('' unseats). The table must be one of the event's, and not the stage. */
+export async function seatGuest(event: string, ticket: string, tableId: string): Promise<void> {
+  if (tableId && !(await getEvent(event))?.tables.some((t) => t.id === tableId && t.shape !== 'stage')) {
+    throw new Error('That table is gone. Reload the page.')
+  }
+  await updateTicket(event, ticket, { tableId })
+}
+
 /** The event's check-ins, counted by the database (no rows sent back): the door's counter, polled by every phone. */
 export async function countCheckedIn(event: string): Promise<number> {
   const { range } = await sb(`tickets?select=ticket&event=eq.${q(event)}&checked_in_at=not.is.null&limit=0`, {
@@ -282,7 +298,7 @@ export async function deleteEvent(name: string): Promise<void> {
 const toTicket = (r: Row): Ticket => ({
   ticket: String(r.ticket), name: String(r.name ?? ''), info: String(r.info ?? ''), notes: String(r.notes ?? ''),
   extra: r.extra && typeof r.extra === 'object' ? (r.extra as Record<string, string>) : {},
-  tableId: '',
+  tableId: String(r.table_id ?? ''),
   checkedInAt: r.checked_in_at ? String(r.checked_in_at) : '', checkedInBy: String(r.checked_in_by ?? ''),
   method: r.method === 'QR' || r.method === 'manual' ? r.method : '',
 })
@@ -314,15 +330,16 @@ export async function listByName(event: string, name: string): Promise<Ticket[]>
   return data.map(toTicket)
 }
 
-export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string>; clearExtra?: boolean }
+export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes' | 'tableId'>> & { extra?: Record<string, string>; clearExtra?: boolean }
 
 /**
  * Name, address, note and/or extra column values. Extra values are merged in (set_ticket_extra), so other columns are kept.
  * `clearExtra` empties every extra column: removing a guest, so the next one given the ticket doesn't inherit them.
  */
 export async function updateTicket(event: string, ticket: string, patch: TicketPatch): Promise<void> {
-  const { extra, clearExtra, ...rest } = patch
-  const base = clearExtra ? { ...rest, extra: {} } : rest
+  const { extra, clearExtra, tableId, ...other } = patch
+  const rest = tableId === undefined ? other : { ...other, table_id: tableId }
+  const base = clearExtra ? { ...rest, extra: {}, table_id: '' } : rest
   if (Object.keys(base).length) {
     const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=eq.${q(ticket)}`, {
       method: 'PATCH', body: base, headers: { Prefer: 'return=representation' },
@@ -398,6 +415,7 @@ export async function checkIn(args: {
     const total = Number(data.group_total ?? 0), here = Number(data.group_here ?? 0)
     if (total > 1) outcome.group = { total, here }
   }
+  if (typeof data?.table_name === 'string' && data.table_name) outcome.table = data.table_name
   return outcome
 }
 

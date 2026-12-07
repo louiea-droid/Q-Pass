@@ -10,9 +10,12 @@ export const nextTableId = (tables: Pick<SeatTable, 'id'>[]) =>
 /** Names match without regard to case or spaces: "VIP 1" is "vip1". */
 export const tableKey = (name: string) => name.toLowerCase().replace(/\s+/g, '')
 
-/** Trimmed names, and positions kept on the plan (0 to 1). */
+/** Trimmed names, positions kept on the plan (0 to 1), and no seats on a stage. */
 export const cleanTables = (tables: SeatTable[]): SeatTable[] =>
-  tables.map((t) => ({ ...t, name: t.name.trim(), x: Math.min(1, Math.max(0, t.x)), y: Math.min(1, Math.max(0, t.y)) }))
+  tables.map((t) => ({
+    ...t, name: t.name.trim(), x: Math.min(1, Math.max(0, t.x)), y: Math.min(1, Math.max(0, t.y)),
+    seats: t.shape === 'stage' ? 0 : t.seats,
+  }))
 
 /** What's wrong with this list of tables, in words for the admin; null when it's fine. */
 export function tablesProblem(tables: SeatTable[]): string | null {
@@ -21,7 +24,8 @@ export function tablesProblem(tables: SeatTable[]): string | null {
   const ids = tables.map((t) => t.id)
   if (
     ids.some((id) => typeof id !== 'string' || !/^t\d+$/.test(id)) || new Set(ids).size !== ids.length ||
-    tables.some((t) => !['round', 'long', 'stage'].includes(t.shape))
+    tables.some((t) => !['round', 'long', 'stage'].includes(t.shape) || typeof t.name !== 'string' ||
+      !Number.isFinite(t.x) || !Number.isFinite(t.y) || !Number.isInteger(t.seats))
   ) return 'Something went wrong with the tables. Reload the page and try again.'
   const seen = new Set<string>()
   for (const t of cleanTables(tables)) {

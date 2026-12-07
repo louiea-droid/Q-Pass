@@ -21,10 +21,19 @@ test('tablesProblem', () => {
   expect(tablesProblem([t('t1', '1'), t('t1', '2')])).toBe('Something went wrong with the tables. Reload the page and try again.')
   expect(tablesProblem([t('t1', '1', { shape: 'oval' as never })])).toBe('Something went wrong with the tables. Reload the page and try again.')
   expect(tablesProblem([t('t1', 'Stage', { shape: 'stage', seats: 0 }), t('t2', '1')])).toBeNull()
+  const wrong = 'Something went wrong with the tables. Reload the page and try again.'
+  expect(tablesProblem([t('t1', 5 as never)])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { x: NaN })])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { y: '0.5' as never })])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { seats: 2.5 })])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { seats: '4' as never })])).toBe(wrong)
+  expect(tablesProblem([t('t1', '1', { shape: 'stage', seats: 0 }), t('t2', '1')])).toBeNull() // a stage's name never clashes
   expect(tablesProblem(Array.from({ length: 201 }, (_, i) => t(`t${i + 1}`, String(i))))).toBe('Up to 200 tables.')
 })
 test('cleanTables trims names and keeps positions on the plan', () =>
   expect(cleanTables([t('t1', ' 4 ', { x: -0.2, y: 1.4 })])).toEqual([t('t1', '4', { x: 0, y: 1 })]))
+test('cleanTables gives a stage no seats', () =>
+  expect(cleanTables([t('t1', 'Stage', { shape: 'stage', seats: 8 })])[0].seats).toBe(0))
 test('findTable matches by name, never the stage', () => {
   const list = [t('t1', 'Stage', { shape: 'stage', seats: 0 }), t('t2', 'Table 4')]
   expect(findTable(list, 'table4')?.id).toBe('t2')

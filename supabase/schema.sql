@@ -109,7 +109,10 @@ begin
                       and lower(regexp_replace(trim(t.name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(before.name), '\s+', ' ', 'g'))),
     'group_here',  (select count(*) from tickets t where t.event = p_event and before.name <> '' and t.checked_in_at is not null
                       and lower(regexp_replace(trim(t.name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(before.name), '\s+', ' ', 'g'))),
-    'event_checked_in', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null)
+    'event_checked_in', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null),
+    -- The guest's table name (the app shows it so the door can point them to their seat); '' when unseated.
+    'table_name', coalesce((select t->>'name' from events e, jsonb_array_elements(e.tables) t
+                      where e.name = p_event and t->>'id' = before.table_id and before.table_id <> ''), '')
   ))::json;
 end $$;
 
@@ -304,3 +307,28 @@ returns json language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function team_list() from public, anon, authenticated;
 grant execute on function team_list() to service_role;
+
+-- Seating: tables on the event's floor plan: [{ "id": "t1", "name": "4", "shape": "round", "seats": 10, "x": 0.5, "y": 0.5 }].
+-- Each ticket keeps its table by id, so renaming or moving a table keeps the guests seated.
+alter table events  add column if not exists tables   jsonb not null default '[]';
+alter table tickets add column if not exists table_id text  not null default '';
+
+-- Saves an event's tables and, in the same step, unseats guests whose table is no longer listed.
+create or replace function set_tables(p_event text, p_tables jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  gone text[];
+begin
+  -- Lock the event first: two admins saving at once take turns, and each unseats by the list it replaces.
+  perform 1 from events where name = p_event for update;
+  select coalesce(array_agg(t->>'id'), '{}') into gone
+    from events e, jsonb_array_elements(e.tables) t
+    where e.name = p_event and not exists (select 1 from jsonb_array_elements(p_tables) n where n->>'id' = t->>'id');
+  update events set tables = p_tables where name = p_event;
+  if cardinality(gone) > 0 then
+    update tickets set table_id = '' where event = p_event and table_id = any(gone);
+  end if;
+end $$;
+
+revoke all on function set_tables(text, jsonb) from public, anon, authenticated;
+grant execute on function set_tables(text, jsonb) to service_role;
