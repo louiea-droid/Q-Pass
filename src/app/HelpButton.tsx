@@ -102,7 +102,7 @@ const ADMIN: Topic[] = [
       'Not seated yet lists everyone with a name and no table. Pick a table in a guest’s “Seat at…” list.',
       'Search a guest’s name to find their table.',
       'A table can take more guests than seats. It then shows in red, like 11/10.',
-      'The Desk and the scanner show each guest’s table. Tap a table to see who sits there, or search a name to find their table.',
+      'The Desk and the scanner show each guest’s table. On the Desk, tap a guest’s Table tag to see it on the room map, or search a table number to list who sits there.',
     ],
   },
   {
@@ -123,7 +123,7 @@ const ADMIN: Topic[] = [
     q: 'Check someone in by hand, or undo it',
     steps: [
       'On the Desk, search by name or ticket number and tap “Check in”.',
-      'Let someone in by mistake? Use Undo next to their check-in.',
+      'Let someone in by mistake? Open ⋯ next to their name and choose Undo check-in.',
     ],
   },
   {

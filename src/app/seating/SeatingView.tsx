@@ -35,7 +35,19 @@ export function useHighlight() {
 }
 
 /** The plan to look at, not change: search a guest, tap a table to see who sits there. */
-export default function SeatingView({ tables, guests }: { tables: SeatTable[]; guests: SeatGuest[] }) {
+export default function SeatingView({
+  tables,
+  guests,
+  search = true,
+  lit = null,
+}: {
+  tables: SeatTable[]
+  guests: SeatGuest[]
+  /** false: no search box (the Desk searches tables in its guest list). */
+  search?: boolean
+  /** A table to light up from outside, like a guest's Table tag on the Desk. */
+  lit?: string | null
+}) {
   const [open, setOpen] = useState<string | null>(null)
   const { highlight, pick, closed, mapRef } = useHighlight()
   if (!tables.length) return <p className="text-[15px] text-muted">No seating plan for this event yet.</p>
@@ -45,17 +57,19 @@ export default function SeatingView({ tables, guests }: { tables: SeatTable[]; g
 
   return (
     <div className="flex flex-col gap-3">
-      <GuestSearch
-        guests={guests}
-        tables={tables}
-        onPick={(_, t) => {
-          if (!t) return
-          pick(t.id)
-          setOpen(t.id)
-        }}
-      />
+      {search && (
+        <GuestSearch
+          guests={guests}
+          tables={tables}
+          onPick={(_, t) => {
+            if (!t) return
+            pick(t.id)
+            setOpen(t.id)
+          }}
+        />
+      )}
       <div ref={mapRef}>
-        <FloorMap tables={tables} counts={counts} highlight={highlight} onOpen={setOpen} />
+        <FloorMap tables={tables} counts={counts} highlight={lit ?? highlight} onOpen={setOpen} />
       </div>
       <TableDialog
         table={table}

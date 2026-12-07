@@ -58,6 +58,22 @@ export default function Desk({
   const initial = useMemo(() => arrivalCounts(tickets), [tickets])
   // Per category (Adults 412 / 1,000 · Kids 87 / 300), from the ticket list; it refreshes when someone checks in.
   const perCategory = useMemo(() => categoryCounts(categories, tickets), [categories, tickets])
+  const mapBox = useRef<HTMLDetailsElement>(null)
+  const [lit, setLit] = useState<string | null>(null)
+  const litTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // A guest's Table tag: open the room map, light that table up for 3 seconds and bring it into view.
+  const showTable = (id: string) => {
+    const box = mapBox.current
+    if (!box) return
+    box.open = true
+    clearTimeout(litTimer.current)
+    setLit(id)
+    litTimer.current = setTimeout(() => setLit(null), 3000)
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() =>
+      box.querySelector(`[data-table-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' }),
+    )
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -105,17 +121,32 @@ export default function Desk({
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} />
       <div className="flex flex-wrap items-start gap-5">
-        <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} />
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+          <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} onTable={tables.length ? showTable : undefined} />
+          {tables.length > 0 && (
+            <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4 sm:p-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
+                Room map
+                <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <div className="mt-3">
+                <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
+              </div>
+            </details>
+          )}
+        </div>
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
           <section aria-labelledby="live" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="live" className="text-lg font-extrabold">
-                Action log
+                Live activity
               </h2>
-              {stats && stats.recent.length > 0 && <span className="text-[13px] text-muted">Latest {Math.min(stats.recent.length, 12)} actions</span>}
+              {stats && stats.recent.length > 0 && <span className="text-[13px] text-muted">Latest {Math.min(stats.recent.length, 12)}</span>}
             </div>
-            {/* Fixed height, scrolls inside: new scans never push the cards below it down. */}
-            <div className="thin-scroll -mr-2 h-80 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
+            {/* Tall enough for all 12 on a laptop; capped and scrolling inside beyond that. */}
+            <div className="thin-scroll -mr-2 max-h-168 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
             {!stats ? (
               <p className="text-sm text-muted">Loading…</p>
             ) : stats.recent.length === 0 ? (
@@ -129,26 +160,24 @@ export default function Desk({
                   // Ticket number under a name, so the same guest scanned twice is easy to spot.
                   const ref = [name && `Ticket ${r.ticket}`, r.method === 'manual' && 'Typed in'].filter(Boolean).join(' · ')
                   return (
-                    // Two lines that line up across the row: name | time, then what happened | who did it.
-                    <li key={`${r.time}-${i}`} className="flex items-start gap-3 border-b border-line py-3 last:border-0">
-                      <span className={`mt-[7px] size-2.5 shrink-0 rounded-full ${ok ? 'bg-ok' : r.result === 'undone' ? 'bg-line-strong' : 'bg-bad'}`} aria-hidden="true" />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <strong className="truncate text-[15px] leading-6">{label}</strong>
+                    // Two tight lines that line up across the row: name | time, then what happened | who did it.
+                    <li key={`${r.time}-${i}`} className="flex items-start gap-2.5 border-b border-line py-1.5 last:border-0">
+                      <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${ok ? 'bg-ok' : r.result === 'undone' ? 'bg-line-strong' : 'bg-bad'}`} aria-hidden="true" />
+                      <span className="flex min-w-0 flex-1 flex-col text-sm leading-5">
+                        <strong className="truncate font-bold">{label}</strong>
                         {(ref || !ok) && (
-                          <span className="text-[13px] leading-5 text-muted">
-                            {!ok && (
-                              <span className={`font-semibold ${r.result === 'undone' ? 'text-ink' : 'text-bad-text'}`}>{RESULT_TEXT[r.result]}</span>
-                            )}
+                          <span className="truncate text-[13px] text-muted">
+                            {!ok && <span className={`font-semibold ${r.result === 'undone' ? 'text-ink' : 'text-bad-text'}`}>{RESULT_TEXT[r.result]}</span>}
                             {!ok && ref && ' · '}
                             {ref}
                           </span>
                         )}
                       </span>
-                      <span className="flex shrink-0 flex-col items-end gap-0.5 text-[13px]">
-                        <time dateTime={r.time} className="leading-6 font-semibold tabular-nums">
+                      <span className="flex shrink-0 flex-col items-end text-[13px] leading-5">
+                        <time dateTime={r.time} className="font-semibold tabular-nums">
                           {time(r.time)}
                         </time>
-                        <span className="max-w-28 truncate leading-5 text-muted">by {r.staffName || 'Unknown'}</span>
+                        <span className="max-w-28 truncate text-muted">{r.staffName || 'Unknown'}</span>
                       </span>
                     </li>
                   )
@@ -202,66 +231,52 @@ export default function Desk({
           </section>
         </div>
       </div>
-      {tables.length > 0 && (
-        <section aria-labelledby="seating" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <h2 id="seating" className="text-lg font-extrabold">
-            Seating
-          </h2>
-          <SeatingView tables={tables} guests={seatingGuests(tickets)} />
-        </section>
-      )}
     </>
   )
 }
 
+/** One arrivals count: every ticket counts, named or not (a ticket with no name just wasn't given out by name). */
 function Arrivals({
   stats,
   error,
   perCategory,
 }: {
-  stats: Pick<Stats, 'total' | 'named' | 'namedCheckedIn' | 'checkedIn'>
+  stats: Pick<Stats, 'total' | 'checkedIn'>
   error: string
   perCategory: ReturnType<typeof categoryCounts>
 }) {
-  // With names entered, "expected" means named guests; otherwise every printed ticket.
-  const expected = stats.named || stats.total
-  const arrived = stats.named ? stats.namedCheckedIn : stats.checkedIn
-  const walkIns = stats.checkedIn - stats.namedCheckedIn
-  const pct = expected ? Math.round((arrived / expected) * 100) : 0
+  const { total, checkedIn } = stats
+  const pct = total ? Math.round((checkedIn / total) * 100) : 0
+  const tile = 'flex min-w-0 flex-1 flex-col gap-1 rounded-2xl border border-line bg-surface p-3 sm:p-4'
+  const n = (v: number) => v.toLocaleString('en')
   return (
-    <section aria-label="Arrivals" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-      <p className="text-base text-muted">
-        <strong className="text-4xl font-extrabold text-ink tabular-nums">{arrived.toLocaleString('en')}</strong> of {expected.toLocaleString('en')}{' '}
-        {stats.named ? 'expected guests have arrived' : 'tickets checked in'}
-      </p>
-      <div role="progressbar" aria-label="Arrived" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2.5 overflow-hidden rounded-full bg-soft">
-        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
-      </div>
-      {/* One row on every width: number over label on phones, inline from sm up. */}
-      <div className="flex gap-3 text-xs leading-tight text-muted sm:gap-8 sm:text-sm">
-        {stats.named > 0 && (
-          <span className="flex flex-1 flex-col sm:block sm:flex-none">
-            <strong className="text-base text-ink sm:text-sm">{stats.named - stats.namedCheckedIn}</strong> still to arrive
-          </span>
-        )}
-        {stats.named > 0 && (
-          <span className="flex flex-1 flex-col sm:block sm:flex-none">
-            <strong className="text-base text-ink sm:text-sm">{walkIns}</strong> checked in without a name
-          </span>
-        )}
-        <span className="flex flex-1 flex-col sm:block sm:flex-none">
-          <strong className="text-base text-ink sm:text-sm">{stats.checkedIn}</strong> checked in altogether
-        </span>
-      </div>
-      {perCategory.length > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2.5 text-sm text-muted">
+    <section aria-label="Arrivals" className="flex flex-col gap-2">
+      {/* Phone: Arrived across the top, the rest in a row below. From sm: one row. */}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className={`${tile} sm:flex-[2_1_0]`}>
+          <span className="text-sm font-semibold text-muted">Arrived</span>
+          <p className="text-muted">
+            <strong className="text-4xl font-extrabold text-ink tabular-nums">{n(checkedIn)}</strong> of {n(total)} tickets
+          </p>
+          <div role="progressbar" aria-label="Arrived" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2.5 overflow-hidden rounded-full bg-soft">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        <div className="flex gap-3 sm:contents">
+          <div className={tile}>
+            <span className="text-sm leading-tight font-semibold text-muted">Not here yet</span>
+            <strong className="text-3xl font-extrabold tabular-nums">{n(total - checkedIn)}</strong>
+          </div>
           {perCategory.map((c) => (
-            <span key={c.letter} className="whitespace-nowrap">
-              {c.name} <strong className="text-ink tabular-nums">{c.here.toLocaleString('en')}</strong> / {c.total.toLocaleString('en')}
-            </span>
+            <div key={c.letter} className={tile}>
+              <span className="text-sm leading-tight font-semibold wrap-anywhere text-muted">{c.name}</span>
+              <p className="text-muted">
+                <strong className="text-3xl font-extrabold text-ink tabular-nums">{n(c.here)}</strong> / {n(c.total)}
+              </p>
+            </div>
           ))}
-        </p>
-      )}
+        </div>
+      </div>
       {error && <p className="text-sm text-bad-text">Last update failed. Showing the latest numbers we have.</p>}
     </section>
   )
