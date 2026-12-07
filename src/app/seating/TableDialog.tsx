@@ -18,7 +18,7 @@ export default function TableDialog({ table, onClose, children }: { table: SeatT
     <dialog
       ref={ref}
       aria-labelledby={title}
-      onClose={onClose}
+      onClose={(e) => e.target === e.currentTarget && onClose()}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
     >

@@ -44,6 +44,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
             <button
               key={t.id}
               type="button"
+              data-table-id={t.id}
               aria-pressed={editable ? on : undefined}
               aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
               style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, rotate: `${spin}deg` }}

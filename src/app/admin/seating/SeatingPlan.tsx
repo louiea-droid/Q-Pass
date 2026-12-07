@@ -39,7 +39,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
   const [seat, setSeat] = useState<Record<string, string>>(() => Object.fromEntries(tickets.map((t) => [t.ticket, t.tableId])))
   const [selected, setSelected] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const [highlight, flash] = useHighlight()
+  const { highlight, pick, closed, mapRef } = useHighlight()
 
   const guests = tickets.filter(isGiven)
   // Only tables that exist count: a guest whose table is gone is not seated.
@@ -133,10 +133,11 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
           tables={tables}
           onPick={(_, t) => {
             if (!t) return
-            flash(t.id)
+            pick(t.id)
             openTable(t.id)
           }}
         />
+        <div ref={mapRef}>
         <FloorMap
           tables={tables}
           counts={counts}
@@ -146,6 +147,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
           onSelect={setSelected}
           editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
         />
+        </div>
         <p className="text-xs text-muted">
           {tables.length ? 'Click a table to see its guests and change it. Drag a table to move it, or select it and use the arrow keys.' : 'Add a table to start the plan.'}
         </p>
@@ -177,7 +179,13 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
         <NotSeated guests={notSeated} tables={tables} onSeat={seatAt} />
       </div>
 
-      <TableDialog table={current} onClose={() => setOpen(null)}>
+      <TableDialog
+        table={current}
+        onClose={() => {
+          setOpen(null)
+          closed()
+        }}
+      >
         {current && <TableGuests table={current} guests={guests.filter((g) => seat[g.ticket] === current.id)} />}
       </TableDialog>
     </div>

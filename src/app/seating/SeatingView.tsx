@@ -8,22 +8,36 @@ import GuestSearch from './GuestSearch'
 import TableDialog from './TableDialog'
 import TableGuests from './TableGuests'
 
-/** A table id that lights up for 3 seconds after `flash(id)`. */
-export function useHighlight(): [string | null, (id: string) => void] {
+/**
+ * A table that lights up for 3 seconds once its pop-up closes after a search pick.
+ * `pick(id)` when a guest is chosen, `closed()` when the pop-up closes; put `mapRef` on a box around the FloorMap.
+ */
+export function useHighlight() {
   const [id, setId] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const flash = (next: string) => {
+  const picked = useRef<string | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
+  const pick = (next: string) => {
+    picked.current = next
+  }
+  const closed = () => {
+    const next = picked.current
+    if (!next) return
+    picked.current = null
     clearTimeout(timer.current)
     setId(next)
     timer.current = setTimeout(() => setId(null), 3000)
+    // The map may be wider than a phone: bring the table into view.
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    mapRef.current?.querySelector(`[data-table-id="${CSS.escape(next)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: smooth ? 'smooth' : 'auto' })
   }
-  return [id, flash]
+  return { highlight: id, pick, closed, mapRef }
 }
 
 /** The plan to look at, not change: search a guest, tap a table to see who sits there. */
 export default function SeatingView({ tables, guests }: { tables: SeatTable[]; guests: SeatGuest[] }) {
   const [open, setOpen] = useState<string | null>(null)
-  const [highlight, flash] = useHighlight()
+  const { highlight, pick, closed, mapRef } = useHighlight()
   if (!tables.length) return <p className="text-[15px] text-muted">No seating plan for this event yet.</p>
 
   const counts = seatedCounts(guests, tables)
@@ -36,12 +50,20 @@ export default function SeatingView({ tables, guests }: { tables: SeatTable[]; g
         tables={tables}
         onPick={(_, t) => {
           if (!t) return
-          flash(t.id)
+          pick(t.id)
           setOpen(t.id)
         }}
       />
-      <FloorMap tables={tables} counts={counts} highlight={highlight} onOpen={setOpen} />
-      <TableDialog table={table} onClose={() => setOpen(null)}>
+      <div ref={mapRef}>
+        <FloorMap tables={tables} counts={counts} highlight={highlight} onOpen={setOpen} />
+      </div>
+      <TableDialog
+        table={table}
+        onClose={() => {
+          setOpen(null)
+          closed()
+        }}
+      >
         {table && <TableGuests table={table} guests={guests.filter((g) => g.tableId === table.id)} />}
       </TableDialog>
     </div>

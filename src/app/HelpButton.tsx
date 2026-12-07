@@ -98,8 +98,9 @@ const ADMIN: Topic[] = [
     q: 'Seat guests at tables',
     steps: [
       'On Seating, add round or long tables and drag them to where they are in the room. Add a Stage to show the front.',
-      'Click a table to rename it, change its seats, or add guests by name or ticket number. Guests already at another table move.',
-      'Not seated yet lists everyone with a name and no table. Select a table, then tap “Seat here”.',
+      'Click a table to see who sits there. The panel at the side shows its guests, with Add guest (by name or ticket number; guests at another table move), its name, seats and shape, Rotate for long tables, and Delete.',
+      'Not seated yet lists everyone with a name and no table. Pick a table in a guest’s “Seat at…” list.',
+      'Search a guest’s name to find their table.',
       'A table can take more guests than seats. It then shows in red, like 11/10.',
       'The Desk and the scanner show each guest’s table. Tap a table to see who sits there, or search a name to find their table.',
     ],

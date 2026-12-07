@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { readQueue } from '@/lib/offline'
+import { clearSeating, readQueue } from '@/lib/offline'
 import { signOutAction } from './signin/actions'
 
 /** "Sign out" that asks first, so a misclick at a busy door doesn't end the session. Warns about unsent offline scans. */
@@ -50,7 +50,14 @@ export default function SignOutButton({ className = '' }: { className?: string }
           >
             Cancel
           </button>
-          <form action={signOutAction}>
+          <form
+            action={signOutAction}
+            onSubmit={() => {
+              try {
+                clearSeating(localStorage)
+              } catch {}
+            }}
+          >
             <button className="h-11 rounded-xl bg-bad px-4 font-bold text-on-flag hover:opacity-90">Sign out</button>
           </form>
         </div>

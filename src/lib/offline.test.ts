@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { QUEUE_KEY, SEATING_KEY, checkOffline, drain, enqueue, isNetworkError, readQueue, readSeating, saveSeating } from './offline'
+import { QUEUE_KEY, SEATING_KEY, checkOffline, drain, enqueue, isNetworkError, clearSeating, readQueue, readSeating, saveSeating } from './offline'
 
 const fakeStorage = () => {
   const m = new Map<string, string>()
@@ -108,6 +108,31 @@ test('saved seating reads back; missing, bad or wrong-shaped data gives null', (
   s.setItem(SEATING_KEY('Gala'), '{"tables":1}')
   expect(readSeating(s, 'Gala')).toBeNull()
 })
+test('readSeating rejects a copy with a malformed guest or table', () => {
+  const s = fakeStorage()
+  const put = (d: unknown) => s.setItem(SEATING_KEY('Gala'), JSON.stringify(d))
+  const ok = { id: 't1', name: '1', shape: 'round', seats: 10, x: 0.5, y: 0.5 }
+  put({ tables: [ok], guests: [{ ticket: 'A0001', name: 'Ann' }] })
+  expect(readSeating(s, 'Gala')).toBeNull()
+  put({ tables: [ok], guests: [null] })
+  expect(readSeating(s, 'Gala')).toBeNull()
+  put({ tables: [null], guests: [] })
+  expect(readSeating(s, 'Gala')).toBeNull()
+  put({ tables: [{ name: '1' }], guests: [] })
+  expect(readSeating(s, 'Gala')).toBeNull()
+})
+
+test('clearSeating removes every saved seating copy and nothing else', () => {
+  const m = new Map<string, string>([['qpass-seating:A', '1'], ['qpass-seating:B', '2'], [QUEUE_KEY, '[]']])
+  const st = {
+    get length() { return m.size },
+    key: (i: number) => [...m.keys()][i] ?? null,
+    removeItem: (k: string) => void m.delete(k),
+  }
+  clearSeating(st)
+  expect([...m.keys()]).toEqual([QUEUE_KEY])
+})
+
 test('saveSeating swallows storage errors', () => {
   const full = { getItem: () => null, setItem: () => { throw new Error('quota') } }
   expect(() => saveSeating(full, 'Gala', { tables: [], guests: [] })).not.toThrow()

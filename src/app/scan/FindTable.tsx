@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { readSeating, saveSeating } from '@/lib/offline'
 import type { SeatingData } from '@/lib/types'
 import SeatingView from '../seating/SeatingView'
+import SeatingBoundary from './SeatingBoundary'
 
 /** Full-screen map and guest search for the door. Mounted only while open, so nothing loads until then. Native <dialog>, like the table pop-up. */
 export default function FindTable({ event, onClose }: { event: string; onClose(): void }) {
@@ -45,7 +46,10 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
     <dialog
       ref={ref}
       aria-label="Find a table"
-      onClose={onClose}
+      // React 19 passes a nested pop-up's close event up to here; only this dialog's own close counts.
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
       className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-surface p-0 text-ink backdrop:bg-black/50"
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3">
@@ -57,7 +61,9 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
       <div className="flex flex-col gap-3 p-4">
         {saved && <p className="rounded-xl bg-note p-3 text-sm text-note-ink">Saved copy, may be out of date</p>}
         {data ? (
-          <SeatingView tables={data.tables} guests={data.guests} />
+          <SeatingBoundary>
+            <SeatingView tables={data.tables} guests={data.guests} />
+          </SeatingBoundary>
         ) : failed ? (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p className="text-bad-text">{'Can\'t load the map. Check the connection and try again.'}</p>

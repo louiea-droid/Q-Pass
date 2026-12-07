@@ -93,10 +93,22 @@ export const SEATING_KEY = (event: string) => `qpass-seating:${event}`
 export function readSeating(s: Read, event: string): SeatingData | null {
   try {
     const d = JSON.parse(s.getItem(SEATING_KEY(event)) ?? 'null')
-    return Array.isArray(d?.tables) && Array.isArray(d?.guests) ? d : null
+    const str = (v: unknown) => typeof v === 'string'
+    const ok =
+      Array.isArray(d?.tables) &&
+      Array.isArray(d?.guests) &&
+      d.tables.every((t: { id?: unknown } | null) => !!t && typeof t === 'object' && str(t.id)) &&
+      d.guests.every((g: { ticket?: unknown; name?: unknown; tableId?: unknown } | null) => !!g && str(g.ticket) && str(g.name) && str(g.tableId))
+    return ok ? d : null
   } catch {
     return null
   }
+}
+
+/** Forgets every saved seating copy (guest names); called on sign-out. */
+export function clearSeating(s: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {
+  const keys = Array.from({ length: s.length }, (_, i) => s.key(i)).filter((k): k is string => !!k?.startsWith('qpass-seating:'))
+  keys.forEach((k) => s.removeItem(k))
 }
 
 /** Keeps a copy for offline use; a full or blocked storage just means no copy. */
