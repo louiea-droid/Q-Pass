@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { cleanTables, findTable, nextTableId, nextTableName, seatedCounts, tableKey, tableName, tablesProblem } from './seating'
-import type { SeatTable } from './types'
+import { cleanTables, findTable, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
+import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
   ({ id, name, shape: 'round', seats: 10, x: 0.5, y: 0.5, ...extra })
@@ -62,4 +62,30 @@ test('nextTableName is the lowest number no table uses', () => {
   expect(nextTableName([])).toBe('1')
   expect(nextTableName([t('t1', '1'), t('t2', ' 3 '), t('t3', 'VIP')])).toBe('2')
   expect(nextTableName([t('t1', '1'), t('t2', '2')])).toBe('3')
+})
+
+const g = (ticket: string, name: string, tableId = 't1'): SeatGuest => ({ ticket, name, tableId })
+test('searchGuests matches names in any case and ticket numbers', () => {
+  const guests = [g('A0057', 'Luwi Banda'), g('A0058', 'Chikondi')]
+  const tables = [t('t1', '4')]
+  expect(searchGuests(guests, tables, 'LUWI').map((r) => r.guest.ticket)).toEqual(['A0057'])
+  expect(searchGuests(guests, tables, '57').map((r) => r.guest.ticket)).toEqual(['A0057'])
+  expect(searchGuests(guests, tables, 'luwi')[0].table?.name).toBe('4')
+})
+test('searchGuests caps results at 8 and gives nothing for a blank query', () => {
+  const guests = Array.from({ length: 12 }, (_, i) => g(`A${String(i + 1).padStart(4, '0')}`, `Guest ${i}`))
+  expect(searchGuests(guests, [t('t1', '1')], 'guest')).toHaveLength(8)
+  expect(searchGuests(guests, [t('t1', '1')], '  ')).toEqual([])
+})
+test('searchGuests has no table for an unseated guest, a deleted table or the stage', () => {
+  const tables = [t('t1', '1'), t('t2', 'Stage', { shape: 'stage', seats: 0 })]
+  expect(searchGuests([g('A0001', 'Ann', '')], tables, 'ann')[0].table).toBeUndefined()
+  expect(searchGuests([g('A0001', 'Ann', 't9')], tables, 'ann')[0].table).toBeUndefined()
+  expect(searchGuests([g('A0001', 'Ann', 't2')], tables, 'ann')[0].table).toBeUndefined()
+})
+test('seatingGuests keeps named tickets and only three fields', () => {
+  const tk = (ticket: string, name: string) => ({ ticket, name, info: 'secret', notes: 'n', tableId: 't1', checkedInAt: '' }) as Ticket
+  const out = seatingGuests([tk('A0001', 'Ann'), tk('A0002', ' ')])
+  expect(out).toEqual([{ ticket: 'A0001', name: 'Ann', tableId: 't1' }])
+  expect('info' in out[0]).toBe(false)
 })

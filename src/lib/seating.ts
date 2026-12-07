@@ -1,4 +1,5 @@
-import type { SeatTable, Ticket } from './types'
+import { isGiven, matchTicket } from './display'
+import type { SeatGuest, SeatTable, Ticket } from './types'
 
 export const MAX_TABLES = 200
 export const MAX_SEATS = 50
@@ -69,3 +70,16 @@ export function seatedCounts(tickets: Pick<Ticket, 'tableId'>[], tables: SeatTab
   for (const { tableId } of tickets) if (live.has(tableId)) counts.set(tableId, (counts.get(tableId) ?? 0) + 1)
   return counts
 }
+
+/** Guests matching a name or ticket number, with their table (none if unseated, deleted or the stage). */
+export function searchGuests(guests: SeatGuest[], tables: SeatTable[], query: string, limit = 8): { guest: SeatGuest; table: SeatTable | undefined }[] {
+  if (!query.trim()) return []
+  return guests
+    .filter((g) => matchTicket({ ...g, info: '', checkedInAt: '' }, query, 'all'))
+    .slice(0, limit)
+    .map((guest) => ({ guest, table: tables.find((t) => t.id === guest.tableId && t.shape !== 'stage') }))
+}
+
+/** Named tickets only, cut down to what the scanner needs. */
+export const seatingGuests = (tickets: Ticket[]): SeatGuest[] =>
+  tickets.filter(isGiven).map(({ ticket, name, tableId }) => ({ ticket, name, tableId }))

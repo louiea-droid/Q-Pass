@@ -1,4 +1,5 @@
 import { normalizeTicket, parsePayload } from './qr'
+import type { SeatingData } from './types'
 
 /** A scan the phone couldn't send: kept in local storage and sent once the internet is back. `by` is who scanned it. */
 export type QueuedScan = { id: string; event: string; method: 'QR' | 'manual'; value: string; at: string; by?: string }
@@ -84,4 +85,23 @@ export function checkOffline(
   if (!t) return 'not_ticket'
   if (t.event !== scan.event) return 'wrong_event'
   return queue.some((q) => q.event === scan.event && ticketOf(q)?.ticket === t.ticket) ? 'duplicate' : 'ok'
+}
+
+export const SEATING_KEY = (event: string) => `qpass-seating:${event}`
+
+/** The saved map and guest list for this event; null when missing, unreadable or not the right shape. */
+export function readSeating(s: Read, event: string): SeatingData | null {
+  try {
+    const d = JSON.parse(s.getItem(SEATING_KEY(event)) ?? 'null')
+    return Array.isArray(d?.tables) && Array.isArray(d?.guests) ? d : null
+  } catch {
+    return null
+  }
+}
+
+/** Keeps a copy for offline use; a full or blocked storage just means no copy. */
+export function saveSeating(s: ReadWrite, event: string, data: SeatingData): void {
+  try {
+    s.setItem(SEATING_KEY(event), JSON.stringify(data))
+  } catch {}
 }
