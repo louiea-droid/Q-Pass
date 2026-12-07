@@ -35,7 +35,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <EventPicker events={pickableEvents(events, event.name)} value={event.name} />
-          <ImportGuests event={event.name} closed={event.status === 'closed'} />
+          <ImportGuests event={event.name} closed={event.status === 'closed'} tableClash={event.columns.some((c) => c.name.toLowerCase() === 'table')} />
           <a
             href={`/api/export?event=${encodeURIComponent(event.name)}`}
             className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft"

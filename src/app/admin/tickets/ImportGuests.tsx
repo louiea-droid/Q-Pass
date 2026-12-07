@@ -10,7 +10,7 @@ type Result = Awaited<ReturnType<typeof importGuestsAction>>
 const list = (xs: (string | number)[]) => (xs.length > 12 ? `${xs.slice(0, 12).join(', ')} and ${xs.length - 12} more` : xs.join(', '))
 
 /** "Import names": put names from a CSV guest list onto tickets. */
-export default function ImportGuests({ event, closed }: { event: string; closed: boolean }) {
+export default function ImportGuests({ event, closed, tableClash }: { event: string; closed: boolean; tableClash: boolean }) {
   const router = useRouter()
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
@@ -82,9 +82,14 @@ export default function ImportGuests({ event, closed }: { event: string; closed:
           </button>
         </div>
         <p className="mt-1 text-sm text-muted">
-          A CSV file from Excel or Google Sheets. Columns: Ticket, Name, and optional Address, this event’s own columns and Notes. Blank cells keep what’s
+          A CSV file from Excel or Google Sheets. Columns: Ticket, Name, and optional Address, this event’s own columns, Notes and Table (seats the guest at that table). Blank cells keep what’s
           already there. A file from Download list works too.
         </p>
+        {tableClash && (
+          <p className="mt-2 rounded-xl bg-note p-3 text-sm text-note-ink">
+            This event has its own Table column. A Table column in your file now seats guests on the Seating page instead of filling it.
+          </p>
+        )}
 
         {/* Template: this event's ticket numbers with blank name columns, ready to fill in and import. */}
         <a
@@ -135,6 +140,11 @@ export default function ImportGuests({ event, closed }: { event: string; closed:
           )}
           {!!result?.unknown?.length && (
             <p className="rounded-xl bg-note p-3 text-note-ink">Not in this event, skipped: {list(result.unknown)}</p>
+          )}
+          {!!result?.unknownTables?.length && (
+            <p className="rounded-xl bg-note p-3 text-note-ink">
+              No table called {result.unknownTables.join(' or ')}. Those guests weren’t seated.
+            </p>
           )}
           {!!result?.badLines?.length && (
             <p className="rounded-xl bg-note p-3 text-note-ink">No ticket number on line {list(result.badLines)}, skipped.</p>

@@ -146,18 +146,18 @@ export async function giveTicketsAction(
 export async function importGuestsAction(
   event: string,
   csv: string,
-): Promise<ActionResult & { updated?: number; unknown?: string[]; badLines?: number[] }> {
+): Promise<ActionResult & { updated?: number; unknown?: string[]; unknownTables?: string[]; badLines?: number[] }> {
   await requireStaff('admin')
   try {
     const e = await requireOpenEvent(event)
     const { rows, badLines } = parseGuestCsv(csv, e.columns)
     if (rows.length > 5000) return { error: 'Import up to 5000 rows at a time.' }
     if (!rows.length) return { error: 'No rows with a ticket number were found. The first column should be the ticket number.' }
-    const { patches, unknown } = planImport((await listTickets(event)).map((t) => t.ticket), rows)
+    const { patches, unknown, unknownTables } = planImport((await listTickets(event)).map((t) => t.ticket), rows, e.tables)
     // ponytail: 10 updates at a time, about 1 s per 100 rows. A bulk upsert is the upgrade if lists get big.
     for (let i = 0; i < patches.length; i += 10)
       await Promise.all(patches.slice(i, i + 10).map((p) => updateTicket(event, p.ticket, p.patch)))
-    return { updated: patches.length, unknown, badLines }
+    return { updated: patches.length, unknown, unknownTables, badLines }
   } catch (e) {
     return { error: (e as Error).message || 'Something went wrong. Try again.' }
   }

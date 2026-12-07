@@ -26,7 +26,7 @@ test('values that a spreadsheet would run as formulas are neutralised', () => {
 
 test('import: header row maps columns by name; ticket numbers are normalized', () => {
   expect(parseGuestCsv('Ticket,Name,Details,Notes\r\n57,Ana Cruz,Table 4,\r\n')).toEqual({
-    rows: [{ line: 2, ticket: '0057', name: 'Ana Cruz', info: 'Table 4', notes: '', extra: {} }],
+    rows: [{ line: 2, ticket: '0057', name: 'Ana Cruz', info: 'Table 4', notes: '', extra: {}, table: '' }],
     badLines: [],
   })
 })
@@ -34,13 +34,13 @@ test('import: header row maps columns by name; ticket numbers are normalized', (
 test('import: a file exported by this app reads back the same (BOM, ="0001", Address header)', () => {
   const csv = '﻿' + ticketsCsv([t({ name: 'Juan', info: 'VIP' }), t({ ticket: '0002', name: 'Cruz, Ana', notes: '=x' })])
   expect(parseGuestCsv(csv).rows).toEqual([
-    { line: 2, ticket: '0001', name: 'Juan', info: 'VIP', notes: '', extra: {} },
-    { line: 3, ticket: '0002', name: 'Cruz, Ana', info: '', notes: '=x', extra: {} },
+    { line: 2, ticket: '0001', name: 'Juan', info: 'VIP', notes: '', extra: {}, table: '' },
+    { line: 3, ticket: '0002', name: 'Cruz, Ana', info: '', notes: '=x', extra: {}, table: '' },
   ])
 })
 
 test('import: without a header, columns are ticket, name, address, notes', () => {
-  expect(parseGuestCsv('0012,Ben').rows).toEqual([{ line: 1, ticket: '0012', name: 'Ben', info: '', notes: '', extra: {} }])
+  expect(parseGuestCsv('0012,Ben').rows).toEqual([{ line: 1, ticket: '0012', name: 'Ben', info: '', notes: '', extra: {}, table: '' }])
 })
 
 test('import: quoted cells with commas and doubled quotes', () => {
@@ -61,12 +61,13 @@ test("import: a name that really starts with ' is kept", () => {
   expect(parseGuestCsv("1,'Tony").rows[0].name).toBe("'Tony")
 })
 
-const row = (ticket: string, name = '', info = '', notes = '') => ({ line: 1, ticket, name, info, notes, extra: {} })
+const row = (ticket: string, name = '', info = '', notes = '', table = '') => ({ line: 1, ticket, name, info, notes, extra: {}, table })
 
 test('planImport: tickets not in the event are listed and skipped', () => {
   expect(planImport(['0001'], [row('0001', 'Ana'), row('0999', 'Ben')])).toEqual({
     patches: [{ ticket: '0001', patch: { name: 'Ana' } }],
     unknown: ['0999'],
+    unknownTables: [],
   })
 })
 
@@ -141,4 +142,31 @@ test('a column called "Notes for usher" reads back into itself, not into Notes',
   const cols = [{ id: 'c1', name: 'Notes for usher' }]
   const csv = ticketsCsv([{ ...t({ name: 'Ann', notes: 'VIP' }), extra: { c1: 'Gate 2' } }], [], cols)
   expect(parseGuestCsv(csv, cols).rows[0]).toMatchObject({ notes: 'VIP', extra: { c1: 'Gate 2' } })
+})
+
+describe('Table column', () => {
+  const tb = (id: string, name: string) => ({ id, name, shape: 'round' as const, seats: 10, x: 0.5, y: 0.5 })
+
+  test('upload reads the Table cell; blank stays blank', () => {
+    expect(parseGuestCsv('Ticket,Name,Table\n1,Ana,4\n2,Ben,').rows.map((r) => r.table)).toEqual(['4', ''])
+  })
+
+  test('an event column called Table is not the Table column', () => {
+    const r = parseGuestCsv('Ticket,Name,Table\n1,Ana,4', [{ id: 'c1', name: 'Table' }]).rows[0]
+    expect(r.extra).toEqual({})
+    expect(r.table).toBe('4')
+  })
+
+  test('planImport seats guests on known tables and lists unknown ones', () => {
+    const rows = [row('0001', 'Ana', '', '', '4'), row('0002', 'Ben', '', '', '99'), row('0003', 'Cy')]
+    expect(planImport(['0001', '0002', '0003'], rows, [tb('t1', '4')])).toEqual({
+      patches: [
+        { ticket: '0001', patch: { name: 'Ana', tableId: 't1' } },
+        { ticket: '0002', patch: { name: 'Ben' } },
+        { ticket: '0003', patch: { name: 'Cy' } },
+      ],
+      unknown: [],
+      unknownTables: ['99'],
+    })
+  })
 })

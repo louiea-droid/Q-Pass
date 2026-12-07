@@ -1,6 +1,7 @@
 import { normalizeTicket } from './qr'
 import { categoryOf } from './categories'
-import type { Category, GuestColumn, Ticket } from './types'
+import { findTable } from './seating'
+import type { Category, GuestColumn, SeatTable, Ticket } from './types'
 
 // Spreadsheets run cells starting with = + - @ as formulas; a leading ' makes them plain text.
 const cell = (v: string) => {
@@ -26,7 +27,7 @@ export function ticketsCsv(tickets: Ticket[], categories: Category[] = [], colum
 }
 
 /** One guest from an imported file. `line` is where the row starts in the file (1-based), for error messages. */
-export type GuestRow = { line: number; ticket: string; name: string; info: string; notes: string; extra: Record<string, string> }
+export type GuestRow = { line: number; ticket: string; name: string; info: string; notes: string; extra: Record<string, string>; table: string }
 
 /** Splits CSV text into rows of cells (RFC 4180: quoted cells may hold commas, "" and line breaks). */
 function csvRows(text: string): { line: number; cells: string[] }[] {
@@ -82,10 +83,10 @@ export function parseGuestCsv(text: string, columns: GuestColumn[] = []): { rows
   const head = all[0]?.cells.map((c) => clean(c).toLowerCase())
   const hasHeader = !!head?.some((c) => c.startsWith('ticket'))
   // The event's own columns first, by exact name, so "Notes for usher" isn't taken for Notes.
-  const extraAt = hasHeader ? columns.map((c) => ({ id: c.id, i: head!.indexOf(c.name.toLowerCase()) })).filter((x) => x.i >= 0) : []
+  const extraAt = hasHeader ? columns.filter((c) => c.name.toLowerCase() !== 'table').map((c) => ({ id: c.id, i: head!.indexOf(c.name.toLowerCase()) })).filter((x) => x.i >= 0) : []
   const own = new Set(extraAt.map((x) => x.i))
   const col = (re: RegExp, fallback: number) => (hasHeader ? head!.findIndex((c, i) => !own.has(i) && re.test(c)) : fallback)
-  const at = { ticket: col(/^ticket/, 0), name: col(/name/, 1), info: col(/^(info|details|address)/, 2), notes: col(/^notes/, 3) }
+  const at = { ticket: col(/^ticket/, 0), name: col(/name/, 1), info: col(/^(info|details|address)/, 2), notes: col(/^notes/, 3), table: hasHeader ? head!.findIndex((c) => c === 'table') : -1 }
   const rows: GuestRow[] = []
   const badLines: number[] = []
   for (const r of hasHeader ? all.slice(1) : all) {
@@ -94,19 +95,20 @@ export function parseGuestCsv(text: string, columns: GuestColumn[] = []): { rows
     if (!ticket) badLines.push(r.line)
     else {
       const extra = Object.fromEntries(extraAt.map((x) => [x.id, get(x.i)]))
-      rows.push({ line: r.line, ticket, name: get(at.name), info: get(at.info), notes: get(at.notes), extra })
+      rows.push({ line: r.line, ticket, name: get(at.name), info: get(at.info), notes: get(at.notes), extra, table: get(at.table) })
     }
   }
   return { rows, badLines }
 }
 
-type GuestPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string> }
+type GuestPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string>; tableId?: string }
 
 /** What an import changes: only non-blank cells, only tickets this event has; for a repeated ticket the last row wins. */
-export function planImport(existing: string[], rows: GuestRow[]): { patches: { ticket: string; patch: GuestPatch }[]; unknown: string[] } {
+export function planImport(existing: string[], rows: GuestRow[], tables: SeatTable[] = []): { patches: { ticket: string; patch: GuestPatch }[]; unknown: string[]; unknownTables: string[] } {
   const have = new Set(existing)
   const byTicket = new Map<string, GuestPatch>()
   const unknown = new Set<string>()
+  const unknownTables = new Set<string>()
   for (const r of rows) {
     if (!have.has(r.ticket)) {
       unknown.add(r.ticket)
@@ -116,10 +118,15 @@ export function planImport(existing: string[], rows: GuestRow[]): { patches: { t
     for (const k of ['name', 'info', 'notes'] as const) if (r[k]) patch[k] = r[k]
     const extra = Object.fromEntries(Object.entries(r.extra).filter(([, v]) => v))
     if (Object.keys(extra).length) patch.extra = extra
+    if (r.table) {
+      const found = findTable(tables, r.table)
+      if (found) patch.tableId = found.id
+      else unknownTables.add(r.table)
+    }
     byTicket.delete(r.ticket) // last row wins, and keeps file order
     if (Object.keys(patch).length) byTicket.set(r.ticket, patch)
   }
-  return { patches: [...byTicket].map(([ticket, patch]) => ({ ticket, patch })), unknown: [...unknown] }
+  return { patches: [...byTicket].map(([ticket, patch]) => ({ ticket, patch })), unknown: [...unknown], unknownTables: [...unknownTables] }
 }
 
 /** File bytes to text: UTF-8 when valid, else Windows-1252 (what Excel on Windows saves as "CSV"), so ñ survives. */
