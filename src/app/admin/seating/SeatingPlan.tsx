@@ -9,8 +9,6 @@ import { toast } from '../../toast'
 import FloorMap from '../../seating/FloorMap'
 import GuestSearch from '../../seating/GuestSearch'
 import { useHighlight } from '../../seating/SeatingView'
-import TableDialog from '../../seating/TableDialog'
-import TableGuests from '../../seating/TableGuests'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket } from '@/lib/display'
 import { nextAngle, nextTableId, nextTableName, seatedCounts, tableName, tablesProblem } from '@/lib/seating'
@@ -38,7 +36,6 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
   }
   const [seat, setSeat] = useState<Record<string, string>>(() => Object.fromEntries(tickets.map((t) => [t.ticket, t.tableId])))
   const [selected, setSelected] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
   const { highlight, pick, closed, mapRef } = useHighlight()
 
   const guests = tickets.filter(isGiven)
@@ -46,12 +43,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
   const counts = seatedCounts(guests.map((g) => ({ tableId: seat[g.ticket] ?? '' })), tables)
   const seatedTotal = [...counts.values()].reduce((a, b) => a + b, 0)
   const notSeated = guests.filter((g) => !counts.has(seat[g.ticket] ?? ''))
-  const current = tables.find((t) => t.id === open) ?? null
   const chosen = tables.find((t) => t.id === selected) ?? null
-  const openTable = (id: string) => {
-    setSelected(id)
-    setOpen(id)
-  }
 
   /** Shows `next` at once; puts `prev` back if the save is refused. */
   async function saveTables(next: SeatTable[], prev: SeatTable[]): Promise<boolean> {
@@ -133,8 +125,10 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
           tables={tables}
           onPick={(_, t) => {
             if (!t) return
+            // No pop-up here: select it for the side panel, then light it up and bring it into view.
+            setSelected(t.id)
             pick(t.id)
-            openTable(t.id)
+            closed()
           }}
         />
         <div ref={mapRef}>
@@ -143,7 +137,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
           counts={counts}
           selected={selected}
           highlight={highlight}
-          onOpen={openTable}
+          onOpen={setSelected}
           onSelect={setSelected}
           editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
         />
@@ -178,16 +172,6 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
         )}
         <NotSeated guests={notSeated} tables={tables} onSeat={seatAt} />
       </div>
-
-      <TableDialog
-        table={current}
-        onClose={() => {
-          setOpen(null)
-          closed()
-        }}
-      >
-        {current && <TableGuests table={current} guests={guests.filter((g) => seat[g.ticket] === current.id)} />}
-      </TableDialog>
     </div>
   )
 }
