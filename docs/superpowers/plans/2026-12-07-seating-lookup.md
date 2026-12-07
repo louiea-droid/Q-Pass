@@ -162,3 +162,18 @@
 - [ ] **Step 3: Implement it.**
 - [ ] **Step 4: Run** `npx vitest run`, `npx tsc --noEmit` and `npx eslint`. Expected: clean.
 - [ ] **Step 5: Commit** with the message `feat(seating): rotate long tables`.
+
+### Task 6 (replaces doing Task 5 alone): Names-only pop-up, restructured side panel, and rotating long tables
+
+Do Task 5 (rotation) in full, as written above, together with this change, since both touch `SeatingPlan.tsx` and `FloorMap.tsx`.
+
+**Files:**
+- Modify: `src/app/admin/seating/SeatingPlan.tsx`, plus Task 5's files
+- Read the design addendum "names-only pop-up and a restructured side panel" in the spec for the exact panel structure and copy.
+
+- [ ] **Step 1:** Task 5, Steps 1–2 (rotation tests, red).
+- [ ] **Step 2:** Implement rotation (Task 5, Step 3). The Rotate button lives in the side panel's Table settings.
+- [ ] **Step 3:** On the Seating page, the pop-up's children become the names-only list. Reuse what `SeatingView`'s pop-up shows; extract a small `TableGuests` list if that avoids duplicating it.
+- [ ] **Step 4:** Rebuild the side panel in the addendum's order, using the app's existing tokens and button styles (frontend-design: clear hierarchy, small uppercase section labels, generous spacing, 40px touch targets). Sticky on `lg`.
+- [ ] **Step 5:** Run `npx.cmd vitest run`, `npx.cmd tsc --noEmit` and `npx.cmd eslint` (PowerShell). Expected: clean.
+- [ ] **Step 6:** Commit with the message `feat(seating): names-only pop-up, clearer side panel, rotate long tables`.

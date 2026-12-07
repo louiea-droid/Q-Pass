@@ -53,3 +53,14 @@ On event day, guests ask "where do I sit?" before or after they're scanned. Volu
 - Stored on the table as `angle` (0, 45, 90 or 135; missing means 0) in the existing `events.tables` list. No schema change.
 - Only the table's shape turns. Its name and count stay upright. Round tables and the stage have no angle.
 - The Desk and scanner maps draw the same angle.
+
+## Addendum: names-only pop-up and a restructured side panel (user feedback, 2026-12-07)
+- On the **Seating page** the table pop-up shows only the table name, how full it is (`8/10`), and the names seated there, each with its ticket number. It has no fields or buttons other than Close. It's the same as the view-only pop-up.
+- The **side panel comes back** for the selected table (clicking a table selects it and opens the pop-up; closing the pop-up leaves the panel on that table). Its structure, top to bottom:
+  1. A header with "Table {name}" and its count `8/10`, red when over.
+  2. **Guests**: the seated list with ✕ to remove, then "Add guest" search (empty search lists not-seated guests).
+  3. **Table settings**: Name and Seats side by side, then Shape (Round | Long) and **Rotate** (long tables only).
+  4. Divider, then a quiet "Delete table" text button (confirms first).
+- With no table selected, the panel shows "Click a table to see who sits there." and "N of M seated".
+- On a laptop the panel stays in view (sticky) while the page scrolls. On a phone it sits below the map. "Not seated yet" stays below the panel.
+- A stage selected shows: "Stage", a one-line explanation, and "Delete stage".
