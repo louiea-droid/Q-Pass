@@ -20,7 +20,7 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
 
   useEffect(() => {
     let live = true
-    fetch(`/api/seating?event=${encodeURIComponent(event)}`, { cache: 'no-store' })
+    fetch(`/api/seating?event=${encodeURIComponent(event)}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) })
       .then((r) => (r.ok ? (r.json() as Promise<SeatingData>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         if (!live) return

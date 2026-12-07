@@ -123,7 +123,7 @@ export default function Scanner({
   const [typing, setTyping] = useState(false)
   const [finding, setFinding] = useState(false)
   const [count, setCount] = useState<number | null>(null)
-  const lock = useRef({ busy: false, paused: false, last: '', lastAt: 0 })
+  const lock = useRef({ busy: false, paused: false, finding: false, last: '', lastAt: 0 })
   const [torch, setTorch] = useState<Torch | null>(null)
   const [torchOn, setTorchOn] = useState(false)
   const [savedOffline, setSavedOffline] = useState<string | null>(null) // ticket label of the last scan saved offline
@@ -315,7 +315,7 @@ export default function Scanner({
           { fps: 10, aspectRatio, qrbox: (w, h) => ({ width: Math.min(w, h) * 0.8, height: Math.min(w, h) * 0.8 }) },
           (text) => {
             const l = lock.current
-            if (l.busy || l.paused || (text === l.last && Date.now() - l.lastAt < SAME_CODE_MS)) return
+            if (l.busy || l.paused || l.finding || (text === l.last && Date.now() - l.lastAt < SAME_CODE_MS)) return
             l.last = text
             l.lastAt = Date.now()
             run({ event, method: 'QR', value: text, at: new Date().toISOString(), by: staff.name })
@@ -562,11 +562,18 @@ export default function Scanner({
               </div>
             )}
             {!typing && (
-              <button onClick={() => setFinding(true)} className="mt-2 h-10 w-full rounded-xl text-sm font-semibold text-muted hover:bg-soft">
+              <button
+                onClick={() => {
+                  lock.current.finding = true // the camera keeps running behind the overlay; ignore what it sees
+                  setFinding(true)
+                }} className="mt-2 h-10 w-full rounded-xl text-sm font-semibold text-muted hover:bg-soft">
                 Find a table
               </button>
             )}
-            {finding && <FindTable event={event} onClose={() => setFinding(false)} />}
+            {finding && <FindTable event={event} onClose={() => {
+              lock.current.finding = false
+              setFinding(false)
+            }} />}
             {staff.role === 'admin' && <TabBar className="mt-3 bg-surface lg:hidden" />}
           </div>
         </>
