@@ -4,14 +4,18 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { saveTablesAction, seatGuestAction } from '../../actions'
 import { confirmDialog } from '../../confirm'
+import Select from '../../Select'
 import { toast } from '../../toast'
+import FloorMap from '../../seating/FloorMap'
+import GuestSearch from '../../seating/GuestSearch'
+import { useHighlight } from '../../seating/SeatingView'
+import TableDialog from '../../seating/TableDialog'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket } from '@/lib/display'
 import { nextTableId, nextTableName, seatedCounts, tableName, tablesProblem } from '@/lib/seating'
 import type { SeatTable, Ticket } from '@/lib/types'
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
-const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 const LIST_MAX = 50
 
 const button =
@@ -31,16 +35,19 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
   }
   const [seat, setSeat] = useState<Record<string, string>>(() => Object.fromEntries(tickets.map((t) => [t.ticket, t.tableId])))
   const [selected, setSelected] = useState<string | null>(null)
-  const plan = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
-  const keyStart = useRef<{ id: string; x0: number; y0: number } | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [highlight, flash] = useHighlight()
 
   const guests = tickets.filter(isGiven)
   // Only tables that exist count: a guest whose table is gone is not seated.
   const counts = seatedCounts(guests.map((g) => ({ tableId: seat[g.ticket] ?? '' })), tables)
   const seatedTotal = [...counts.values()].reduce((a, b) => a + b, 0)
   const notSeated = guests.filter((g) => !counts.has(seat[g.ticket] ?? ''))
-  const current = tables.find((t) => t.id === selected)
+  const current = tables.find((t) => t.id === open) ?? null
+  const openTable = (id: string) => {
+    setSelected(id)
+    setOpen(id)
+  }
 
   /** Shows `next` at once; puts `prev` back if the save is refused. */
   async function saveTables(next: SeatTable[], prev: SeatTable[]): Promise<boolean> {
@@ -117,93 +124,38 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
           </p>
         </div>
 
-        <div
-          ref={plan}
-          className="relative aspect-16/10 w-full overflow-hidden rounded-xl border border-line bg-soft"
-          onClick={(e) => e.target === e.currentTarget && setSelected(null)}
-        >
-          {tables.length === 0 && (
-            <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted">Add a table to start the plan.</p>
-          )}
-          {tables.map((t) => {
-            const n = counts.get(t.id) ?? 0
-            const on = t.id === selected
-            const shape =
-              t.shape === 'stage'
-                ? 'h-10 w-32 rounded-lg bg-ink text-paper sm:h-12 sm:w-44'
-                : `${t.shape === 'round' ? 'size-12 rounded-full sm:size-16' : 'h-11 w-20 rounded-lg sm:h-12 sm:w-28'} border-2 ${
-                    on ? 'border-primary bg-accent text-accent-ink' : 'border-line-strong bg-surface'
-                  }`
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={on}
-                aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
-                style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
-                className={`absolute flex -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none flex-col items-center justify-center leading-tight select-none active:cursor-grabbing ${shape} ${
-                  on ? 'z-10 ring-2 ring-ring ring-offset-2 ring-offset-soft' : ''
-                }`}
-                // Selected on focus or click, not on pointer down: a name being edited saves (on blur) before the panel switches.
-                onFocus={() => setSelected(t.id)}
-                onClick={() => setSelected(t.id)}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return
-                  e.currentTarget.setPointerCapture(e.pointerId)
-                  drag.current = { id: t.id, x0: t.x, y0: t.y, px: e.clientX, py: e.clientY, x: t.x, y: t.y, moved: false }
-                }}
-                onPointerMove={(e) => {
-                  const d = drag.current
-                  if (!d || d.id !== t.id || !plan.current) return
-                  const dx = e.clientX - d.px
-                  const dy = e.clientY - d.py
-                  if (!d.moved && Math.hypot(dx, dy) < 4) return // a click, not a drag
-                  d.moved = true
-                  const box = plan.current.getBoundingClientRect()
-                  d.x = clamp(d.x0 + dx / box.width)
-                  d.y = clamp(d.y0 + dy / box.height)
-                  move(t.id, d.x, d.y)
-                }}
-                onPointerUp={() => {
-                  const d = drag.current
-                  drag.current = null
-                  if (d?.moved) saveTables(at(d.id, d.x, d.y), at(d.id, d.x0, d.y0))
-                }}
-                onPointerCancel={() => {
-                  const d = drag.current
-                  if (d) setTables(at(d.id, d.x0, d.y0))
-                  drag.current = null
-                }}
-                // Arrows move 1% per press (held: it repeats); it saves once the key is let go.
-                onKeyDown={(e) => {
-                  const a = ARROWS[e.key]
-                  if (!a) return
-                  e.preventDefault()
-                  keyStart.current ??= { id: t.id, x0: t.x, y0: t.y }
-                  move(t.id, t.x + a[0] / 100, t.y + a[1] / 100)
-                }}
-                onKeyUp={(e) => {
-                  const k = keyStart.current
-                  if (!ARROWS[e.key] || !k) return
-                  keyStart.current = null
-                  saveTables(latest.current, at(k.id, k.x0, k.y0))
-                }}
-              >
-                <span className="max-w-full truncate px-1 text-sm font-bold">{t.shape === 'stage' ? 'Stage' : t.name}</span>
-                {t.shape !== 'stage' && <span className={`text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
-              </button>
-            )
-          })}
-        </div>
-        <p className="text-xs text-muted">Drag a table to move it, or select it and use the arrow keys.</p>
+        <GuestSearch
+          guests={guests.map((g) => ({ ticket: g.ticket, name: g.name, tableId: seat[g.ticket] ?? '' }))}
+          tables={tables}
+          onPick={(_, t) => {
+            if (!t) return
+            flash(t.id)
+            openTable(t.id)
+          }}
+        />
+        <FloorMap
+          tables={tables}
+          counts={counts}
+          selected={selected}
+          highlight={highlight}
+          onOpen={openTable}
+          onSelect={setSelected}
+          editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
+        />
+        <p className="text-xs text-muted">
+          {tables.length ? 'Click a table to seat guests. Drag a table to move it, or select it and use the arrow keys.' : 'Add a table to start the plan.'}
+        </p>
       </section>
 
-      <div className="flex min-w-0 flex-col gap-4">
-        {current ? (
+      <NotSeated guests={notSeated} tables={tables} onSeat={seatAt} />
+
+      <TableDialog table={current} onClose={() => setOpen(null)}>
+        {current && (
           <TablePanel
             key={current.id}
             table={current}
             guests={guests}
+            notSeated={notSeated}
             seat={seat}
             tables={tables}
             count={counts.get(current.id) ?? 0}
@@ -211,11 +163,8 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
             onDelete={() => remove(current)}
             onSeat={seatAt}
           />
-        ) : (
-          <p className="rounded-2xl border border-line bg-surface p-4 text-[15px] text-muted">Click a table to see who sits there and seat guests.</p>
         )}
-        <NotSeated guests={notSeated} target={current && current.shape !== 'stage' ? current : undefined} onSeat={seatAt} />
-      </div>
+      </TableDialog>
     </div>
   )
 }
@@ -223,6 +172,7 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
 type PanelProps = {
   table: SeatTable
   guests: Ticket[]
+  notSeated: Ticket[]
   seat: Record<string, string>
   tables: SeatTable[]
   count: number
@@ -231,10 +181,11 @@ type PanelProps = {
   onSeat: (ticket: string, tableId: string) => void
 }
 
-function TablePanel({ table, guests, seat, tables, count, onChange, onDelete, onSeat }: PanelProps) {
+/** What goes in a table's pop-up on this page: edit it, delete it, and seat guests. */
+function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, onDelete, onSeat }: PanelProps) {
   const [query, setQuery] = useState('')
   const here = guests.filter((g) => seat[g.ticket] === table.id)
-  const found = query.trim() ? guests.filter((g) => seat[g.ticket] !== table.id && matchTicket(g, query, 'all')).slice(0, 8) : []
+  const found = query.trim() ? guests.filter((g) => seat[g.ticket] !== table.id && matchTicket(g, query, 'all')).slice(0, 8) : notSeated.slice(0, 8)
 
   /** Saves a field when it loses focus; puts the old value back if the save is refused. */
   const commit = (field: 'name' | 'seats', old: string) => async (e: React.FocusEvent<HTMLInputElement>) => {
@@ -250,28 +201,27 @@ function TablePanel({ table, guests, seat, tables, count, onChange, onDelete, on
       e.currentTarget.blur()
     }
   }
+  // Close the pop-up before asking: the confirm is then the only modal on screen.
+  const del = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.closest('dialog')?.close()
+    onDelete()
+  }
 
   if (table.shape === 'stage')
     return (
-      <section aria-label="Stage" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-lg font-extrabold">Stage</h2>
+      <>
         <p className="text-[15px] text-muted">The stage shows where the front of the room is. It has no seats.</p>
-        <button type="button" onClick={onDelete} className={`${button} w-fit text-bad-text`}>
+        <button type="button" onClick={del} className={`${button} w-fit text-bad-text`}>
           Delete stage
         </button>
-      </section>
+      </>
     )
 
   return (
-    <section aria-labelledby="table-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="table-title" className="truncate text-lg font-extrabold">
-          Table {table.name}
-        </h2>
-        <span className={`text-sm font-semibold ${count > table.seats ? 'text-bad-text' : 'text-muted'}`}>
-          {count}/{table.seats} seated
-        </span>
-      </div>
+    <>
+      <p className={`text-sm font-semibold ${count > table.seats ? 'text-bad-text' : 'text-muted'}`}>
+        {count}/{table.seats} seated
+      </p>
       <div className="flex gap-2.5">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
           Name
@@ -306,7 +256,7 @@ function TablePanel({ table, guests, seat, tables, count, onChange, onDelete, on
             </button>
           ))}
         </div>
-        <button type="button" onClick={onDelete} className={`${button} ml-auto text-bad-text`}>
+        <button type="button" onClick={del} className={`${button} ml-auto text-bad-text`}>
           Delete
         </button>
       </div>
@@ -316,8 +266,8 @@ function TablePanel({ table, guests, seat, tables, count, onChange, onDelete, on
         <ul className="flex flex-col divide-y divide-line">
           {here.map((g) => (
             <li key={g.ticket} className="flex items-center gap-2 py-1">
-              <span className="min-w-0 flex-1 truncate text-[15px]">
-                {g.name} <span className="text-sm text-muted">{g.ticket}</span>
+              <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+                {g.name} <span className="text-sm font-medium text-muted">{g.ticket}</span>
               </span>
               <button
                 type="button"
@@ -363,13 +313,14 @@ function TablePanel({ table, guests, seat, tables, count, onChange, onDelete, on
           })}
         </ul>
       )}
-    </section>
+    </>
   )
 }
 
-function NotSeated({ guests, target, onSeat }: { guests: Ticket[]; target?: SeatTable; onSeat: (ticket: string, tableId: string) => void }) {
+function NotSeated({ guests, tables, onSeat }: { guests: Ticket[]; tables: SeatTable[]; onSeat: (ticket: string, tableId: string) => void }) {
   const [query, setQuery] = useState('')
   const matches = guests.filter((g) => matchTicket(g, query, 'all'))
+  const seats = tables.filter((t) => t.shape !== 'stage')
   return (
     <section aria-labelledby="not-seated" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
       <h2 id="not-seated" className="text-lg font-extrabold">
@@ -395,10 +346,15 @@ function NotSeated({ guests, target, onSeat }: { guests: Ticket[]; target?: Seat
               <span className="min-w-0 flex-1 truncate text-[15px]">
                 {g.name} <span className="text-sm text-muted">{g.ticket}</span>
               </span>
-              {target && (
-                <button type="button" onClick={() => onSeat(g.ticket, target.id)} className={`${button} h-10 px-3 text-sm`}>
-                  Seat here
-                </button>
+              {seats.length > 0 && (
+                <Select label={`Seat ${g.name} (${g.ticket}) at a table`} compact value="" onChange={(e) => e.target.value && onSeat(g.ticket, e.target.value)} className="w-32 shrink-0">
+                  <option value="">Seat at…</option>
+                  {seats.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Table {t.name}
+                    </option>
+                  ))}
+                </Select>
               )}
             </li>
           ))}

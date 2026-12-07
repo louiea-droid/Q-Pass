@@ -1,0 +1,120 @@
+'use client'
+
+import { useRef } from 'react'
+import type { SeatTable } from '@/lib/types'
+
+const clamp = (n: number) => Math.min(1, Math.max(0, n))
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+type Props = {
+  tables: SeatTable[]
+  counts: Map<string, number>
+  selected?: string | null
+  highlight?: string | null
+  onOpen: (id: string) => void
+  onSelect?: (id: string) => void
+  /** Only then can tables be dragged or moved with the arrow keys. Positions are 0–1 across and down the plan. */
+  editable?: { onMove(id: string, x: number, y: number): void; onMoveEnd(id: string, x0: number, y0: number, x: number, y: number): void }
+}
+
+/** The room: tables and the stage where they stand. Never narrower than 560px, so names stay readable; it scrolls sideways instead. */
+export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable }: Props) {
+  const plan = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
+  // A drag ends in a click too; this stops that click opening the table.
+  const dragged = useRef(false)
+  const keyStart = useRef<{ id: string; x0: number; y0: number; x: number; y: number } | null>(null)
+
+  return (
+    <div className="overflow-x-auto rounded-xl">
+      <div ref={plan} className="relative aspect-16/10 w-full min-w-140 overflow-hidden rounded-xl border border-line bg-soft">
+        {tables.map((t) => {
+          const n = counts.get(t.id) ?? 0
+          const on = t.id === selected
+          const lit = t.id === highlight
+          const shape =
+            t.shape === 'stage'
+              ? 'h-10 w-32 rounded-lg bg-ink text-paper sm:h-12 sm:w-44'
+              : `${t.shape === 'round' ? 'size-12 rounded-full sm:size-16' : 'h-11 w-20 rounded-lg sm:h-12 sm:w-28'} border-2 ${
+                  on || lit ? 'border-primary bg-accent text-accent-ink' : 'border-line-strong bg-surface'
+                }`
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={editable ? on : undefined}
+              aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
+              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
+              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${
+                editable ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
+              } ${shape} ${
+                lit
+                  ? 'z-20 ring-4 ring-primary ring-offset-2 ring-offset-soft motion-safe:animate-pulse'
+                  : on
+                    ? 'z-10 ring-2 ring-ring ring-offset-2 ring-offset-soft'
+                    : ''
+              }`}
+              // Selected on focus, not on pointer down: a name being edited saves (on blur) first.
+              onFocus={() => onSelect?.(t.id)}
+              // detail is 0 for Enter/Space, which always opens.
+              onClick={(e) => {
+                if (dragged.current && e.detail) dragged.current = false
+                else onOpen(t.id)
+              }}
+              {...(editable ? {
+                onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+                  if (e.button !== 0) return
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  dragged.current = false
+                  drag.current = { id: t.id, x0: t.x, y0: t.y, px: e.clientX, py: e.clientY, x: t.x, y: t.y, moved: false }
+                },
+                onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
+                  const d = drag.current
+                  if (!d || d.id !== t.id || !plan.current) return
+                  const dx = e.clientX - d.px
+                  const dy = e.clientY - d.py
+                  if (!d.moved && Math.hypot(dx, dy) < 4) return // a click, not a drag
+                  d.moved = true
+                  const box = plan.current.getBoundingClientRect()
+                  d.x = clamp(d.x0 + dx / box.width)
+                  d.y = clamp(d.y0 + dy / box.height)
+                  editable.onMove(t.id, d.x, d.y)
+                },
+                onPointerUp: () => {
+                  const d = drag.current
+                  drag.current = null
+                  dragged.current = !!d?.moved
+                  if (d?.moved) editable.onMoveEnd(d.id, d.x0, d.y0, d.x, d.y)
+                },
+                onPointerCancel: () => {
+                  const d = drag.current
+                  if (d) editable.onMove(d.id, d.x0, d.y0)
+                  drag.current = null
+                },
+                // Arrows move 1% per press (held: it repeats); it saves once the key is let go.
+                onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+                  const a = ARROWS[e.key]
+                  if (!a) return
+                  e.preventDefault()
+                  const k = (keyStart.current ??= { id: t.id, x0: t.x, y0: t.y, x: t.x, y: t.y })
+                  k.x = clamp(t.x + a[0] / 100)
+                  k.y = clamp(t.y + a[1] / 100)
+                  editable.onMove(t.id, k.x, k.y)
+                },
+                onKeyUp: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+                  const k = keyStart.current
+                  if (!ARROWS[e.key] || !k) return
+                  keyStart.current = null
+                  editable.onMoveEnd(k.id, k.x0, k.y0, k.x, k.y)
+                },
+              } : {})}
+            >
+              <span className="max-w-full truncate px-1 text-sm font-bold">{t.shape === 'stage' ? 'Stage' : t.name}</span>
+              {t.shape !== 'stage' && <span className={`text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
