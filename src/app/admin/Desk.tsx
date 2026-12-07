@@ -248,10 +248,12 @@ function Arrivals({
   const { total, checkedIn } = stats
   const pct = total ? Math.round((checkedIn / total) * 100) : 0
   const tile = 'flex min-w-0 flex-1 flex-col gap-1 rounded-2xl border border-line bg-surface p-3 sm:p-4'
+  // Small tiles: two to a row on a phone (wrapping), so big numbers like 1,000 keep their room; one row from sm up.
+  const small = `${tile} basis-[calc(50%-0.375rem)] sm:basis-0`
   const n = (v: number) => v.toLocaleString('en')
   return (
     <section aria-label="Arrivals" className="flex flex-col gap-2">
-      {/* Phone: Arrived across the top, the rest in a row below. From sm: one row. */}
+      {/* Phone: Arrived across the top, the rest two to a row below. From sm: one row. */}
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className={`${tile} sm:flex-[2_1_0]`}>
           <span className="text-sm font-semibold text-muted">Arrived</span>
@@ -262,13 +264,13 @@ function Arrivals({
             <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <div className="flex gap-3 sm:contents">
-          <div className={tile}>
+        <div className="flex flex-wrap gap-3 sm:contents">
+          <div className={small}>
             <span className="text-sm leading-tight font-semibold text-muted">Not here yet</span>
             <strong className="text-3xl font-extrabold tabular-nums">{n(total - checkedIn)}</strong>
           </div>
           {perCategory.map((c) => (
-            <div key={c.letter} className={tile}>
+            <div key={c.letter} className={small}>
               <span className="text-sm leading-tight font-semibold wrap-anywhere text-muted">{c.name}</span>
               <p className="text-muted">
                 <strong className="text-3xl font-extrabold text-ink tabular-nums">{n(c.here)}</strong> / {n(c.total)}

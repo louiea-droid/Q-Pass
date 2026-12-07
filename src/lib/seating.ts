@@ -1,4 +1,4 @@
-import { isGiven, matchTicket } from './display'
+import { isGiven, matchTicket, type TicketFilter } from './display'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 export const MAX_TABLES = 200
@@ -68,6 +68,13 @@ export const tableName = (tables: SeatTable[], id: string) => tables.find((t) =>
 export function matchesTable(name: string, query: string): boolean {
   const q = query.trim().toLowerCase().replace(/^table\s*/, '')
   return !!q && !!name && q === name.trim().toLowerCase()
+}
+
+/** The Desk's guest search: guests at a table the search names come first, then the usual name/ticket matches. */
+export function guestMatches<T extends Ticket>(tickets: T[], tables: SeatTable[], query: string, filter: TicketFilter): T[] {
+  const atTable = (t: T) => matchesTable(tableName(tables, t.tableId), query)
+  const seated = tickets.filter((t) => matchTicket(t, '', filter) && atTable(t))
+  return [...seated, ...tickets.filter((t) => !atTable(t) && matchTicket(t, query, filter))]
 }
 
 /** How many tickets sit at each table, by table id. An id of a table that's gone (or the stage) isn't counted. */

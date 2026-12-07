@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanTables, findTable, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
+import { cleanTables, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -115,4 +115,14 @@ test('matchesTable finds a table by its name, with or without "table"', () => {
   expect(matchesTable('13', '1')).toBe(false) // whole name only, so "1" doesn't list table 13
   expect(matchesTable('', '13')).toBe(false) // not seated
   expect(matchesTable('13', '')).toBe(false)
+})
+
+test('guestMatches lists the guests at a searched table first, then other matches', () => {
+  const t = (ticket: string, name: string, tableId = '') => ({ ticket, name, info: '', notes: '', checkedInAt: '', tableId }) as Ticket
+  const tables: SeatTable[] = [{ id: 't13', name: '13', shape: 'round', seats: 10, x: 0.5, y: 0.5 }]
+  const tickets = [t('A0013', 'Ana'), t('A0130', ''), t('A0200', 'Ben', 't13'), t('A0300', 'Cy')]
+  expect(guestMatches(tickets, tables, '13', 'all').map((x) => x.ticket)).toEqual(['A0200', 'A0013', 'A0130'])
+  expect(guestMatches(tickets, tables, 'table 13', 'all').map((x) => x.ticket)).toEqual(['A0200'])
+  expect(guestMatches(tickets, tables, '13', 'notgiven').map((x) => x.ticket)).toEqual(['A0130']) // the filter still applies
+  expect(guestMatches(tickets, tables, '', 'all')).toHaveLength(4)
 })

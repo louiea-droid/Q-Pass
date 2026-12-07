@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../actions'
 import { dropTicketDash } from '@/lib/categories'
-import { headline, matchTicket, type TicketFilter } from '@/lib/display'
-import { matchesTable, tableName } from '@/lib/seating'
+import { headline, type TicketFilter } from '@/lib/display'
+import { guestMatches, tableName } from '@/lib/seating'
 import type { SeatTable, Ticket } from '@/lib/types'
 import Pager from './Pager'
 import { groupCounts, groupKey } from '@/lib/groups'
@@ -41,7 +41,7 @@ export default function GuestList({
   const [size, setSize] = useState(10)
 
   const q = query.trim().toLowerCase()
-  const matches = tickets.filter((t) => matchTicket(t, query, filter) || (matchTicket(t, '', filter) && matchesTable(tableName(tables, t.tableId), query)))
+  const matches = guestMatches(tickets, tables, query, filter)
   const groups = groupCounts(tickets)
   // The list refreshes as people arrive; stay on a page that still exists.
   const current = Math.min(page, Math.max(0, Math.ceil(matches.length / size) - 1))
