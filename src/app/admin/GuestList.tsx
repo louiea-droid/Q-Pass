@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useId, useRef, useState, useTransition } from 'react'
 import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../actions'
 import { dropTicketDash } from '@/lib/categories'
 import { headline, matchTicket, type TicketFilter } from '@/lib/display'
@@ -21,7 +21,20 @@ const FILTERS: { id: Filter; label: string }[] = [
 ]
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
 
-export default function GuestList({ event, tickets, readOnly, tables = [] }: { event: string; tickets: Ticket[]; readOnly: boolean; tables?: SeatTable[] }) {
+export default function GuestList({
+  event,
+  tickets,
+  readOnly,
+  tables = [],
+  onTable,
+}: {
+  event: string
+  tickets: Ticket[]
+  readOnly: boolean
+  tables?: SeatTable[]
+  /** Given: a guest's Table tag is a button that shows that table on the room map. */
+  onTable?: (tableId: string) => void
+}) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState(0)
@@ -37,7 +50,7 @@ export default function GuestList({ event, tickets, readOnly, tables = [] }: { e
   return (
     <section aria-labelledby="find" className="flex min-w-0 flex-[999_1_560px] flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <h2 id="find" className="text-lg font-extrabold">
-        Find a guest
+        Guests
       </h2>
       <label className="relative block">
         <span className="sr-only">Search by name, ticket number or table</span>
@@ -94,7 +107,7 @@ export default function GuestList({ event, tickets, readOnly, tables = [] }: { e
       ) : (
         <ul className="flex flex-col gap-2">
           {shown.map((t) => (
-            <Guest key={t.ticket} event={event} t={t} group={groups.get(groupKey(t.name))} readOnly={readOnly} table={tableName(tables, t.tableId)} />
+            <Guest key={t.ticket} event={event} t={t} group={groups.get(groupKey(t.name))} readOnly={readOnly} table={tableName(tables, t.tableId)} onTable={onTable} />
           ))}
         </ul>
       )}
@@ -120,12 +133,14 @@ function Guest({
   group,
   readOnly,
   table = '',
+  onTable,
 }: {
   event: string
   t: Ticket
   group?: { total: number; here: number }
   readOnly: boolean
   table?: string
+  onTable?: (tableId: string) => void
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -133,6 +148,17 @@ function Guest({
   const [error, setError] = useState('')
   const [pending, start] = useTransition()
   const label = headline(t)
+  const menuId = useId()
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const hideMenu = () => document.getElementById(menuId)?.hidePopover()
+  // Popovers sit in the top layer: put the menu under its ⋯ button, right-aligned, kept on screen.
+  const placeMenu = (menu: HTMLElement) => {
+    const r = moreRef.current?.getBoundingClientRect()
+    if (!r) return
+    menu.style.top = `${r.bottom + 6}px`
+    menu.style.left = `${Math.max(8, Math.min(r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8))}px`
+  }
+  const item = 'flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-soft'
 
   const act = (fn: () => Promise<{ error?: string; message?: string; result?: string }>, done: string) =>
     start(async () => {
@@ -203,11 +229,21 @@ function Guest({
               Group of {group.total}, {group.here} here
             </span>
           )}
-          {table && (
-            <span className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted">
-              Table {table}
-            </span>
-          )}
+          {table &&
+            (onTable ? (
+              <button
+                type="button"
+                onClick={() => onTable(t.tableId)}
+                aria-label={`Show table ${table} on the room map`}
+                className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-primary hover:text-primary-ink"
+              >
+                Table {table}
+              </button>
+            ) : (
+              <span className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted">
+                Table {table}
+              </span>
+            ))}
         </span>
         <span className={`text-[13px] ${t.checkedInAt ? 'font-semibold text-ok-text' : 'text-muted'}`}>
           {t.checkedInAt
@@ -221,55 +257,9 @@ function Guest({
         )}
       </span>
       {!readOnly && (
-        <span className="flex gap-2">
-          <button
-            onClick={() => {
-              setDraft({ name: t.name, info: t.info, notes: t.notes })
-              setEditing(true)
-            }}
-            aria-label={`Edit ${label}`}
-            className={`${btn} border border-line-strong hover:bg-soft`}
-          >
-            Edit
-          </button>
-          {t.name && !t.checkedInAt && (
-            <button
-              disabled={pending}
-              onClick={async () => {
-                if (
-                  await confirmDialog({
-                    title: `Remove ${t.name}?`,
-                    message: `Ticket ${t.ticket} becomes “Not given” and their details are cleared.`,
-                    action: 'Remove',
-                  })
-                )
-                  act(() => updateTicketAction(event, t.ticket, { name: '', info: '', notes: '', clearExtra: true }), `Ticket ${t.ticket} is free again.`)
-              }}
-              aria-label={`Remove ${t.name} from ticket ${t.ticket}`}
-              className={`${btn} border border-bad/40 text-bad-text hover:bg-bad/10`}
-            >
-              Remove
-            </button>
-          )}
-          {t.checkedInAt ? (
-            <button
-              disabled={pending}
-              onClick={async () => {
-                if (
-                  await confirmDialog({
-                    title: 'Undo check-in?',
-                    message: `${label} will need to be checked in again.`,
-                    action: 'Undo check-in',
-                  })
-                )
-                  act(() => undoCheckInAction(event, t.ticket), `Undid the check-in for ${label}.`)
-              }}
-              aria-label={`Undo check-in for ${label}`}
-              className={`${btn} border border-bad/40 text-bad-text hover:bg-bad/5`}
-            >
-              Undo
-            </button>
-          ) : (
+        <span className="flex items-center gap-2">
+          {/* Check in is the Desk's main action, so it stays out of the menu. */}
+          {!t.checkedInAt && (
             <button
               disabled={pending}
               onClick={() => act(() => manualCheckInAction(event, t.ticket), `Checked in ${label}.`)}
@@ -279,6 +269,78 @@ function Guest({
               {pending ? 'Checking in…' : 'Check in'}
             </button>
           )}
+          <button
+            ref={moreRef}
+            type="button"
+            popoverTarget={menuId}
+            disabled={pending}
+            aria-label={`More for ${label}`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line-strong text-ink transition-colors duration-200 hover:bg-soft disabled:opacity-60"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="19" cy="12" r="1.8" />
+            </svg>
+          </button>
+          <div
+            id={menuId}
+            popover="auto"
+            role="menu"
+            aria-label={`Actions for ${label}`}
+            onToggle={(e) => {
+              if (e.newState === 'open') placeMenu(e.currentTarget)
+            }}
+            className="inset-auto m-0 w-52 rounded-xl border border-line-strong bg-surface p-1.5 text-ink shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)]"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                hideMenu()
+                setDraft({ name: t.name, info: t.info, notes: t.notes })
+                setEditing(true)
+              }}
+              className={item}
+            >
+              Edit
+            </button>
+            {t.checkedInAt ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={async () => {
+                  hideMenu()
+                  if (await confirmDialog({ title: 'Undo check-in?', message: `${label} will need to be checked in again.`, action: 'Undo check-in' }))
+                    act(() => undoCheckInAction(event, t.ticket), `Undid the check-in for ${label}.`)
+                }}
+                className={`${item} text-bad-text`}
+              >
+                Undo check-in
+              </button>
+            ) : (
+              t.name && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={async () => {
+                    hideMenu()
+                    if (
+                      await confirmDialog({
+                        title: `Remove ${t.name}?`,
+                        message: `Ticket ${t.ticket} becomes “Not given” and their details are cleared.`,
+                        action: 'Remove',
+                      })
+                    )
+                      act(() => updateTicketAction(event, t.ticket, { name: '', info: '', notes: '', clearExtra: true }), `Ticket ${t.ticket} is free again.`)
+                  }}
+                  className={`${item} text-bad-text`}
+                >
+                  Remove name
+                </button>
+              )
+            )}
+          </div>
         </span>
       )}
     </li>
