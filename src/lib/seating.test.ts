@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanTables, findTable, nextTableId, seatedCounts, tableKey, tableName, tablesProblem } from './seating'
+import { cleanTables, findTable, nextTableId, nextTableName, seatedCounts, tableKey, tableName, tablesProblem } from './seating'
 import type { SeatTable } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -42,5 +42,14 @@ test('findTable matches by name, never the stage', () => {
 test('tableName and seatedCounts', () => {
   expect(tableName([t('t2', '4')], 't2')).toBe('4')
   expect(tableName([t('t2', '4')], 't9')).toBe('')
-  expect(seatedCounts([{ tableId: 't1' }, { tableId: 't1' }, { tableId: '' }])).toEqual(new Map([['t1', 2]]))
+  expect(seatedCounts([{ tableId: 't1' }, { tableId: 't1' }, { tableId: '' }], [t('t1', '1')])).toEqual(new Map([['t1', 2]]))
+})
+test('seatedCounts skips ids of tables that are gone, and the stage', () => {
+  const tables = [t('t1', '1'), t('t2', 'Stage', { shape: 'stage', seats: 0 })]
+  expect(seatedCounts([{ tableId: 't1' }, { tableId: 't9' }, { tableId: 't2' }], tables)).toEqual(new Map([['t1', 1]]))
+})
+test('nextTableName is the lowest number no table uses', () => {
+  expect(nextTableName([])).toBe('1')
+  expect(nextTableName([t('t1', '1'), t('t2', ' 3 '), t('t3', 'VIP')])).toBe('2')
+  expect(nextTableName([t('t1', '1'), t('t2', '2')])).toBe('3')
 })

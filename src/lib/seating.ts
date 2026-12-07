@@ -10,6 +10,14 @@ export const nextTableId = (tables: Pick<SeatTable, 'id'>[]) =>
 /** Names match without regard to case or spaces: "VIP 1" is "vip1". */
 export const tableKey = (name: string) => name.toLowerCase().replace(/\s+/g, '')
 
+/** A new table's name: the lowest number no table is called yet. */
+export function nextTableName(tables: Pick<SeatTable, 'name'>[]): string {
+  const used = new Set(tables.map((t) => tableKey(t.name)))
+  let n = 1
+  while (used.has(String(n))) n++
+  return String(n)
+}
+
 /** Trimmed names, positions kept on the plan (0 to 1), and no seats on a stage. */
 export const cleanTables = (tables: SeatTable[]): SeatTable[] =>
   tables.map((t) => ({
@@ -47,9 +55,10 @@ export const findTable = (tables: SeatTable[], name: string) =>
 /** A table's name from its id; '' for an unknown or empty id. */
 export const tableName = (tables: SeatTable[], id: string) => tables.find((t) => t.id === id)?.name ?? ''
 
-/** How many tickets sit at each table, by table id. */
-export function seatedCounts(tickets: Pick<Ticket, 'tableId'>[]): Map<string, number> {
+/** How many tickets sit at each table, by table id. An id of a table that's gone (or the stage) isn't counted. */
+export function seatedCounts(tickets: Pick<Ticket, 'tableId'>[], tables: SeatTable[]): Map<string, number> {
+  const live = new Set(tables.filter((t) => t.shape !== 'stage').map((t) => t.id))
   const counts = new Map<string, number>()
-  for (const { tableId } of tickets) if (tableId) counts.set(tableId, (counts.get(tableId) ?? 0) + 1)
+  for (const { tableId } of tickets) if (live.has(tableId)) counts.set(tableId, (counts.get(tableId) ?? 0) + 1)
   return counts
 }

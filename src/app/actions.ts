@@ -7,8 +7,8 @@ import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
-import type { Category, EventInfo, ScanOutcome } from '@/lib/types'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuest, setColumns, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import type { Category, EventInfo, ScanOutcome, SeatTable } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
 
@@ -182,4 +182,20 @@ export async function removePersonAction(name: string): Promise<ActionResult> {
     await removePerson(name)
     removals.clear() // this server signs them out at once; others within a minute
   })
+}
+
+const RELOAD = 'Something went wrong. Reload the page and try again.'
+
+/** Saves an event's whole floor plan. Guests at a table that's left out go back to not seated. Works on closed events too. */
+export async function saveTablesAction(event: string, tables: SeatTable[]): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (!Array.isArray(tables) || tables.some((t) => typeof t !== 'object' || t === null || Array.isArray(t))) return { error: RELOAD }
+  return attempt(() => setTables(event, tables.map(({ id, name, shape, seats, x, y }) => ({ id, name, shape, seats, x, y }))))
+}
+
+/** Seats one guest at a table ('' unseats). Works on closed events too. */
+export async function seatGuestAction(event: string, ticket: string, tableId: string): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (typeof tableId !== 'string') return { error: RELOAD }
+  return attempt(() => seatGuest(event, ticket, tableId))
 }

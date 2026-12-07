@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const calls: string[] = []
+let saved: unknown = null
 vi.mock('@/lib/guard', () => ({ requireStaff: async () => ({ name: 'Ana', role: 'admin' }) }))
 vi.mock('@/lib/store', () => ({
   removeTickets: vi.fn(async () => {
@@ -14,6 +15,11 @@ vi.mock('@/lib/store', () => ({
     calls.push('changeCategories')
     if (changes.some((c) => c.letter === 'X')) throw new Error('Can’t remove from Kids: K0200 given or checked in.')
   }),
+  setTables: vi.fn(async (_e: string, tables: unknown) => {
+    calls.push('setTables')
+    saved = tables
+  }),
+  seatGuest: vi.fn(async () => void calls.push('seatGuest')),
   getEvent: vi.fn(async (name: string) => ({ name, status: name === 'Closed Gala' ? 'closed' : 'open', categories: [], columns: [] })),
 }))
 
@@ -63,4 +69,25 @@ test('ticket types can’t be changed on a closed event', async () => {
   const r = await updateEventAction('Closed Gala', {}, 0, { changes: [{ letter: 'K', change: 5 }] })
   expect(r.error).toBe('This event is closed. Reopen it on the Events page to make changes.')
   expect(calls).toEqual([])
+})
+
+test('saveTablesAction refuses a list that isn’t a list of plain objects, and passes on only the table fields', async () => {
+  const { saveTablesAction } = await import('./actions')
+  const oops = 'Something went wrong. Reload the page and try again.'
+  expect((await saveTablesAction('Feast', 'x' as never)).error).toBe(oops)
+  expect((await saveTablesAction('Feast', [null] as never)).error).toBe(oops)
+  expect((await saveTablesAction('Feast', [[1]] as never)).error).toBe(oops)
+  expect(calls).toEqual([])
+  const table = { id: 't1', name: '1', shape: 'round' as const, seats: 10, x: 0.5, y: 0.5 }
+  expect((await saveTablesAction('Closed Gala', [{ ...table, sneaky: true } as never])).error).toBeUndefined()
+  expect(calls).toEqual(['setTables'])
+  expect(saved).toEqual([table])
+})
+
+test('seatGuestAction refuses a table id that isn’t text, and works on a closed event', async () => {
+  const { seatGuestAction } = await import('./actions')
+  expect((await seatGuestAction('Feast', '0001', 5 as never)).error).toBe('Something went wrong. Reload the page and try again.')
+  expect(calls).toEqual([])
+  expect((await seatGuestAction('Closed Gala', '0001', 't1')).error).toBeUndefined()
+  expect(calls).toEqual(['seatGuest'])
 })

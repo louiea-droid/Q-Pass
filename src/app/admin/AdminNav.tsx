@@ -29,6 +29,12 @@ const NAV = [
     icon: svg(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></>),
   },
   {
+    href: '/admin/seating',
+    label: 'Seating',
+    short: 'Seating',
+    icon: svg(<><circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" /></>),
+  },
+  {
     href: '/admin/events',
     label: 'Events',
     short: 'Events',
@@ -49,7 +55,7 @@ const TEAM = {
   short: 'Team',
   icon: svg(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></>),
 }
-const navFor = (owner?: boolean) => (owner ? [...NAV.slice(0, 4), TEAM, NAV[4]] : NAV)
+const navFor = (owner?: boolean) => (owner ? [...NAV.slice(0, 5), TEAM, NAV[5]] : NAV)
 
 /** Desktop: a row of links in the header. Phones and tablets: the floating TabBar at the bottom of the screen. */
 export default function AdminNav({ owner }: { owner?: boolean }) {
@@ -77,12 +83,12 @@ export default function AdminNav({ owner }: { owner?: boolean }) {
   )
 }
 
-/** The admin pages as icon tabs (six for the super admin). Floating on admin pages (phones and tablets); in the scanner footer for admins. */
+/** The admin pages as icon tabs (seven for the super admin). Floating on admin pages (phones and tablets); in the scanner footer for admins. */
 export function TabBar({ className = '', owner }: { className?: string; owner?: boolean }) {
   const path = usePathname()
   const current = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href))
   return (
-    <nav aria-label="Admin" className={`grid ${owner ? 'grid-cols-6' : 'grid-cols-5'} gap-1 rounded-2xl border border-line-strong bg-surface/90 p-1.5 backdrop-blur-md ${className}`}>
+    <nav aria-label="Admin" className={`grid ${owner ? 'grid-cols-7' : 'grid-cols-6'} gap-1 rounded-2xl border border-line-strong bg-surface/90 p-1.5 backdrop-blur-md ${className}`}>
       {navFor(owner).map((n) => {
         const on = current(n.href)
         return (

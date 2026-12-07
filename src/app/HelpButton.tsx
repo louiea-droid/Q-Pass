@@ -91,6 +91,16 @@ const ADMIN: Topic[] = [
     ],
   },
   {
+    q: 'Seat guests at tables',
+    steps: [
+      'On Seating, add round or long tables and drag them to where they are in the room. Add a Stage to show the front.',
+      'Click a table to rename it, change its seats, or add guests by name or ticket number. Guests already at another table move.',
+      'Not seated yet lists everyone with a name and no table. Select a table, then tap “Seat here”.',
+      'A table can take more guests than seats. It then shows in red, like 11/10.',
+      'The Desk and the scanner show each guest’s table.',
+    ],
+  },
+  {
     q: 'Print the QR codes',
     steps: [
       'On QR codes, download one ticket’s code, or all of them as a zip file to print.',
