@@ -12,6 +12,7 @@ test('columnsProblem', () => {
   expect(columnsProblem([col('c1', 'Phone'), col('c2', 'phone')])).toBe('Two columns are both called phone.')
   expect(columnsProblem([col('c1', 'address')])).toBe('Address is already a column.')
   expect(columnsProblem([col('c1', 'Notes')])).toBe('Note is already a column.')
+  expect(columnsProblem([col('c1', 'table')])).toBe('Table is already a column.')
   expect(columnsProblem([col('c1', 'x'.repeat(31))])).toBe('Keep column names to 30 characters.')
   expect(columnsProblem(Array.from({ length: 11 }, (_, i) => col(`c${i + 1}`, `Col ${i}`)))).toBe('Up to 10 extra columns.')
   expect(columnsProblem([col('c1', 'Phone'), col('c2', 'Table no.')])).toBeNull()

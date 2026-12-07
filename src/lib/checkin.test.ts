@@ -4,10 +4,10 @@ import type { EventInfo, Ticket } from './types'
 
 const event: EventInfo = {
   name: 'TAC Thanksgiving 2026', date: '2026-11-26', venue: 'Hall', details: '',
-  ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [], columns: [],
+  ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [], columns: [], tables: [],
 }
 const blank = (ticket: string, name = ''): Ticket =>
-  ({ ticket, name, info: '', notes: '', extra: {}, checkedInAt: '', checkedInBy: '', method: '' })
+  ({ ticket, name, info: '', notes: '', extra: {}, tableId: '', checkedInAt: '', checkedInBy: '', method: '' })
 const base = { event, now: '2026-11-26T09:00:00.000Z', staffName: 'Maria', method: 'QR' as const }
 
 test('wrong_event names the other event and writes nothing', () => {

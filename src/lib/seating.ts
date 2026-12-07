@@ -1,0 +1,51 @@
+import type { SeatTable, Ticket } from './types'
+
+export const MAX_TABLES = 200
+export const MAX_SEATS = 50
+
+/** "t1", "t2"…: one more than the highest so far, so a removed table's id is never handed to a new one. */
+export const nextTableId = (tables: Pick<SeatTable, 'id'>[]) =>
+  `t${Math.max(0, ...tables.map((t) => Number(t.id.slice(1)) || 0)) + 1}`
+
+/** Names match without regard to case or spaces: "VIP 1" is "vip1". */
+export const tableKey = (name: string) => name.toLowerCase().replace(/\s+/g, '')
+
+/** Trimmed names, and positions kept on the plan (0 to 1). */
+export const cleanTables = (tables: SeatTable[]): SeatTable[] =>
+  tables.map((t) => ({ ...t, name: t.name.trim(), x: Math.min(1, Math.max(0, t.x)), y: Math.min(1, Math.max(0, t.y)) }))
+
+/** What's wrong with this list of tables, in words for the admin; null when it's fine. */
+export function tablesProblem(tables: SeatTable[]): string | null {
+  if (tables.length > MAX_TABLES) return `Up to ${MAX_TABLES} tables.`
+  // Ids and shapes come from the app, never from typing: anything else means a stale or crafted request.
+  const ids = tables.map((t) => t.id)
+  if (
+    ids.some((id) => typeof id !== 'string' || !/^t\d+$/.test(id)) || new Set(ids).size !== ids.length ||
+    tables.some((t) => !['round', 'long', 'stage'].includes(t.shape))
+  ) return 'Something went wrong with the tables. Reload the page and try again.'
+  const seen = new Set<string>()
+  for (const t of cleanTables(tables)) {
+    if (t.shape === 'stage') continue
+    if (!t.name) return 'Every table needs a name.'
+    if (t.name.length > 30) return 'Keep table names to 30 characters.'
+    if (!Number.isInteger(t.seats) || t.seats < 1 || t.seats > MAX_SEATS) return `A table has 1 to ${MAX_SEATS} seats.`
+    const key = tableKey(t.name)
+    if (seen.has(key)) return `Two tables are both called ${t.name}.`
+    seen.add(key)
+  }
+  return null
+}
+
+/** The table with this name (any case or spacing); never the stage. */
+export const findTable = (tables: SeatTable[], name: string) =>
+  tables.find((t) => t.shape !== 'stage' && tableKey(t.name) === tableKey(name))
+
+/** A table's name from its id; '' for an unknown or empty id. */
+export const tableName = (tables: SeatTable[], id: string) => tables.find((t) => t.id === id)?.name ?? ''
+
+/** How many tickets sit at each table, by table id. */
+export function seatedCounts(tickets: Pick<Ticket, 'tableId'>[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const { tableId } of tickets) if (tableId) counts.set(tableId, (counts.get(tableId) ?? 0) + 1)
+  return counts
+}

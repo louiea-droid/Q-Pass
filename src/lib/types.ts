@@ -9,6 +9,9 @@ export type Category = { name: string; letter: string; from: string; to: string 
 /** An extra guest column the admin named (Phone, Table no.). Values live in Ticket.extra under `id`, so renaming keeps them. */
 export type GuestColumn = { id: string; name: string }
 
+/** A table (or the stage) on the event's floor plan. x and y are 0-1 fractions of the plan's width and height: the table's centre. A stage is named 'Stage' with 0 seats. */
+export type SeatTable = { id: string; name: string; shape: 'round' | 'long' | 'stage'; seats: number; x: number; y: number }
+
 export type EventInfo = {
   name: string
   date: string
@@ -21,6 +24,8 @@ export type EventInfo = {
   categories: Category[]
   /** Extra guest columns, after Name and Address. */
   columns: GuestColumn[]
+  /** Tables on the floor plan. */
+  tables: SeatTable[]
 }
 
 export type Ticket = {
@@ -30,6 +35,8 @@ export type Ticket = {
   notes: string
   /** Values of the event's extra columns, by column id. */
   extra: Record<string, string>
+  /** Id of the table this guest sits at; '' when not seated. */
+  tableId: string
   checkedInAt: string
   checkedInBy: string
   method: '' | 'QR' | 'manual'
@@ -58,6 +65,8 @@ export type ScanOutcome = {
   ticket?: string
   name?: string
   message: string
+  /** The guest's table name, when seated. */
+  table?: string
   checkedInAt?: string
   checkedInBy?: string
   /** Set when this name holds several tickets: how many of them are checked in. */

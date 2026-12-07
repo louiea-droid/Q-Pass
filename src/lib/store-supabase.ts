@@ -56,6 +56,7 @@ const toEvent = (r: Row): EventInfo => ({
   name: String(r.name), date: String(r.date ?? ''), venue: String(r.venue ?? ''), details: String(r.details ?? ''),
   ticketFrom: String(r.ticket_from), ticketTo: String(r.ticket_to), status: r.status === 'closed' ? 'closed' : 'open',
   categories: Array.isArray(r.categories) ? (r.categories as Category[]) : [],
+  tables: [],
   columns: Array.isArray(r.columns) ? (r.columns as GuestColumn[]) : [],
 })
 
@@ -281,6 +282,7 @@ export async function deleteEvent(name: string): Promise<void> {
 const toTicket = (r: Row): Ticket => ({
   ticket: String(r.ticket), name: String(r.name ?? ''), info: String(r.info ?? ''), notes: String(r.notes ?? ''),
   extra: r.extra && typeof r.extra === 'object' ? (r.extra as Record<string, string>) : {},
+  tableId: '',
   checkedInAt: r.checked_in_at ? String(r.checked_in_at) : '', checkedInBy: String(r.checked_in_by ?? ''),
   method: r.method === 'QR' || r.method === 'manual' ? r.method : '',
 })
@@ -360,7 +362,7 @@ export async function checkIn(args: {
   method: 'QR' | 'manual'
 }): Promise<ScanOutcome> {
   // The event's status is checked inside check_in (one trip per scan); until then treat it as open.
-  const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [], columns: [] }
+  const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [], columns: [], tables: [] }
   let parsed = args.method === 'QR' ? parsePayload(args.payload ?? '', args.event) : null
   // "Fest-B-0001" read the old dashed way (Fest, ticket B0001) is really event "Fest-B"'s ticket if that event exists.
   // Only such codes pay for this lookup; every other scan stays one trip.
