@@ -37,7 +37,6 @@ export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <EventPicker events={pickableEvents(events, event.name)} value={event.name} />
           <ScannerShare />
           <a
             href={`/api/export?event=${encodeURIComponent(event.name)}`}
@@ -48,6 +47,7 @@ export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>)
             </svg>
             Download list
           </a>
+          <EventPicker events={pickableEvents(events, event.name)} value={event.name} />
         </div>
       </div>
       <Desk key={event.name} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} tables={event.tables} owner={staff.owner} />

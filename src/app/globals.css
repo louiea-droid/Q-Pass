@@ -26,6 +26,10 @@
   --on-flag: #ffffff;
   --note: #fff7e0;
   --note-ink: #5c4508;
+  --hero: #263746; /* the dark panel (Desk: Arrived, the guest card), dark in both themes */
+  --hero-ink: #ffffff;
+  --hero-muted: #d5dee5;
+  --hero-line: #33475a;
 }
 
 /* Dark: set by the theme switch, or the device setting (see layout.tsx). */
@@ -46,6 +50,10 @@
     --bad-text: #fca5a5;
     --note: #2e2a14;
     --note-ink: #f3dfa6;
+    --hero: #1f2e3b;
+    --hero-ink: #eef2f4;
+    --hero-muted: #a9b8c5;
+    --hero-line: #33475a;
 }
 
 @theme inline {
@@ -84,6 +92,10 @@
   --color-on-flag: var(--on-flag);
   --color-note: var(--note);
   --color-note-ink: var(--note-ink);
+  --color-hero: var(--hero);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
   --font-sans: var(--font-jakarta);
 }
 

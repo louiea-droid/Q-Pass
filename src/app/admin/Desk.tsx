@@ -6,7 +6,7 @@ import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/displ
 import type { Category, LogEntry, LogResult, SeatTable, Ticket } from '@/lib/types'
 import GuestList from './GuestList'
 import SeatingView from '../seating/SeatingView'
-import { seatingGuests } from '@/lib/seating'
+import { seatingGuests, tablesTonight } from '@/lib/seating'
 import { removePersonAction } from '../actions'
 import { confirmDialog } from '../confirm'
 import { toast } from '../toast'
@@ -120,7 +120,7 @@ export default function Desk({
         </p>
       )}
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
-      <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} />
+      <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} tables={tables} tickets={tickets} onTable={showTable} />
       <div className="flex flex-wrap items-start gap-5">
         {/* On a phone this column dissolves so the Room map can go last, after Live activity and Check-ins by person. */}
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 max-sm:contents">
@@ -237,50 +237,119 @@ export default function Desk({
   )
 }
 
-/** One arrivals count: every ticket counts, named or not (a ticket with no name just wasn't given out by name). */
+const n = (v: number) => v.toLocaleString('en')
+
+/** The dashboard tiles. One arrivals count: every ticket counts, named or not (a ticket with no name just wasn't given
+ *  out by name). Then, when the event has tables, empty tables and free seats, counted from who has arrived. */
 function Arrivals({
   stats,
   error,
   perCategory,
+  tables,
+  tickets,
+  onTable,
 }: {
   stats: Pick<Stats, 'total' | 'checkedIn'>
   error: string
   perCategory: ReturnType<typeof categoryCounts>
+  tables: SeatTable[]
+  tickets: Ticket[]
+  onTable: (id: string) => void
 }) {
   const { total, checkedIn } = stats
   const pct = total ? Math.round((checkedIn / total) * 100) : 0
-  const tile = 'flex min-w-0 flex-1 flex-col gap-1 rounded-2xl border border-line bg-surface p-3 sm:p-4'
-  // Small tiles: two to a row on a phone (wrapping), so big numbers like 1,000 keep their room; one row from sm up.
-  const small = `${tile} basis-[calc(50%-0.375rem)] sm:basis-0`
-  const n = (v: number) => v.toLocaleString('en')
+  const tonight = useMemo(() => tablesTonight(tables, tickets), [tables, tickets])
+  const [open, setOpen] = useState<'empty' | 'free' | null>(null)
+  const tile = 'flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4'
+  const label = 'text-sm leading-tight font-semibold wrap-anywhere text-muted'
+  const big = 'text-3xl font-extrabold text-ink tabular-nums'
+  const list =
+    open === 'empty'
+      ? tonight.empty.map((t) => ({ id: t.id, text: `Table ${t.name}` }))
+      : open === 'free'
+        ? tonight.free.map((f) => ({ id: f.table.id, text: `Table ${f.table.name}: ${f.free} free` }))
+        : []
+  const toggle = (k: 'empty' | 'free') => setOpen((o) => (o === k ? null : k))
+  const chevron = (on: boolean) => (
+    <svg className={`shrink-0 transition-transform duration-200 ${on ? 'rotate-180' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
   return (
-    <section aria-label="Arrivals" className="flex flex-col gap-2">
-      {/* Phone: Arrived across the top, the rest two to a row below. From sm: one row. */}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className={`${tile} sm:flex-[2_1_0]`}>
-          <span className="text-sm font-semibold text-muted">Arrived</span>
-          <p className="text-muted">
-            <strong className="text-4xl font-extrabold text-ink tabular-nums">{n(checkedIn)}</strong> of {n(total)} tickets
+    <section aria-label="Tonight at a glance" className="flex flex-col gap-2">
+      {/* Phone: two to a row, Arrived across the top. Computers: six columns. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <div className="col-span-2 flex min-w-0 flex-col gap-2 rounded-2xl bg-hero p-4 text-hero-ink">
+          <span className="text-sm font-semibold text-hero-muted">Arrived</span>
+          <p className="text-hero-muted">
+            <strong className="text-4xl font-extrabold text-accent tabular-nums">{n(checkedIn)}</strong> of {n(total)} People
           </p>
-          <div role="progressbar" aria-label="Arrived" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2.5 overflow-hidden rounded-full bg-soft">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+          <div role="progressbar" aria-label="Arrived" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2.5 overflow-hidden rounded-full bg-hero-line">
+            <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <div className="flex flex-wrap gap-3 sm:contents">
-          <div className={small}>
-            <span className="text-sm leading-tight font-semibold text-muted">Not here yet</span>
-            <strong className="text-3xl font-extrabold tabular-nums">{n(total - checkedIn)}</strong>
+        <div className={tile}>
+          <span className={label}>Not Arrived</span>
+          <strong className={big}>{n(total - checkedIn)}</strong>
+        </div>
+        {perCategory.map((c) => (
+          <div key={c.letter} className={tile}>
+            <span className={label}>{c.name}</span>
+            <p className="text-muted">
+              <strong className={big}>{n(c.here)}</strong> / {n(c.total)}
+            </p>
           </div>
-          {perCategory.map((c) => (
-            <div key={c.letter} className={small}>
-              <span className="text-sm leading-tight font-semibold wrap-anywhere text-muted">{c.name}</span>
-              <p className="text-muted">
-                <strong className="text-3xl font-extrabold text-ink tabular-nums">{n(c.here)}</strong> / {n(c.total)}
-              </p>
+        ))}
+        {tonight.count > 0 && (
+          <>
+            <div className={tile}>
+              <span className={label}>Tables</span>
+              <strong className={big}>{n(tonight.count)}</strong>
             </div>
-          ))}
-        </div>
+            <button
+              type="button"
+              aria-expanded={open === 'empty'}
+              onClick={() => toggle('empty')}
+              className={`col-span-2 flex min-w-0 cursor-pointer items-center gap-4 rounded-2xl border-2 bg-note p-4 text-left text-note-ink transition-colors duration-200 lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}
+            >
+              <strong className="text-4xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{tonight.empty.length === 1 ? 'table empty' : 'tables empty'}</span>
+                <span className="block text-sm">None of their guests has arrived yet</span>
+              </span>
+              {chevron(open === 'empty')}
+            </button>
+            <button
+              type="button"
+              aria-expanded={open === 'free'}
+              onClick={() => toggle('free')}
+              className={`col-span-2 flex min-w-0 cursor-pointer items-center gap-4 rounded-2xl border-2 bg-surface p-4 text-left transition-colors duration-200 hover:bg-soft lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}
+            >
+              <strong className="text-4xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{tonight.free.length === 1 ? 'table with free seats' : 'tables with free seats'}</span>
+                <span className="block text-sm text-muted">{n(tonight.freeSeats)} seats free right now, for walk-ins</span>
+              </span>
+              {chevron(open === 'free')}
+            </button>
+          </>
+        )}
       </div>
+      {open &&
+        (list.length ? (
+          // A table here opens the room map with that table lit up.
+          <ul aria-label={open === 'empty' ? 'Empty tables' : 'Tables with free seats'} className="flex flex-wrap gap-2">
+            {list.map((x) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => onTable(x.id)} className="h-9 cursor-pointer rounded-full bg-soft px-3.5 text-sm font-semibold transition-colors duration-200 hover:bg-primary hover:text-primary-ink">
+                  {x.text}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">{open === 'empty' ? 'Every table has someone here.' : 'Every table is full.'}</p>
+        ))}
       {error && <p className="text-sm text-bad-text">Last update failed. Showing the latest numbers we have.</p>}
     </section>
   )
