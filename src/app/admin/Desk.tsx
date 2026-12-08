@@ -121,31 +121,17 @@ export default function Desk({
       )}
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} tables={tables} tickets={tickets} onTable={showTable} />
-      {/* Top to bottom: tiles, Find a guest (with the picked guest's card), Room map, then activity and check-ins side by side. */}
-      <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
-      {tables.length > 0 && (
-        <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
-            Room map
-            <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </summary>
-          <div className="mt-3">
-            <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
-          </div>
-        </details>
-      )}
-      <div className="flex flex-wrap items-start gap-4">
-        <section aria-labelledby="live" className="flex min-w-0 flex-[2_1_400px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
+      {/* Top to bottom: tiles, activity and check-ins, Find a guest (with the picked guest's card), Room map. */}
+      {/* Two cards of one size, side by side on a computer; each scrolls inside when it fills up. */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <section aria-labelledby="live" className="flex h-60 min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="live" className="text-lg font-extrabold">
               Live activity
             </h2>
             {stats && stats.recent.length > 0 && <span className="text-[13px] text-muted">Latest {Math.min(stats.recent.length, 12)}</span>}
           </div>
-          {/* Tall enough for all 12 on a laptop; capped and scrolling inside beyond that. */}
-          <div className="thin-scroll -mr-2 max-h-168 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
+          <div className="thin-scroll -mr-2 min-h-0 flex-1 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
           {!stats ? (
             <p className="text-sm text-muted">Loading…</p>
           ) : stats.recent.length === 0 ? (
@@ -159,25 +145,24 @@ export default function Desk({
                 // Ticket number under a name, so the same guest scanned twice is easy to spot.
                 const ref = [name && `Ticket ${r.ticket}`, r.method === 'manual' && 'Typed in'].filter(Boolean).join(' · ')
                 return (
-                  // Two tight lines that line up across the row: name | time, then what happened | who did it.
-                  <li key={`${r.time}-${i}`} className="flex items-start gap-2.5 border-b border-line py-1.5 last:border-0">
-                    <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${ok ? 'bg-ok' : r.result === 'undone' ? 'bg-line-strong' : 'bg-bad'}`} aria-hidden="true" />
-                    <span className="flex min-w-0 flex-1 flex-col text-sm leading-5">
-                      <strong className="truncate font-bold">{label}</strong>
+                  // One line each: name, what happened, who, when.
+                  <li key={`${r.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1 text-sm last:border-0">
+                    <span className={`size-2.5 shrink-0 rounded-full ${ok ? 'bg-ok' : r.result === 'undone' ? 'bg-line-strong' : 'bg-bad'}`} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate">
+                      <strong className="font-bold">{label}</strong>
                       {(ref || !ok) && (
-                        <span className="truncate text-[13px] text-muted">
+                        <span className="text-[13px] text-muted">
+                          {' · '}
                           {!ok && <span className={`font-semibold ${r.result === 'undone' ? 'text-ink' : 'text-bad-text'}`}>{RESULT_TEXT[r.result]}</span>}
                           {!ok && ref && ' · '}
                           {ref}
                         </span>
                       )}
                     </span>
-                    <span className="flex shrink-0 flex-col items-end text-[13px] leading-5">
-                      <time dateTime={r.time} className="font-semibold tabular-nums">
-                        {time(r.time)}
-                      </time>
-                      <span className="max-w-32 truncate text-muted">by {r.staffName || 'Unknown'}</span>
-                    </span>
+                    <span className="max-w-28 shrink-0 truncate text-[13px] text-muted">{r.staffName || 'Unknown'}</span>
+                    <time dateTime={r.time} className="shrink-0 text-[13px] font-semibold tabular-nums">
+                      {time(r.time)}
+                    </time>
                   </li>
                 )
               })}
@@ -186,7 +171,7 @@ export default function Desk({
           </div>
         </section>
 
-        <section aria-labelledby="team" className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
+        <section aria-labelledby="team" className="flex h-60 min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
           <h2 id="team" className="text-lg font-extrabold">
             Check-ins by person
           </h2>
@@ -195,7 +180,7 @@ export default function Desk({
           ) : stats.perStaff.length === 0 ? (
             <p className="text-sm text-muted">Nobody has checked anyone in yet.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="thin-scroll -mr-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-3">
               {mergeStaff(stats.perStaff).map((s) => (
                 <li key={s.name} className="flex items-center justify-between gap-3 text-[15px]">
                   <span className="min-w-0 flex-1 truncate">{s.name || 'Unknown'}</span>
@@ -229,6 +214,20 @@ export default function Desk({
           )}
         </section>
       </div>
+      <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
+      {tables.length > 0 && (
+        <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
+            Room map
+            <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className="mt-3">
+            <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
+          </div>
+        </details>
+      )}
     </>
   )
 }
@@ -256,9 +255,9 @@ function Arrivals({
   const pct = total ? Math.round((checkedIn / total) * 100) : 0
   const tonight = useMemo(() => tablesTonight(tables, tickets), [tables, tickets])
   const [open, setOpen] = useState<'empty' | 'free' | null>(null)
-  const tile = 'flex min-w-0 flex-col gap-1 rounded-2xl border border-line bg-surface p-3.5'
-  const label = 'text-sm leading-tight font-semibold wrap-anywhere text-muted'
-  const big = 'text-3xl font-extrabold text-ink tabular-nums'
+  const tile = 'flex min-w-0 flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5'
+  const label = 'text-xs leading-tight font-semibold wrap-anywhere text-muted'
+  const big = 'text-2xl font-extrabold text-ink tabular-nums'
   const list =
     open === 'empty'
       ? tonight.empty.map((t) => ({ id: t.id, text: `Table ${t.name}` }))
@@ -292,13 +291,13 @@ function Arrivals({
   return (
     <section aria-label="Tonight at a glance" className="flex flex-col gap-2">
       {/* Phone: two to a row, Arrived across the top. Computers: six columns. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <div className="col-span-2 flex min-w-0 flex-col gap-2 rounded-2xl bg-hero p-3.5 text-hero-ink">
-          <span className="text-sm font-semibold text-hero-muted">Arrived</span>
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-6">
+        <div className="col-span-2 flex min-w-0 flex-col gap-1 rounded-xl bg-hero px-3 py-2.5 text-hero-ink">
+          <span className="text-xs font-semibold text-hero-muted">Arrived</span>
           <p className="text-hero-muted">
-            <strong className="text-4xl font-extrabold text-accent tabular-nums">{n(checkedIn)}</strong> of {n(total)} People
+            <strong className="text-2xl font-extrabold text-accent tabular-nums">{n(checkedIn)}</strong> of {n(total)} People
           </p>
-          <div role="progressbar" aria-label="Arrived" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2.5 overflow-hidden rounded-full bg-hero-line">
+          <div role="progressbar" aria-label="Arrived" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-hero-line">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
         </div>
@@ -320,23 +319,23 @@ function Arrivals({
               <span className={label}>Tables</span>
               <strong className={big}>{n(tonight.count)}</strong>
             </div>
-            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-note p-3.5 text-note-ink lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}>
-              <button type="button" aria-expanded={open === 'empty'} onClick={() => toggle('empty')} className="flex min-w-0 cursor-pointer items-center gap-4 text-left">
-                <strong className="text-4xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
+            <div className={`col-span-2 flex min-w-0 flex-col gap-2.5 self-start rounded-xl border-2 bg-note px-3 py-2 text-note-ink lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}>
+              <button type="button" aria-expanded={open === 'empty'} onClick={() => toggle('empty')} className="flex min-w-0 cursor-pointer items-center gap-3 text-left">
+                <strong className="text-2xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold">{tonight.empty.length === 1 ? 'table empty' : 'tables empty'}</span>
-                  <span className="block text-sm">None of their guests has arrived yet</span>
+                  <span className="block text-xs">None of their guests has arrived yet</span>
                 </span>
                 {chevron(open === 'empty')}
               </button>
               {open === 'empty' && chips}
             </div>
-            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-surface p-3.5 lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}>
-              <button type="button" aria-expanded={open === 'free'} onClick={() => toggle('free')} className="flex min-w-0 cursor-pointer items-center gap-4 text-left">
-                <strong className="text-4xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
+            <div className={`col-span-2 flex min-w-0 flex-col gap-2.5 self-start rounded-xl border-2 bg-surface px-3 py-2 lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}>
+              <button type="button" aria-expanded={open === 'free'} onClick={() => toggle('free')} className="flex min-w-0 cursor-pointer items-center gap-3 text-left">
+                <strong className="text-2xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold">{tonight.free.length === 1 ? 'table with free seats' : 'tables with free seats'}</span>
-                  <span className="block text-sm text-muted">{n(tonight.freeSeats)} seats free right now, for walk-ins</span>
+                  <span className="block text-xs text-muted">{n(tonight.freeSeats)} seats free right now, for walk-ins</span>
                 </span>
                 {chevron(open === 'free')}
               </button>
