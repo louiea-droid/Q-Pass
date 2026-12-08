@@ -160,7 +160,7 @@ export default function SeatingPlan({
     {/* Computers: Not seated | map | the open table. Phones: map, the open table, then Not seated. */}
     <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
       <div className={`order-3 lg:order-0 ${side}`}>
-        <NotSeated guests={notSeated} sizes={groupCounts(guests)} chosen={chosen} onSeat={seatAt} />
+        <NotSeated guests={guests} notSeated={notSeated} seat={seat} tables={tables} sizes={groupCounts(guests)} chosen={chosen} onSeat={seatAt} />
       </div>
 
       <section aria-label="Floor plan" className="order-1 flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-3 sm:p-4 lg:order-0">
@@ -242,9 +242,7 @@ export default function SeatingPlan({
             key={chosen.id}
             table={chosen}
             guests={guests}
-            notSeated={notSeated}
             seat={seat}
-            tables={tables}
             count={counts.get(chosen.id) ?? 0}
             onChange={(patch) => change(chosen.id, patch)}
             onDelete={() => remove(chosen)}
@@ -264,9 +262,7 @@ export default function SeatingPlan({
 type PanelProps = {
   table: SeatTable
   guests: Ticket[]
-  notSeated: Ticket[]
   seat: Record<string, string>
-  tables: SeatTable[]
   count: number
   onChange: (patch: Partial<SeatTable>) => Promise<boolean>
   onDelete: () => void
@@ -274,10 +270,9 @@ type PanelProps = {
 }
 
 /** The side panel for the selected table: its guests, its settings, and deleting it. */
-function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, onDelete, onSeat }: PanelProps) {
-  const [query, setQuery] = useState('')
+function TablePanel({ table, guests, seat, count, onChange, onDelete, onSeat }: PanelProps) {
   const here = guests.filter((g) => seat[g.ticket] === table.id)
-  const found = query.trim() ? guests.filter((g) => seat[g.ticket] !== table.id && matchTicket(g, query, 'all')).slice(0, 8) : notSeated.slice(0, 8)
+
 
   /** Saves a field when it loses focus; puts the old value back if the save is refused. */
   const commit = (field: 'name' | 'seats', old: string) => async (e: React.FocusEvent<HTMLInputElement>) => {
@@ -363,52 +358,6 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
         )}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <h3 id="add-guest" className={heading}>
-          Add guest
-        </h3>
-        <input aria-labelledby="add-guest" type="search" value={query} onChange={(e) => setQuery(dropTicketDash(e.target.value))} placeholder="Name or ticket number" autoComplete="off" className={input} />
-        {query.trim() && !found.length && <p className="text-sm text-muted">No guest with a name matches.</p>}
-        {found.length > 0 && (
-          <div className="flex flex-col gap-1">
-            {!query.trim() && <p className="text-xs font-semibold text-muted">Not seated yet</p>}
-            {/* Name on top; ticket and where they sit now under it; what a click does on the right. */}
-            <ul className="flex flex-col divide-y divide-line">
-              {found.map((g) => {
-                const at = tableName(tables, seat[g.ticket] ?? '')
-                return (
-                  <li key={g.ticket}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSeat([g.ticket], table.id)
-                        setQuery('')
-                      }}
-                      aria-label={`${at ? 'Move' : 'Add'} ${g.name} (${g.ticket}) ${at ? `from Table ${at} to` : 'to'} Table ${table.name}`}
-                      className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors duration-200 hover:bg-soft"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-sm font-semibold">{g.name}</span>
-                        <span className="truncate text-xs text-muted tabular-nums">
-                          {g.ticket} · {at ? `At Table ${at}` : 'Not seated'}
-                        </span>
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-1 text-xs font-bold whitespace-nowrap ${
-                          at ? 'bg-note text-note-ink' : 'bg-primary text-primary-ink'
-                        }`}
-                      >
-                        {at ? 'Move here' : 'Add'}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )}
-      </div>
-
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <h3 className={heading}>Table settings</h3>
         <div className="flex gap-2.5">
@@ -464,46 +413,57 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
 }
 
 type NotSeatedProps = {
+  /** Everyone with a name; searching can find guests seated elsewhere, to move them. */
   guests: Ticket[]
-  /** Tickets per name in the whole event, for "2 of 5 left". */
+  notSeated: Ticket[]
+  seat: Record<string, string>
+  tables: SeatTable[]
+  /** Tickets per name in the whole event, for "2 of 5". */
   sizes: Map<string, { total: number }>
   chosen: SeatTable | null
   onSeat: (tickets: string[], tableId: string) => void
 }
 
 /**
- * Guests with a name and no table, one row per name: a family's tickets seat together. Seat puts them at the table
- * open on the right; a row can also be dragged onto the map.
+ * The one place to put guests at the open table. Empty search: everyone not seated, a family as one row.
+ * Typing also finds guests seated elsewhere (Move here); searching one ticket number moves just that ticket.
+ * A row can also be dragged onto a table on the map.
  */
-function NotSeated({ guests, sizes, chosen, onSeat }: NotSeatedProps) {
+function NotSeated({ guests, notSeated, seat, tables, sizes, chosen, onSeat }: NotSeatedProps) {
   const [query, setQuery] = useState('')
-  const matches = families(guests).filter((f) => f.tickets.some((g) => matchTicket(g, query, 'all')))
   const target = chosen && chosen.shape !== 'stage' ? chosen : null
+  const q = query.trim()
+  const rows = families(q ? guests.filter((g) => seat[g.ticket] !== target?.id && matchTicket(g, query, 'all')) : notSeated)
   return (
     <section aria-labelledby="not-seated" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <h2 id="not-seated" className="text-lg font-extrabold">
-        Not seated <span className="text-sm font-semibold text-note-ink">{guests.length}</span>
+      <h2 id="not-seated" className="flex items-baseline justify-between gap-2 text-lg font-extrabold">
+        Not seated <span className="text-sm font-semibold text-note-ink tabular-nums">{notSeated.length}</span>
       </h2>
-      {guests.length > 0 && !target && <p className="text-sm text-muted">Open a table on the map, then click Seat. Or drag a name onto a table.</p>}
-      {guests.length > 0 && (
-        <input
-          type="search"
-          aria-label="Search guests who aren’t seated"
-          value={query}
-          onChange={(e) => setQuery(dropTicketDash(e.target.value))}
-          placeholder="Name or ticket number"
-          autoComplete="off"
-          className={input}
-        />
-      )}
-      {guests.length === 0 ? (
+      <input
+        type="search"
+        aria-label="Find a guest by name or ticket number"
+        value={query}
+        onChange={(e) => setQuery(dropTicketDash(e.target.value))}
+        placeholder="Name or ticket number"
+        autoComplete="off"
+        className={input}
+      />
+      <p className="text-xs text-muted">
+        {target ? `Adding to Table ${target.name}. Search to move someone from another table.` : 'Open a table on the map to add guests to it, or drag a name onto a table.'}
+      </p>
+      {!q && !notSeated.length ? (
         <p className="text-sm text-muted">Everyone with a name has a table.</p>
+      ) : !rows.length ? (
+        <p className="text-sm text-muted">No guest matches.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
-          {matches.slice(0, LIST_MAX).map((f) => {
+          {rows.slice(0, LIST_MAX).map((f) => {
             const list = f.tickets.map((g) => g.ticket)
             const total = sizes.get(groupKey(f.name))?.total ?? list.length
+            const at = [...new Set(list.map((t) => tableName(tables, seat[t] ?? '')).filter(Boolean))]
+            const where = at.length ? `At Table ${at.join(', ')}` : 'Not seated'
             const who = list.length > 1 ? `${f.name} (${list.length} tickets)` : `${f.name} (${list[0]})`
+            const action = at.length ? 'Move here' : 'Add'
             return (
               <li
                 key={list[0]}
@@ -512,35 +472,34 @@ function NotSeated({ guests, sizes, chosen, onSeat }: NotSeatedProps) {
                   e.dataTransfer.setData(GUEST_DRAG, list.join(','))
                   e.dataTransfer.effectAllowed = 'move'
                 }}
-                className="flex min-h-10 cursor-grab items-center gap-2 py-1 active:cursor-grabbing"
+                className="flex cursor-grab items-center gap-2 py-1.5 active:cursor-grabbing"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[15px]">
+                  <span className="truncate text-sm font-semibold">
                     {f.name}
-                    {total > 1 && (
-                      <span className="ml-1.5 text-sm font-bold text-ink">
-                        {list.length === total ? `· ${total} tickets` : `· ${list.length} of ${total} left`}
-                      </span>
-                    )}
+                    {total > 1 && <span className="ml-1.5 text-xs font-bold text-muted">{list.length === total ? `${total} tickets` : `${list.length} of ${total}`}</span>}
                   </span>
-                  <span className="truncate text-sm font-semibold text-muted tabular-nums">{list.join(', ')}</span>
+                  <span className="truncate text-xs text-muted tabular-nums">
+                    {list.join(', ')} · {where}
+                  </span>
                 </span>
                 <button
                   type="button"
                   disabled={!target}
                   onClick={() => target && onSeat(list, target.id)}
-                  aria-label={target ? `Seat ${who} at Table ${target.name}` : `Seat ${who}: open a table first`}
-                  className="h-8 shrink-0 cursor-pointer rounded-lg border border-line-strong px-3 text-sm font-semibold transition-colors duration-200 hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label={target ? `${action === 'Add' ? 'Add' : 'Move'} ${who} to Table ${target.name}` : `${action} ${who}: open a table first`}
+                  className={`h-7 shrink-0 cursor-pointer rounded-md px-2.5 text-xs font-bold whitespace-nowrap transition-opacity duration-200 hover:opacity-85 disabled:cursor-not-allowed disabled:bg-soft disabled:text-muted ${
+                    at.length ? 'bg-note text-note-ink' : 'bg-primary text-primary-ink'
+                  }`}
                 >
-                  Seat
+                  {action}
                 </button>
               </li>
             )
           })}
         </ul>
       )}
-      {matches.length > LIST_MAX && <p className="text-sm text-muted">{matches.length - LIST_MAX} more. Search to find them.</p>}
-      {guests.length > 0 && !matches.length && <p className="text-sm text-muted">No one matches.</p>}
+      {rows.length > LIST_MAX && <p className="text-sm text-muted">{rows.length - LIST_MAX} more. Search to find them.</p>}
     </section>
   )
 }
