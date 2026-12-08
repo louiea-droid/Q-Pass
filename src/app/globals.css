@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Collapsed admin sidebar: set on <html> by the head script in layout.tsx and by SidebarToggle. */
+@custom-variant collapsed (&:where([data-sidebar=collapsed] *));
+
 /* Graphite and slate with a lime accent; green/red stay reserved for scan results. */
 :root {
   --paper: #f3f5f4;
@@ -17,12 +20,16 @@
   --accent: #a8f06a; /* lime: fills only, always with --accent-ink text (too pale for text on white) */
   --accent-ink: #1b1c1f;
   --ok: #17804a;
-  --ok-text: #17804a;
+  --ok-text: #11683c; /* darker than --ok: stays 4.5:1 on the light green pills (bg-ok/10) */
   --bad-text: #c4302b;
   --bad: #c4302b;
   --on-flag: #ffffff;
   --note: #fff7e0;
   --note-ink: #5c4508;
+  --hero: #263746; /* the dark panel (Desk: Arrived, the guest card), dark in both themes */
+  --hero-ink: #ffffff;
+  --hero-muted: #d5dee5;
+  --hero-line: #33475a;
 }
 
 /* Dark: set by the theme switch, or the device setting (see layout.tsx). */
@@ -43,6 +50,10 @@
     --bad-text: #fca5a5;
     --note: #2e2a14;
     --note-ink: #f3dfa6;
+    --hero: #1f2e3b;
+    --hero-ink: #eef2f4;
+    --hero-muted: #a9b8c5;
+    --hero-line: #33475a;
 }
 
 @theme inline {
@@ -81,6 +92,10 @@
   --color-on-flag: var(--on-flag);
   --color-note: var(--note);
   --color-note-ink: var(--note-ink);
+  --color-hero: var(--hero);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
   --font-sans: var(--font-jakarta);
 }
 
@@ -144,8 +159,8 @@ button:not(:disabled), [role="button"], summary, label:has(> input[type="radio"]
 @supports (appearance: base-select) {
   .select, .select::picker(select) { appearance: base-select; }
   .select { display: flex; align-items: center; } /* base-select lays the button out as a box; keep the text centred */
-  /* Long names fade out before the chevron (text-overflow: ellipsis has no effect on a base-select button). */
-  .select.fade-end { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 38px)); }
+  /* Long names are cut off before the chevron (text-overflow: ellipsis has no effect on a base-select button). A name that fits ends before the cut and is untouched. */
+  .select { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent 0); }
   .select::picker-icon { display: none; } /* Select.tsx draws its own chevron */
   .select::picker(select) {
     margin-block: 6px;

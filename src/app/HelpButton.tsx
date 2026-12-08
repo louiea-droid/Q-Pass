@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 
 type Topic = { q: string; steps: string[] }
 
@@ -30,6 +30,10 @@ const SCANNING: Topic[] = [
       'Still nothing? Tap “Type a ticket number” and type the number printed on the ticket.',
       'If the ticket has a letter, type it too, like K57. A number on its own gets “Add the letter”.',
     ],
+  },
+  {
+    q: 'Find a guest’s table',
+    steps: ['Tap “Find a table” under the scan buttons. Search a name or ticket number, or tap a table to see who sits there.'],
   },
   {
     q: 'The internet dropped',
@@ -63,13 +67,14 @@ const ADMIN: Topic[] = [
       'Open the event on Events and tap “Edit details”. Pick Add or Remove and type how many.',
       'Tickets are added or removed at the end. For example, adding 50 to 0001–1000 adds 1001–1050.',
       'Only tickets with no name and no check-in can be removed.',
+      'No longer need a ticket type? Tap “Delete type” next to it, then Save. It works only when none of its tickets has a name or a check-in, and one type must stay. Its printed tickets stop working.',
       'After adding, download the new tickets’ QR codes on QR codes. Type the range in the search, like 1001-1050.',
     ],
   },
   {
     q: 'Extra guest columns (phone, table…)',
     steps: [
-      'Every guest has a Name, Address and Note. Need more? Under “Edit details” → “Guest columns”, tap “+ Add column”. Up to 10 per event.',
+      'Every guest has a Name and a Note. Need more, like an address or phone? Under “Edit details” → “Guest columns”, tap “+ Add column”. Up to 10 per event.',
       'The columns show on Tickets and in the CSV download and upload.',
       'Removing a column asks first, then deletes what was typed in it for every guest.',
     ],
@@ -83,11 +88,24 @@ const ADMIN: Topic[] = [
     ],
   },
   {
-    q: 'Edit names, addresses and notes',
+    q: 'Edit names and notes',
     steps: [
       'Click any cell in the table to change it. A dash (—) means it’s empty.',
       'Press Enter or click away to save. Esc undoes what you typed.',
       'A note too long for its cell opens in a bigger box. Shift+Enter starts a new line.',
+    ],
+  },
+  {
+    q: 'Seat guests at tables',
+    steps: [
+      'On Floor plan, add round or long tables and drag them to where they are in the room. Add a Stage to show the front.',
+      'Click a table to see who sits there. The panel at the side shows its guests (✕ takes them off), its name, seats and shape, Rotate for long tables, and Delete.',
+      'Not seated lists everyone with a name and no table. Tickets under one name (a family) are one row. Open a table on the map and click Add, or drag the row onto a table. The whole family sits there, even if the table goes over its seats.',
+      'To move someone already seated, search their name in Not seated and click Move here. Search one ticket number to move just that person out of a family.',
+      'Search a guest’s name to find their table.',
+      'Out of space? Under the map, tap “Extend right” or “Extend down” to add half a room. Tables keep their size; drag the empty floor to move around the map. “Shrink” takes the space back once no table stands in it.',
+      'A table can take more guests than seats. It then shows in red, like 11/10.',
+      'The Desk and the scanner show each guest’s table. On the Desk, tap a guest’s Table tag to see it on the floor plan, or search a table number to list who sits there.',
     ],
   },
   {
@@ -108,7 +126,7 @@ const ADMIN: Topic[] = [
     q: 'Check someone in by hand, or undo it',
     steps: [
       'On the Desk, search by name or ticket number and tap “Check in”.',
-      'Let someone in by mistake? Use Undo next to their check-in.',
+      'Let someone in by mistake? Open ⋯ next to their name and choose Undo check-in.',
     ],
   },
   {
@@ -137,6 +155,8 @@ export const helpVideos = (admin: boolean): Video[] => (admin ? [ADMIN_VIDEO, VO
 /** "?" button that opens the how-tos. Admins see everything; volunteers see the scanning help only. */
 export default function HelpButton({ admin = false }: { admin?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
+  // Its own id: computers and phones each mount a Help button (sidebar and header), and ids must be unique.
+  const titleId = useId()
   const groups: [string, Topic[]][] = admin ? [['Running an event', ADMIN], ['At the door', SCANNING]] : [['At the door', SCANNING]]
   return (
     <>
@@ -152,14 +172,14 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
       {/* Native modal <dialog>: traps focus, Esc closes. A tap on the dimmed backdrop closes too. */}
       <dialog
         ref={ref}
-        aria-labelledby="help-title"
+        aria-labelledby={titleId}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         // Closing the box stops a playing video, so its music doesn't carry on unseen.
         onClose={(e) => e.currentTarget.querySelectorAll('video').forEach((v) => v.pause())}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink whitespace-normal shadow-2xl backdrop:bg-black/50"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
-          <h2 id="help-title" className="text-lg font-extrabold">
+          <h2 id={titleId} className="text-lg font-extrabold">
             How to use Q-Pass
           </h2>
           <form method="dialog">

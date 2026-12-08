@@ -43,3 +43,7 @@ next-env.d.ts
 .superpowers/
 
 certificates
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+# Playwright MCP screenshots (contain guest names)
+.playwright-mcp/

@@ -61,6 +61,9 @@ export default async function EventPage({ params }: PageProps<'/admin/events/[na
           <Link href={`/admin/qr?event=${q}`} className={rowLink}>
             QR codes
           </Link>
+          <Link href={`/admin/seating?event=${q}`} className={rowLink}>
+            Seating
+          </Link>
           <EditEvent event={event} tickets={tickets.length} checkedIn={tickets.filter((t) => t.checkedInAt).length} />
         </div>
       </header>

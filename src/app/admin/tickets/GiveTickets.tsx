@@ -43,7 +43,6 @@ export default function GiveTickets({
   // Events with categories number tickets A0012, K0005: the box then takes letters too.
   const lettered = rows.some((t) => /^[A-Z]/.test(t.ticket))
   const [name, setName] = useState('')
-  const [info, setInfo] = useState('')
   const [chips, setChips] = useState<string[]>([])
   const [typing, setTyping] = useState('')
   const [error, setError] = useState('')
@@ -101,11 +100,11 @@ export default function GiveTickets({
         if (problem) return setError(problem)
         run(async () => {
           setError('')
-          const r = await giveTicketsAction(event, parsed.numbers, name, info).catch(() => ({
+          const r = await giveTicketsAction(event, parsed.numbers, name, '').catch(() => ({
             error: 'Couldn’t save. Check the connection and try again.',
             given: undefined,
           }))
-          if (r.given?.length) onGiven(r.given, name.trim(), info.trim()) // even with an error, some may have gone through
+          if (r.given?.length) onGiven(r.given, name.trim(), '') // even with an error, some may have gone through
           if (r.error || !r.given) return setError(r.error ?? 'Couldn’t save.')
           onDone(
             r.given.length === 1
@@ -119,27 +118,19 @@ export default function GiveTickets({
       <h2 id="give-title" className="text-lg font-extrabold">
         Give tickets <span className="text-sm font-medium text-muted">to one person, or a family</span>
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-bold">
-          Name
-          <input
-            autoFocus
-            value={name}
-            autoComplete="off"
-            onChange={(e) => {
-              setName(e.target.value)
-              setError('')
-            }}
-            className={input}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-bold">
-          <span>
-            Address <span className="font-medium text-muted">(optional)</span>
-          </span>
-          <input value={info} autoComplete="off" onChange={(e) => setInfo(e.target.value)} className={input} />
-        </label>
-      </div>
+      <label className="flex flex-col gap-1 text-sm font-bold sm:max-w-sm">
+        Name
+        <input
+          autoFocus
+          value={name}
+          autoComplete="off"
+          onChange={(e) => {
+            setName(e.target.value)
+            setError('')
+          }}
+          className={input}
+        />
+      </label>
       <div className="flex flex-col gap-1">
         <label htmlFor="give-numbers" className="text-sm font-bold">
           Ticket numbers

@@ -42,6 +42,13 @@ alter table events add column if not exists categories jsonb not null default '[
 alter table events  add column if not exists columns jsonb not null default '[]';
 alter table tickets add column if not exists extra   jsonb not null default '{}';
 
+-- Seating: tables on the event's floor plan: [{ "id": "t1", "name": "4", "shape": "round", "seats": 10, "x": 0.5, "y": 0.5 }].
+-- Each ticket keeps its table by id, so renaming or moving a table keeps the guests seated.
+alter table events  add column if not exists tables   jsonb not null default '[]';
+-- The floor plan's size in rooms: {"w": 1, "h": 1} is the normal plan; Extend right / down grow it in half steps up to 3.
+alter table events  add column if not exists room     jsonb not null default '{"w": 1, "h": 1}';
+alter table tickets add column if not exists table_id text  not null default '';
+
 create table if not exists log (
   id         bigint generated always as identity primary key,
   time       timestamptz not null default now(),
@@ -109,7 +116,10 @@ begin
                       and lower(regexp_replace(trim(t.name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(before.name), '\s+', ' ', 'g'))),
     'group_here',  (select count(*) from tickets t where t.event = p_event and before.name <> '' and t.checked_in_at is not null
                       and lower(regexp_replace(trim(t.name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(before.name), '\s+', ' ', 'g'))),
-    'event_checked_in', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null)
+    'event_checked_in', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null),
+    -- The guest's table name (the app shows it so the door can point them to their seat); '' when unseated.
+    'table_name', coalesce((select t->>'name' from events e, jsonb_array_elements(e.tables) t
+                      where e.name = p_event and t->>'id' = before.table_id and before.table_id <> '' limit 1), '')
   ))::json;
 end $$;
 
@@ -227,6 +237,28 @@ begin
     select (t.ord - 1)::int into i from jsonb_array_elements(cats) with ordinality t(v, ord) where t.v->>'letter' = l;
     if i is null then raise exception 'Ticket type % isn’t on this event. Reload the page.', l; end if;
     c := cats->i;
+    -- Delete the whole type: only when none of its tickets is given or checked in. Its letter is then free.
+    if coalesce((ch->>'delete')::boolean, false) then
+      -- Lock them first: a ticket being given out right now waits, so the check below sees it.
+      perform 1 from tickets
+        where event = p_event
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series((c->>'from')::int, (c->>'to')::int) k)
+        for update;
+      select string_agg(ticket, ', ' order by ticket) into used from (
+        select ticket from tickets
+        where event = p_event and (name <> '' or checked_in_at is not null)
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series((c->>'from')::int, (c->>'to')::int) k)
+        order by ticket limit 5
+      ) u;
+      if used is not null then
+        raise exception 'Can’t delete %: % given or checked in. Clear them first.', c->>'name', used;
+      end if;
+      delete from tickets
+        where event = p_event
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series((c->>'from')::int, (c->>'to')::int) k);
+      cats := cats - i;
+      continue;
+    end if;
     if ch ? 'name' then c := jsonb_set(c, '{name}', ch->'name'); end if;
     n := coalesce((ch->>'change')::int, 0);
     old_to := (c->>'to')::int;
@@ -239,6 +271,10 @@ begin
       if new_to < (c->>'from')::int then
         raise exception '% has % tickets; keep at least one.', c->>'name', old_to - (c->>'from')::int + 1;
       end if;
+      perform 1 from tickets
+        where event = p_event
+          and ticket in (select l || lpad(k::text, greatest(4, length(k::text)), '0') from generate_series(new_to + 1, old_to) k)
+        for update;
       select string_agg(ticket, ', ' order by ticket) into used from (
         select ticket from tickets
         where event = p_event and (name <> '' or checked_in_at is not null)
@@ -266,6 +302,7 @@ begin
       from generate_series((p_new->>'from')::int, (p_new->>'to')::int) k;
   end if;
 
+  if jsonb_array_length(cats) = 0 then raise exception 'Keep at least one ticket type.'; end if;
   if (select sum((x->>'to')::int - (x->>'from')::int + 1) from jsonb_array_elements(cats) x) > 10000 then
     raise exception 'An event can have up to 10,000 tickets.';
   end if;
@@ -304,3 +341,23 @@ returns json language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function team_list() from public, anon, authenticated;
 grant execute on function team_list() to service_role;
+
+-- Saves an event's tables and, in the same step, unseats guests whose table is no longer listed.
+create or replace function set_tables(p_event text, p_tables jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  gone text[];
+begin
+  -- Lock the event first: two admins saving at once take turns, and each unseats by the list it replaces.
+  perform 1 from events where name = p_event for update;
+  select coalesce(array_agg(t->>'id'), '{}') into gone
+    from events e, jsonb_array_elements(e.tables) t
+    where e.name = p_event and not exists (select 1 from jsonb_array_elements(p_tables) n where n->>'id' = t->>'id');
+  update events set tables = p_tables where name = p_event;
+  if cardinality(gone) > 0 then
+    update tickets set table_id = '' where event = p_event and table_id = any(gone);
+  end if;
+end $$;
+
+revoke all on function set_tables(text, jsonb) from public, anon, authenticated;
+grant execute on function set_tables(text, jsonb) to service_role;

@@ -4,13 +4,16 @@ import type { Category } from './types'
 /** Names are optional: the ticket number stands in as the headline when there is none. */
 export const headline = (t: { ticket?: string; name?: string }) => t.name?.trim() || `Ticket ${t.ticket ?? ''}`.trim()
 
+/** The Desk card's button: "Check in Daniel" (first name), or "Check in 207" for a ticket with no name. */
+export const checkInLabel = (t: { ticket: string; name: string }) => `Check in ${t.name.trim().split(/\s+/)[0] || t.ticket}`
+
 /** Handing out a ticket = writing a name on it. */
 export const isGiven = (t: { name: string }) => t.name.trim() !== ''
 
 export type TicketFilter = 'all' | 'given' | 'notgiven' | 'in' | 'out'
 
 export function matchTicket(
-  t: { ticket: string; name: string; info: string; checkedInAt: string },
+  t: { ticket: string; name: string; checkedInAt: string },
   query: string,
   filter: TicketFilter,
   letter = '',
@@ -23,7 +26,7 @@ export function matchTicket(
   const q = query.trim().toLowerCase()
   // "K57" is how people write K0057: compare it as a ticket number too, not only as text.
   const asTicket = /^[a-z]\d+$/.test(q) ? normalizeTicket(q) : null
-  return !q || t.ticket === asTicket || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
+  return !q || t.ticket === asTicket || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)
 }
 
 /** Arrived / total for each category, in the event's order. */

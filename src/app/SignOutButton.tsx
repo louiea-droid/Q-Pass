@@ -1,18 +1,18 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { readQueue } from '@/lib/offline'
+import { clearSeating, readQueue } from '@/lib/offline'
 import { signOutAction } from './signin/actions'
 
 /** "Sign out" that asks first, so a misclick at a busy door doesn't end the session. Warns about unsent offline scans. */
-export default function SignOutButton({ className = '' }: { className?: string }) {
+export default function SignOutButton({ className = '', title, children = 'Sign out' }: { className?: string; title?: string; children?: React.ReactNode }) {
   const id = useId()
   const [unsent, setUnsent] = useState(0)
 
   return (
     <>
-      <button type="button" popoverTarget={id} className={className}>
-        Sign out
+      <button type="button" popoverTarget={id} title={title} className={className}>
+        {children}
       </button>
       <div
         id={id}
@@ -27,7 +27,7 @@ export default function SignOutButton({ className = '' }: { className?: string }
             setUnsent(0)
           }
         }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-left text-ink shadow-2xl backdrop:bg-black/50 overflow-y-auto"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-left whitespace-normal text-ink shadow-2xl backdrop:bg-black/50 overflow-y-auto"
       >
         <h2 id={`${id}-title`} className="text-lg font-extrabold">
           Sign out?
@@ -50,7 +50,14 @@ export default function SignOutButton({ className = '' }: { className?: string }
           >
             Cancel
           </button>
-          <form action={signOutAction}>
+          <form
+            action={signOutAction}
+            onSubmit={() => {
+              try {
+                clearSeating(localStorage)
+              } catch {}
+            }}
+          >
             <button className="h-11 rounded-xl bg-bad px-4 font-bold text-on-flag hover:opacity-90">Sign out</button>
           </form>
         </div>

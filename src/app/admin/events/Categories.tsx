@@ -237,7 +237,7 @@ export function CategoriesDialog({ id, event }: { id: string; event: EventInfo }
 }
 
 /** What's typed for one existing ticket type in Edit details. */
-export type TypeEdit = { name: string; mode: 'add' | 'remove'; howMany: string }
+export type TypeEdit = { name: string; mode: 'add' | 'remove'; howMany: string; deleted?: boolean }
 
 export const startEdits = (cats: Category[]): Record<string, TypeEdit> =>
   Object.fromEntries(cats.map((c) => [c.letter, { name: c.name, mode: 'add' as const, howMany: '' }]))
@@ -248,6 +248,10 @@ export function typeChangesFrom(cats: Category[], edits: Record<string, TypeEdit
   for (const c of cats) {
     const e = edits[c.letter]
     if (!e) continue
+    if (e.deleted) {
+      out.push({ letter: c.letter, delete: true })
+      continue
+    }
     const typed = e.howMany.trim()
     if (typed && !/^\d{1,5}$/.test(typed)) return null
     const n = Number(typed || 0) * (e.mode === 'add' ? 1 : -1)
@@ -286,6 +290,25 @@ export function TicketTypesEditor({
           const n = /^\d{1,5}$/.test(e.howMany.trim()) ? Number(e.howMany) : 0
           const last = Number(c.to)
           const pad = (v: number) => String(v).padStart(4, '0')
+          // Marked for deleting: nothing happens until Save, and Undo brings it back.
+          if (e.deleted)
+            return (
+              <li key={c.letter} aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2.5">
+                <span className="min-w-0 flex-[1_1_16rem] text-sm">
+                  <strong>{c.name}</strong> will be deleted when you save, with tickets {c.letter}
+                  {c.from} to {c.letter}
+                  {c.to}. Printed {c.name} tickets will stop working, and if a new type uses the letter {c.letter}, old {c.letter} tickets will scan as
+                  that type.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => set(c.letter, { deleted: false })}
+                  className="h-9 shrink-0 rounded-lg border border-line-strong bg-paper px-3 text-sm font-semibold hover:bg-soft"
+                >
+                  Keep {c.name}
+                </button>
+              </li>
+            )
           return (
             <li key={c.letter} className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -323,6 +346,16 @@ export function TicketTypesEditor({
                   onChange={(ev) => set(c.letter, { howMany: ev.target.value })}
                   className={`${input.replace('w-full', 'w-28')} tabular-nums`}
                 />
+                {/* No confirm box: Edit details is a light-dismiss popover, so a click in a dialog over it would close it.
+                    The marked row carries the warning instead, and nothing is deleted until Save. */}
+                <button
+                  type="button"
+                  onClick={() => set(c.letter, { deleted: true, howMany: '' })}
+                  aria-label={`Delete ticket type ${c.name}`}
+                  className="h-10 rounded-lg px-3 text-sm font-semibold text-bad-text transition-colors duration-200 hover:bg-bad/10"
+                >
+                  Delete type
+                </button>
               </div>
               {n > 0 && (
                 <p aria-live="polite" className="text-xs text-muted">

@@ -14,6 +14,7 @@ import type { Category, ScanOutcome, Staff } from '@/lib/types'
 import ThemeToggle from '../ThemeToggle'
 import HelpButton from '../HelpButton'
 import { TabBar } from '../admin/AdminNav'
+import FindTable from './FindTable'
 import { playTone, unlockAudio, useWakeLock } from './door'
 
 type Torch = ReturnType<ReturnType<Html5Qrcode['getRunningTrackCameraCapabilities']>['torchFeature']>
@@ -120,8 +121,9 @@ export default function Scanner({
   const [error, setError] = useState('')
   const [cameraError, setCameraError] = useState('')
   const [typing, setTyping] = useState(false)
+  const [finding, setFinding] = useState(false)
   const [count, setCount] = useState<number | null>(null)
-  const lock = useRef({ busy: false, paused: false, last: '', lastAt: 0 })
+  const lock = useRef({ busy: false, paused: false, finding: false, last: '', lastAt: 0 })
   const [torch, setTorch] = useState<Torch | null>(null)
   const [torchOn, setTorchOn] = useState(false)
   const [savedOffline, setSavedOffline] = useState<string | null>(null) // ticket label of the last scan saved offline
@@ -313,7 +315,7 @@ export default function Scanner({
           { fps: 10, aspectRatio, qrbox: (w, h) => ({ width: Math.min(w, h) * 0.8, height: Math.min(w, h) * 0.8 }) },
           (text) => {
             const l = lock.current
-            if (l.busy || l.paused || (text === l.last && Date.now() - l.lastAt < SAME_CODE_MS)) return
+            if (l.busy || l.paused || l.finding || (text === l.last && Date.now() - l.lastAt < SAME_CODE_MS)) return
             l.last = text
             l.lastAt = Date.now()
             run({ event, method: 'QR', value: text, at: new Date().toISOString(), by: staff.name })
@@ -355,11 +357,11 @@ export default function Scanner({
 
   return (
     // While scanning the screen is exactly one viewport tall: the camera takes what's left, so nothing scrolls.
-    // On computers the card fits under the admin header (about 4rem) and its 1.5rem margins: 7.5rem in all.
+    // On computers the card fits between its 1.5rem margins (the admin menu is a sidebar, not a top bar): 3rem in all.
     <div
       onPointerDown={unlockAudio}
       className={`mx-auto flex w-full max-w-md flex-col lg:my-6 lg:rounded-3xl lg:border lg:border-line lg:shadow-[0_24px_60px_-24px_rgb(0_0_0/0.35)] ${
-        event ? 'h-dvh lg:h-[min(46rem,calc(100dvh-7.5rem))]' : 'min-h-dvh lg:min-h-[min(46rem,calc(100dvh-7.5rem))]'
+        event ? 'h-dvh lg:h-[min(46rem,calc(100dvh-3rem))]' : 'min-h-dvh lg:min-h-[min(46rem,calc(100dvh-3rem))]'
       }`}
     >
       <header className="flex items-center gap-2.5 border-b border-line bg-surface px-4 pt-4 pb-3 lg:rounded-t-3xl">
@@ -418,6 +420,8 @@ export default function Scanner({
         </section>
       ) : (
         <>
+          {/* The page's heading for screen readers; sighted people see the event picker at the top. */}
+          <h1 className="sr-only">Scanner: {event}</h1>
           <div className="flex items-baseline justify-between px-5 pt-3.5 pb-2.5 text-sm text-muted">
             <span className="font-semibold">Scanning as {staff.name}</span>
             <span aria-live="polite">
@@ -559,6 +563,23 @@ export default function Scanner({
                 )}
               </div>
             )}
+            <button
+              onClick={() => {
+                lock.current.finding = true // the camera keeps running behind the overlay; ignore what it sees
+                setFinding(true)
+              }}
+              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-sm font-bold text-ink transition-colors duration-200 hover:bg-soft"
+            >
+              {/* The Floor plan icon from the menu. */}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" />
+              </svg>
+              Find a table
+            </button>
+            {finding && <FindTable event={event} onClose={() => {
+              lock.current.finding = false
+              setFinding(false)
+            }} />}
             {staff.role === 'admin' && <TabBar className="mt-3 bg-surface lg:hidden" />}
           </div>
         </>
@@ -610,6 +631,7 @@ function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
           Checked in
         </span>
         <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
+        {outcome.table && <span className="text-3xl leading-tight font-extrabold text-[#d7f0e0]">Table {outcome.table}</span>}
         {outcome.name && <span className="text-[15px] text-[#d7f0e0]">Ticket {label}</span>}
         {outcome.group && <GroupLine group={outcome.group} />}
       </section>
@@ -633,6 +655,7 @@ function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
       {outcome.ticket ? (
         <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
       ) : null}
+      {outcome.table && <span className="text-3xl leading-tight font-extrabold text-[#ffe1dd]">Table {outcome.table}</span>}
       {detail && <span className="text-[15px] leading-tight text-[#ffe1dd]">{detail}</span>}
       {outcome.group && <GroupLine group={outcome.group} />}
       <span className="mt-auto text-sm leading-snug font-semibold">

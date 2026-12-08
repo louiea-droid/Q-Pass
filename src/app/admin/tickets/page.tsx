@@ -27,7 +27,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
           <h1 className="text-2xl font-extrabold">Tickets</h1>
           <p className="text-sm text-muted">
             {event.name}. Click any cell to edit it. Adding a name marks the ticket as given.
@@ -35,7 +35,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <EventPicker events={pickableEvents(events, event.name)} value={event.name} />
-          <ImportGuests event={event.name} closed={event.status === 'closed'} />
+          <ImportGuests event={event.name} closed={event.status === 'closed'} tableClash={event.columns.some((c) => c.name.toLowerCase() === 'table')} />
           <a
             href={`/api/export?event=${encodeURIComponent(event.name)}`}
             className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft"
@@ -47,7 +47,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
           </a>
         </div>
       </div>
-      <TicketsTable key={`${event.name}|${event.columns.map((c) => c.id).join()}`} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} columns={event.columns} />
+      <TicketsTable key={`${event.name}|${event.columns.map((c) => c.id).join()}|${event.tables.map((x) => x.id).join()}`} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} columns={event.columns} tables={event.tables} />
     </>
   )
 }

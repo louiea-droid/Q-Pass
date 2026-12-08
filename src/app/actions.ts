@@ -7,8 +7,8 @@ import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, setColumns, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
-import type { Category, EventInfo, ScanOutcome } from '@/lib/types'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuests, setColumns, setRoom, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import type { Category, EventInfo, Room, ScanOutcome, SeatTable } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
 
@@ -94,14 +94,14 @@ export async function updateEventAction(
   try {
     // A bad column name stops the save before tickets change; the columns themselves are saved after the
     // ticket change, so a refused add/remove leaves them (and their values) as they were.
-    const columnProblem = columns && columnsProblem(columns)
-    if (columnProblem) throw new Error(columnProblem)
     // Removing a column deletes guests' values, and changing ticket types adds or removes tickets:
     // a closed event otherwise keeps both as they are.
-    if (columns || typesChanged) await requireOpenEvent(name)
+    const open = columns || typesChanged ? await requireOpenEvent(name) : undefined
+    const columnProblem = columns && columnsProblem(columns, open?.columns)
+    if (columnProblem) throw new Error(columnProblem)
     if (typesChanged) await changeCategories(name, types!.changes, types!.added)
     const lastTicket = change > 0 ? await addTickets(name, change) : change < 0 ? await removeTickets(name, -change) : undefined
-    if (columns) await setColumns(name, columns)
+    if (columns) await setColumns(name, columns, open?.columns)
     await updateEvent(name, { date, venue, details, status })
     return { lastTicket }
   } catch (e) {
@@ -146,18 +146,18 @@ export async function giveTicketsAction(
 export async function importGuestsAction(
   event: string,
   csv: string,
-): Promise<ActionResult & { updated?: number; unknown?: string[]; badLines?: number[] }> {
+): Promise<ActionResult & { updated?: number; unknown?: string[]; unknownTables?: string[]; badLines?: number[] }> {
   await requireStaff('admin')
   try {
     const e = await requireOpenEvent(event)
     const { rows, badLines } = parseGuestCsv(csv, e.columns)
     if (rows.length > 5000) return { error: 'Import up to 5000 rows at a time.' }
     if (!rows.length) return { error: 'No rows with a ticket number were found. The first column should be the ticket number.' }
-    const { patches, unknown } = planImport((await listTickets(event)).map((t) => t.ticket), rows)
+    const { patches, unknown, unknownTables } = planImport((await listTickets(event)).map((t) => t.ticket), rows, e.tables)
     // ponytail: 10 updates at a time, about 1 s per 100 rows. A bulk upsert is the upgrade if lists get big.
     for (let i = 0; i < patches.length; i += 10)
       await Promise.all(patches.slice(i, i + 10).map((p) => updateTicket(event, p.ticket, p.patch)))
-    return { updated: patches.length, unknown, badLines }
+    return { updated: patches.length, unknown, unknownTables, badLines }
   } catch (e) {
     return { error: (e as Error).message || 'Something went wrong. Try again.' }
   }
@@ -182,4 +182,27 @@ export async function removePersonAction(name: string): Promise<ActionResult> {
     await removePerson(name)
     removals.clear() // this server signs them out at once; others within a minute
   })
+}
+
+const RELOAD = 'Something went wrong. Reload the page and try again.'
+
+/** Saves an event's whole floor plan. Guests at a table that's left out go back to not seated. Works on closed events too. */
+export async function saveTablesAction(event: string, tables: SeatTable[]): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (!Array.isArray(tables) || tables.some((t) => typeof t !== 'object' || t === null || Array.isArray(t))) return { error: RELOAD }
+  return attempt(() => setTables(event, tables.map(({ id, name, shape, seats, x, y, angle }) => ({ id, name, shape, seats, x, y, angle }))))
+}
+
+/** Saves the floor plan's size (Extend right / down, Shrink). Works on closed events too. */
+export async function saveRoomAction(event: string, room: Room): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (typeof room !== 'object' || room === null || Array.isArray(room) || !Number.isFinite(room.w) || !Number.isFinite(room.h)) return { error: RELOAD }
+  return attempt(() => setRoom(event, { w: room.w, h: room.h }))
+}
+
+/** Seats one guest, or a family (their tickets), at a table ('' unseats). Works on closed events too. */
+export async function seatGuestAction(event: string, tickets: string[], tableId: string): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (typeof tableId !== 'string' || !Array.isArray(tickets) || !tickets.length || tickets.length > 50 || tickets.some((t) => typeof t !== 'string')) return { error: RELOAD }
+  return attempt(() => seatGuests(event, tickets, tableId))
 }

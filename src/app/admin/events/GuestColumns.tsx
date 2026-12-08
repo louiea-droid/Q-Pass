@@ -7,7 +7,7 @@ const input =
   'h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
 
 /**
- * The extra columns of an event's guest table (Name, Address and Note are always there).
+ * The extra columns of an event's guest table (Name and Note are always there).
  * `saved` = the columns already saved, so a new column never reuses the id of one being removed (it would inherit its values).
  */
 export default function GuestColumns({
@@ -19,12 +19,12 @@ export default function GuestColumns({
   onChange: (columns: GuestColumn[]) => void
   saved?: GuestColumn[]
 }) {
-  const problem = columnsProblem(value)
+  const problem = columnsProblem(value, saved)
   return (
     <fieldset className="flex flex-col gap-2 rounded-xl bg-soft p-3">
       <legend className="float-left mb-1 text-sm font-bold">Guest columns</legend>
       <p className="clear-both text-xs text-muted">
-        Every guest has Name, Address and Note. Add a column if this event needs more, like Phone or Table no.
+        Every guest has a Name and a Note. Add a column if this event needs more, like Address, Phone or Table no.
       </p>
       {value.map((c, i) => (
         <div key={c.id} className="flex items-center gap-2">

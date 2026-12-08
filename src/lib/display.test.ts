@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrivalBuckets, arrivalSlots, categoryCounts, headline, isGiven, matchTicket, mergeStaff, noShows, pickableEvents } from './display'
+import { arrivalBuckets, checkInLabel, arrivalSlots, categoryCounts, headline, isGiven, matchTicket, mergeStaff, noShows, pickableEvents } from './display'
 
 test('a named ticket is headed by the name', () => {
   expect(headline({ ticket: '0057', name: 'Juan Dela Cruz' })).toBe('Juan Dela Cruz')
@@ -30,11 +30,11 @@ test('filters: given / not given / arrived / not arrived', () => {
   expect(matchTicket(blank, '', 'all')).toBe(true)
 })
 
-test('search matches ticket number, name or details, ignoring case and spaces', () => {
+test('search matches ticket number or name, ignoring case and spaces; never a hidden saved address', () => {
   const t = tk({ ticket: '0057', name: 'Juan Dela Cruz', info: 'Choir' })
   expect(matchTicket(t, '57', 'all')).toBe(true)
   expect(matchTicket(t, ' cruz ', 'all')).toBe(true)
-  expect(matchTicket(t, 'CHOIR', 'all')).toBe(true)
+  expect(matchTicket(t, 'CHOIR', 'all')).toBe(false)
   expect(matchTicket(t, 'maria', 'all')).toBe(false)
 })
 
@@ -120,4 +120,9 @@ test('arrivalSlots: 15 minutes for an evening, bigger slots for a long stretch, 
   expect(days.buckets.length).toBeLessThanOrEqual(48)
   expect(days.minutes).toBe(120)
   expect(days.buckets.reduce((n, b) => n + b.count, 0)).toBe(2)
+})
+
+test('checkInLabel uses the first name, else the ticket', () => {
+  expect(checkInLabel({ ticket: '042', name: '  Daniel Mensah ' })).toBe('Check in Daniel')
+  expect(checkInLabel({ ticket: '207', name: ' ' })).toBe('Check in 207')
 })

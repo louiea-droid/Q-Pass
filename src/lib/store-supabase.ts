@@ -4,7 +4,8 @@ import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
 import { cleanColumns, columnsProblem } from './columns'
-import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, ScanOutcome, Staff, Ticket } from './types'
+import { cleanTables, roomOf, tablesProblem } from './seating'
+import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, Room, ScanOutcome, SeatTable, Staff, Ticket } from './types'
 import { personKey } from './team'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
@@ -56,6 +57,8 @@ const toEvent = (r: Row): EventInfo => ({
   name: String(r.name), date: String(r.date ?? ''), venue: String(r.venue ?? ''), details: String(r.details ?? ''),
   ticketFrom: String(r.ticket_from), ticketTo: String(r.ticket_to), status: r.status === 'closed' ? 'closed' : 'open',
   categories: Array.isArray(r.categories) ? (r.categories as Category[]) : [],
+  tables: Array.isArray(r.tables) ? (r.tables as SeatTable[]) : [],
+  room: roomOf(r.room),
   columns: Array.isArray(r.columns) ? (r.columns as GuestColumn[]) : [],
 })
 
@@ -150,15 +153,23 @@ export async function changeCategories(name: string, changes: TypeChange[], adde
   const fresh = added && { ...added, name: added.name.trim(), letter: added.letter.trim().toUpperCase(), from: added.from.trim(), to: added.to.trim() }
   const problem = typeChangesProblem(e.categories, changes, fresh)
   if (problem) throw new Error(problem)
-  const clean = changes.map((ch) => ({
-    letter: ch.letter,
-    ...(ch.name !== undefined && { name: ch.name.trim() }),
-    ...(ch.change && { change: ch.change }),
-  }))
+  const clean = changes.map((ch) =>
+    ch.delete
+      ? { letter: ch.letter, delete: true }
+      : {
+          letter: ch.letter,
+          ...(ch.name !== undefined && { name: ch.name.trim() }),
+          ...(ch.change && { change: ch.change }),
+        },
+  )
   await sb('rpc/change_categories', {
     method: 'POST',
     body: { p_event: name, p_changes: clean, p_new: fresh ? cleanCategory(fresh) : null },
   })
+  // The database function from before deleting types existed ignores `delete` and still succeeds: say so, don't show "saved".
+  const deleted = changes.filter((ch) => ch.delete).map((ch) => ch.letter)
+  if (deleted.length && (await getEvent(name))?.categories.some((c) => deleted.includes(c.letter) && c.letter !== fresh?.letter))
+    throw new Error('The ticket type wasn’t deleted: the database needs the latest update. Run supabase/schema.sql in the Supabase SQL Editor, then try again.')
 }
 
 /** Adds `count` tickets after the event's last one. Returns the new last ticket number. */
@@ -214,15 +225,47 @@ export async function updateEvent(name: string, patch: Partial<Omit<EventInfo, '
 }
 
 /** Checked, trimmed extra columns; throws the problem in words for the admin. */
-function checkColumns(columns: GuestColumn[]): GuestColumn[] {
-  const problem = columnsProblem(columns)
+function checkColumns(columns: GuestColumn[], saved: GuestColumn[] = []): GuestColumn[] {
+  const problem = columnsProblem(columns, saved)
   if (problem) throw new Error(problem)
   return cleanColumns(columns)
 }
 
 /** Saves the event's extra columns; values of columns left out are deleted in the same step (set_columns). */
-export async function setColumns(event: string, columns: GuestColumn[]): Promise<void> {
-  await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns) } })
+export async function setColumns(event: string, columns: GuestColumn[], saved: GuestColumn[] = []): Promise<void> {
+  await sb('rpc/set_columns', { method: 'POST', body: { p_event: event, p_columns: checkColumns(columns, saved) } })
+}
+
+/** Saves the event's tables; guests seated at a removed table are unseated in the same step (set_tables). */
+export async function setTables(event: string, tables: SeatTable[]): Promise<void> {
+  const problem = tablesProblem(tables)
+  if (problem) throw new Error(problem)
+  await sb('rpc/set_tables', { method: 'POST', body: { p_event: event, p_tables: cleanTables(tables) } })
+}
+
+/** Saves the floor plan's size. Refused when a table would fall outside it; asks for the schema update before the room column exists. */
+export async function setRoom(event: string, raw: Room): Promise<void> {
+  const room = roomOf(raw)
+  const e = await getEvent(event)
+  if (!e) throw new Error('That event is gone. Reload the page.')
+  if (e.tables.some((t) => t.x > room.w || t.y > room.h)) throw new Error('Move the tables out of the edge first.')
+  try {
+    await sb(`events?name=eq.${q(event)}`, { method: 'PATCH', body: { room } })
+  } catch (err) {
+    if (/room/.test(String((err as Error).message))) throw new Error('Run the schema update first (supabase/schema.sql in the Supabase SQL Editor).')
+    throw err
+  }
+}
+
+/** Seats guests at a table ('' unseats): one ticket, or a family's, in one save. The table must be one of the event's, and not the stage. */
+export async function seatGuests(event: string, tickets: string[], tableId: string): Promise<void> {
+  if (tableId && !(await getEvent(event))?.tables.some((t) => t.id === tableId && t.shape !== 'stage')) {
+    throw new Error('That table is gone. Reload the page.')
+  }
+  const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=in.(${tickets.map(q).join(',')})`, {
+    method: 'PATCH', body: { table_id: tableId }, headers: { Prefer: 'return=representation' },
+  })
+  if ((data?.length ?? 0) < new Set(tickets).size) throw new Error('Ticket not found')
 }
 
 /** The event's check-ins, counted by the database (no rows sent back): the door's counter, polled by every phone. */
@@ -281,6 +324,7 @@ export async function deleteEvent(name: string): Promise<void> {
 const toTicket = (r: Row): Ticket => ({
   ticket: String(r.ticket), name: String(r.name ?? ''), info: String(r.info ?? ''), notes: String(r.notes ?? ''),
   extra: r.extra && typeof r.extra === 'object' ? (r.extra as Record<string, string>) : {},
+  tableId: String(r.table_id ?? ''),
   checkedInAt: r.checked_in_at ? String(r.checked_in_at) : '', checkedInBy: String(r.checked_in_by ?? ''),
   method: r.method === 'QR' || r.method === 'manual' ? r.method : '',
 })
@@ -312,15 +356,16 @@ export async function listByName(event: string, name: string): Promise<Ticket[]>
   return data.map(toTicket)
 }
 
-export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes'>> & { extra?: Record<string, string>; clearExtra?: boolean }
+export type TicketPatch = Partial<Pick<Ticket, 'name' | 'info' | 'notes' | 'tableId'>> & { extra?: Record<string, string>; clearExtra?: boolean }
 
 /**
  * Name, address, note and/or extra column values. Extra values are merged in (set_ticket_extra), so other columns are kept.
  * `clearExtra` empties every extra column: removing a guest, so the next one given the ticket doesn't inherit them.
  */
 export async function updateTicket(event: string, ticket: string, patch: TicketPatch): Promise<void> {
-  const { extra, clearExtra, ...rest } = patch
-  const base = clearExtra ? { ...rest, extra: {} } : rest
+  const { extra, clearExtra, tableId, ...other } = patch
+  const rest = tableId === undefined ? other : { ...other, table_id: tableId }
+  const base = clearExtra ? { ...rest, extra: {}, table_id: '' } : rest
   if (Object.keys(base).length) {
     const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=eq.${q(ticket)}`, {
       method: 'PATCH', body: base, headers: { Prefer: 'return=representation' },
@@ -360,7 +405,7 @@ export async function checkIn(args: {
   method: 'QR' | 'manual'
 }): Promise<ScanOutcome> {
   // The event's status is checked inside check_in (one trip per scan); until then treat it as open.
-  const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [], columns: [] }
+  const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [], columns: [], tables: [] }
   let parsed = args.method === 'QR' ? parsePayload(args.payload ?? '', args.event) : null
   // "Fest-B-0001" read the old dashed way (Fest, ticket B0001) is really event "Fest-B"'s ticket if that event exists.
   // Only such codes pay for this lookup; every other scan stays one trip.
@@ -396,6 +441,7 @@ export async function checkIn(args: {
     const total = Number(data.group_total ?? 0), here = Number(data.group_here ?? 0)
     if (total > 1) outcome.group = { total, here }
   }
+  if (typeof data?.table_name === 'string' && data.table_name) outcome.table = data.table_name
   return outcome
 }
 

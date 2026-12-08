@@ -96,6 +96,13 @@ describe('typeChangesProblem', () => {
     expect(typeChangesProblem(cats, [{ letter: 'Z', change: 1 }])).toBe('Ticket type Z isn’t on this event. Reload the page.')
     expect(typeChangesProblem(cats, [{ letter: 'K', change: 1.5 }])).toBe('Type how many tickets, like 50.')
   })
+  test('deleting a type, and keeping at least one', () => {
+    expect(typeChangesProblem(cats, [{ letter: 'K', delete: true }])).toBeNull()
+    expect(typeChangesProblem(cats, [{ letter: 'K', delete: true }, { letter: 'A', delete: true }])).toBe('Keep at least one ticket type.')
+    expect(typeChangesProblem(cats, [{ letter: 'K', delete: true }, { letter: 'A', delete: true }], { name: 'Seniors', letter: 'S', from: '0001', to: '0050' })).toBeNull()
+  })
+  test('a deleted type’s letter can be used by a new type in the same save', () =>
+    expect(typeChangesProblem(cats, [{ letter: 'K', delete: true }], { name: 'Teens', letter: 'K', from: '0001', to: '0040' })).toBeNull())
   test('a new type is checked like any other', () =>
     expect(typeChangesProblem(cats, [], { name: 'Kids 2', letter: 'K', from: '0001', to: '0010' })).toBe('Letter K is already used.'))
 })

@@ -13,7 +13,9 @@ export default function EventPicker({ events, value }: { events: string[]; value
       label="Switch event"
       value={value}
       onChange={(e) => router.push(`${path}?event=${encodeURIComponent(e.target.value)}`)}
-      className="max-w-72"
+      // One width for every event, so switching doesn't push the buttons beside it; a longer name ends in "…" (full name on hover).
+      title={value}
+      className="w-72 max-w-full"
       icon={
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="5" width="18" height="16" rx="2" />

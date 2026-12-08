@@ -68,7 +68,7 @@ export default function EventReport({ event, tickets }: { event: EventInfo; tick
                   <span className="min-w-11 shrink-0 whitespace-nowrap text-sm font-bold text-muted tabular-nums">{t.ticket}</span>
                   <span className="min-w-0 flex-1 wrap-anywhere">
                     {t.name}
-                    {t.info && <span className="block text-sm text-muted">{t.info}</span>}
+                    
                   </span>
                 </li>
               ))}

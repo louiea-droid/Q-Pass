@@ -18,6 +18,18 @@ export function groupCounts(tickets: T[]): Map<string, { total: number; here: nu
   return out
 }
 
+/** Tickets grouped by name (a family), in the order each name first comes; `name` is its first spelling. */
+export function families<G extends { name: string }>(tickets: G[]): { name: string; tickets: G[] }[] {
+  const out = new Map<string, { name: string; tickets: G[] }>()
+  for (const t of tickets) {
+    const k = groupKey(t.name)
+    const f = out.get(k)
+    if (f) f.tickets.push(t)
+    else out.set(k, { name: t.name.trim(), tickets: [t] })
+  }
+  return [...out.values()]
+}
+
 const pad = (n: number) => String(n).padStart(4, '0')
 
 /**

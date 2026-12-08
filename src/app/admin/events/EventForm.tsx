@@ -102,7 +102,7 @@ export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
           setError('')
           const r = await createEventAction({
             name: name.trim(), date: String(f.get('date')), venue: String(f.get('venue')), details: String(f.get('details')),
-            ticketFrom: cats ? '' : from!, ticketTo: cats ? '' : to!, status: 'open', categories: cats ? draftsToCategories(cats) : [], columns: cleanColumns(columns),
+            ticketFrom: cats ? '' : from!, ticketTo: cats ? '' : to!, status: 'open', categories: cats ? draftsToCategories(cats) : [], columns: cleanColumns(columns), tables: [],
           }).catch(() => ({ error: 'Couldn’t create the event. Check the connection and try again.' }))
           if (r.error) return setError(r.error)
           setCreated(name.trim())
@@ -519,7 +519,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
               Edit event details
             </h2>
             <p className="text-sm text-muted">
-              {hasCategories ? 'The name can’t change. Ticket types can be renamed, and tickets added or removed at the end of each.' : 'The name can’t change. Tickets can be added or removed at the end.'}
+              {hasCategories ? 'The name can’t change. Ticket types can be renamed or deleted, and tickets added or removed at the end of each.' : 'The name can’t change. Tickets can be added or removed at the end.'}
             </p>
           </div>
           <button
@@ -542,7 +542,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             ev.preventDefault()
             const f = new FormData(ev.currentTarget)
             if (howMany.trim() && !count) return setError({ where: 'details', text: `Type how many tickets to ${mode}, like 50.` })
-            const columnProblem = columnsProblem(columns)
+            const columnProblem = columnsProblem(columns, event.columns)
             if (columnProblem) return setError({ where: 'details', text: columnProblem })
             if (newType && (!typeAdded!.name || !typeAdded!.letter || !typeAdded!.from || !typeAdded!.to))
               return setError({ where: 'details', text: 'Fill in the new ticket type: name, letter, first and last number.' })
