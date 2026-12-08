@@ -23,16 +23,14 @@ export default async function SeatingPage({ searchParams }: PageProps<'/admin/se
     )
   const event = events.find((e) => e.name === wanted) ?? events.find((e) => e.status === 'open') ?? events[0]
   const tickets = (event.name === wanted && (await early)) || (await listTickets(event.name))
+  // SeatingPlan draws the header: its seated count changes as guests are seated.
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Seating</h1>
-          <p className="text-sm text-muted">{event.name}. Drag tables to where they are in the room, then click one to seat guests.</p>
-        </div>
-        <EventPicker events={pickableEvents(events, event.name)} value={event.name} />
-      </div>
-      <SeatingPlan key={event.name} event={event.name} tables={event.tables} tickets={tickets} />
-    </>
+    <SeatingPlan
+      key={event.name}
+      event={event.name}
+      tables={event.tables}
+      tickets={tickets}
+      picker={<EventPicker events={pickableEvents(events, event.name)} value={event.name} />}
+    />
   )
 }

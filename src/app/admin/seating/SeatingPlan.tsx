@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { saveTablesAction, seatGuestAction } from '../../actions'
 import { confirmDialog } from '../../confirm'
-import Select from '../../Select'
 import { toast } from '../../toast'
 import FloorMap from '../../seating/FloorMap'
 import GuestSearch from '../../seating/GuestSearch'
@@ -24,7 +23,7 @@ const label = (t: SeatTable) => (t.shape === 'stage' ? 'Stage' : `Table ${t.name
 const heading = 'text-xs font-bold tracking-wider text-muted uppercase'
 const quiet = 'h-10 w-fit rounded-lg px-2 -mx-2 text-sm font-semibold text-bad-text hover:bg-soft'
 
-export default function SeatingPlan({ event, tables: initial, tickets }: { event: string; tables: SeatTable[]; tickets: Ticket[] }) {
+export default function SeatingPlan({ event, tables: initial, tickets, picker }: { event: string; tables: SeatTable[]; tickets: Ticket[]; picker: React.ReactNode }) {
   const router = useRouter()
   const [tables, setTablesState] = useState(initial)
   // Always the newest list, even inside a handler from an older render: a drag or arrow move saves this,
@@ -100,26 +99,42 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
     } else router.refresh()
   }
 
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section aria-label="Floor plan" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-3 sm:p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={button} onClick={() => add('round')}>
-            + Round table
-          </button>
-          <button type="button" className={button} onClick={() => add('long')}>
-            + Long table
-          </button>
-          {!tables.some((t) => t.shape === 'stage') && (
-            <button type="button" className={button} onClick={() => add('stage')}>
-              + Stage
-            </button>
-          )}
-          <p className="ml-auto text-sm font-semibold text-muted">
-            {seatedTotal} of {guests.length} seated
-          </p>
-        </div>
+  const toGo = guests.length - seatedTotal
+  const pct = guests.length ? Math.round((seatedTotal / guests.length) * 100) : 0
+  const tool = 'flex h-9 shrink-0 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
+  // Side columns stick 1.5rem from the top on a laptop and scroll on their own if taller than the screen.
+  const side = 'flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto'
 
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+          <h1 className="text-2xl font-extrabold">Seating</h1>
+          <p className="text-sm text-muted">{event}. Drag tables to where they are in the room, then click one to seat guests.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="w-56">
+            <p className="flex justify-between gap-2 text-sm font-bold tabular-nums">
+              <span>
+                {seatedTotal} of {guests.length} seated
+              </span>
+              {toGo > 0 && <span className="text-note-ink">{toGo} to go</span>}
+            </p>
+            <div role="progressbar" aria-label="Seated" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="mt-1.5 h-2 overflow-hidden rounded-full bg-soft">
+              <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+          {picker}
+        </div>
+      </div>
+
+    {/* Computers: Not seated | map | the open table. Phones: map, the open table, then Not seated. */}
+    <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+      <div className={`order-3 lg:order-0 ${side}`}>
+        <NotSeated guests={notSeated} chosen={chosen} onSeat={seatAt} />
+      </div>
+
+      <section aria-label="Floor plan" className="order-1 flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-3 sm:p-4 lg:order-0">
         <GuestSearch
           guests={guests.map((g) => ({ ticket: g.ticket, name: g.name, tableId: seat[g.ticket] ?? '' }))}
           tables={tables}
@@ -131,24 +146,40 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
             closed()
           }}
         />
-        <div ref={mapRef}>
-        <FloorMap
-          tables={tables}
-          counts={counts}
-          selected={selected}
-          highlight={highlight}
-          onOpen={setSelected}
-          onSelect={setSelected}
-          editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
-        />
+        <div ref={mapRef} className="relative">
+          {/* Adding tables floats on the map's top-left corner. */}
+          <div className="absolute top-2 left-2 z-30 flex gap-0.5 rounded-xl border border-line bg-surface p-1 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)]">
+            <button type="button" className={tool} onClick={() => add('round')}>
+              + Round
+            </button>
+            <button type="button" className={tool} onClick={() => add('long')}>
+              + Long
+            </button>
+            {!tables.some((t) => t.shape === 'stage') && (
+              <button type="button" className={tool} onClick={() => add('stage')}>
+                + Stage
+              </button>
+            )}
+          </div>
+          <FloorMap
+            tables={tables}
+            counts={counts}
+            selected={selected}
+            highlight={highlight}
+            onOpen={setSelected}
+            onSelect={setSelected}
+            editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
+            onDropGuest={seatAt}
+          />
         </div>
         <p className="text-xs text-muted">
-          {tables.length ? 'Click a table to see its guests and change it. Drag a table to move it, or select it and use the arrow keys.' : 'Add a table to start the plan.'}
+          {tables.length
+            ? 'Click a table to see its guests and change it. Drag a table to move it, or select it and use the arrow keys. Drop a guest’s name on a table to seat them.'
+            : 'Add a table to start the plan.'}
         </p>
       </section>
 
-      {/* Sticks 1.5rem from the top of the screen on a laptop; scrolls on its own if it's taller than the screen. */}
-      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+      <div className={`order-2 lg:order-0 ${side}`}>
         {chosen ? (
           <TablePanel
             key={chosen.id}
@@ -163,16 +194,13 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
             onSeat={seatAt}
           />
         ) : (
-          <section aria-label="Selected table" className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
-            <p className="text-[15px] font-semibold">Click a table to see who sits there.</p>
-            <p className="text-sm text-muted">
-              {seatedTotal} of {guests.length} seated
-            </p>
+          <section aria-label="Selected table" className="flex flex-col gap-1 rounded-2xl border border-dashed border-line-strong p-5 text-center">
+            <p className="text-[15px] font-semibold">Click a table on the map to see who sits there.</p>
           </section>
         )}
-        <NotSeated guests={notSeated} tables={tables} onSeat={seatAt} />
       </div>
     </div>
+    </>
   )
 }
 
@@ -230,9 +258,15 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
         <h2 id="panel-title" className="min-w-0 truncate text-lg font-extrabold">
           Table {table.name}
         </h2>
-        <span className={`shrink-0 text-sm font-bold tabular-nums ${count > table.seats ? 'text-bad-text' : 'text-muted'}`}>
-          {count}/{table.seats}
+        <span className={`shrink-0 text-sm font-bold tabular-nums ${count > table.seats ? 'rounded bg-note px-1.5 text-note-ink' : 'text-muted'}`}>
+          {count} of {table.seats}
         </span>
+      </div>
+      {/* One dot per seat: filled for a seated guest. */}
+      <div aria-hidden="true" className="-mt-3 flex flex-wrap gap-1">
+        {Array.from({ length: table.seats }, (_, i) => (
+          <span key={i} className={`h-2 min-w-3 flex-1 rounded-full ${i < count ? 'bg-primary' : 'bg-soft'}`} />
+        ))}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -257,6 +291,16 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
           </ul>
         ) : (
           <p className="text-sm text-muted">Nobody yet.</p>
+        )}
+        {table.seats > count && (
+          <ul className="flex flex-col divide-y divide-line border-t border-line text-sm text-muted">
+            {Array.from({ length: Math.min(10, table.seats - count) }, (_, i) => (
+              <li key={i} className="py-1.5">
+                Empty seat
+              </li>
+            ))}
+            {table.seats - count > 10 && <li className="py-1.5">+{table.seats - count - 10} more empty seats</li>}
+          </ul>
         )}
         <label className="mt-1 flex flex-col gap-1 text-sm font-semibold">
           Add guest
@@ -343,15 +387,17 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
   )
 }
 
-function NotSeated({ guests, tables, onSeat }: { guests: Ticket[]; tables: SeatTable[]; onSeat: (ticket: string, tableId: string) => void }) {
+/** Guests with a name and no table. Seat puts one at the table open on the right; a name can also be dragged onto the map. */
+function NotSeated({ guests, chosen, onSeat }: { guests: Ticket[]; chosen: SeatTable | null; onSeat: (ticket: string, tableId: string) => void }) {
   const [query, setQuery] = useState('')
   const matches = guests.filter((g) => matchTicket(g, query, 'all'))
-  const seats = tables.filter((t) => t.shape !== 'stage')
+  const target = chosen && chosen.shape !== 'stage' ? chosen : null
   return (
     <section aria-labelledby="not-seated" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
       <h2 id="not-seated" className="text-lg font-extrabold">
-        Not seated yet <span className="text-sm font-semibold text-muted">{guests.length}</span>
+        Not seated <span className="text-sm font-semibold text-note-ink">{guests.length}</span>
       </h2>
+      {guests.length > 0 && !target && <p className="text-sm text-muted">Open a table on the map, then click Seat. Or drag a name onto a table.</p>}
       {guests.length > 0 && (
         <input
           type="search"
@@ -368,20 +414,27 @@ function NotSeated({ guests, tables, onSeat }: { guests: Ticket[]; tables: SeatT
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {matches.slice(0, LIST_MAX).map((g) => (
-            <li key={g.ticket} className="flex min-h-10 items-center gap-2 py-1">
+            <li
+              key={g.ticket}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', g.ticket)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              className="flex min-h-10 cursor-grab items-center gap-2 py-1 active:cursor-grabbing"
+            >
               <span className="min-w-0 flex-1 truncate text-[15px]">
-                {g.name} <span className="text-sm text-muted">{g.ticket}</span>
+                <span className="text-sm font-semibold text-muted tabular-nums">{g.ticket}</span> {g.name}
               </span>
-              {seats.length > 0 && (
-                <Select label={`Seat ${g.name} (${g.ticket}) at a table`} compact value="" onChange={(e) => e.target.value && onSeat(g.ticket, e.target.value)} className="w-32 shrink-0">
-                  <option value="">Seat at…</option>
-                  {seats.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      Table {t.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
+              <button
+                type="button"
+                disabled={!target}
+                onClick={() => target && onSeat(g.ticket, target.id)}
+                aria-label={target ? `Seat ${g.name} (${g.ticket}) at Table ${target.name}` : `Seat ${g.name} (${g.ticket}): open a table first`}
+                className="h-8 shrink-0 cursor-pointer rounded-lg border border-line-strong px-3 text-sm font-semibold transition-colors duration-200 hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Seat
+              </button>
             </li>
           ))}
         </ul>

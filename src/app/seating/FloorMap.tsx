@@ -15,10 +15,12 @@ type Props = {
   onSelect?: (id: string) => void
   /** Only then can tables be dragged or moved with the arrow keys. Positions are 0–1 across and down the plan. */
   editable?: { onMove(id: string, x: number, y: number): void; onMoveEnd(id: string, x0: number, y0: number, x: number, y: number): void }
+  /** Given: a guest name dragged from a list can be dropped on a table (the text is the ticket number). */
+  onDropGuest?: (ticket: string, tableId: string) => void
 }
 
 /** The room: tables and the stage where they stand. It fits the width it's given; tables shrink on a narrow map (a phone) so the whole room shows at once. */
-export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable }: Props) {
+export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable, onDropGuest }: Props) {
   const plan = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
   // A drag ends in a click too; this stops that click opening the table.
@@ -56,6 +58,16 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
                     ? 'z-10 ring-2 ring-ring ring-offset-2 ring-offset-soft'
                     : ''
               }`}
+              {...(onDropGuest && t.shape !== 'stage'
+                ? {
+                    onDragOver: (e: React.DragEvent<HTMLButtonElement>) => e.preventDefault(),
+                    onDrop: (e: React.DragEvent<HTMLButtonElement>) => {
+                      e.preventDefault()
+                      const ticket = e.dataTransfer.getData('text/plain')
+                      if (ticket) onDropGuest(ticket, t.id)
+                    },
+                  }
+                : {})}
               // Selected on focus, not on pointer down: a name being edited saves (on blur) first.
               onFocus={() => onSelect?.(t.id)}
               // detail is 0 for Enter/Space, which always opens.
@@ -113,7 +125,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
             >
               <span style={{ rotate: `${-spin}deg` }} className="flex max-w-full flex-col items-center">
                 <span className="max-w-full truncate px-0.5 text-[11px] font-bold @md:px-1 @md:text-sm">{t.shape === 'stage' ? 'Stage' : t.name}</span>
-                {t.shape !== 'stage' && <span className={`text-[10px] @md:text-xs ${n > t.seats ? 'font-extrabold text-bad-text' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+                {t.shape !== 'stage' && <span className={`text-[10px] @md:text-xs ${n > t.seats ? 'rounded bg-note px-1 font-extrabold text-note-ink' : 'opacity-75'}`}>{n}/{t.seats}</span>}
               </span>
             </button>
           )
