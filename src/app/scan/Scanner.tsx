@@ -420,6 +420,8 @@ export default function Scanner({
         </section>
       ) : (
         <>
+          {/* The page's heading for screen readers; sighted people see the event picker at the top. */}
+          <h1 className="sr-only">Scanner: {event}</h1>
           <div className="flex items-baseline justify-between px-5 pt-3.5 pb-2.5 text-sm text-muted">
             <span className="font-semibold">Scanning as {staff.name}</span>
             <span aria-live="polite">
@@ -561,15 +563,19 @@ export default function Scanner({
                 )}
               </div>
             )}
-            {!typing && (
-              <button
-                onClick={() => {
-                  lock.current.finding = true // the camera keeps running behind the overlay; ignore what it sees
-                  setFinding(true)
-                }} className="mt-2 h-10 w-full rounded-xl text-sm font-semibold text-muted hover:bg-soft">
-                Find a table
-              </button>
-            )}
+            <button
+              onClick={() => {
+                lock.current.finding = true // the camera keeps running behind the overlay; ignore what it sees
+                setFinding(true)
+              }}
+              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-sm font-bold text-ink transition-colors duration-200 hover:bg-soft"
+            >
+              {/* The Floor plan icon from the menu. */}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" />
+              </svg>
+              Find a table
+            </button>
             {finding && <FindTable event={event} onClose={() => {
               lock.current.finding = false
               setFinding(false)

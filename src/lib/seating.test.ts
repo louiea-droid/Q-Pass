@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { arrivedByTable, cleanTables, nextShrink, roomOf, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem, tablesTonight } from './seating'
+import { arrivedByTable, cleanTables, nextShrink, roomOf, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, realTables, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem, tablesTonight } from './seating'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -82,6 +82,18 @@ test('searchGuests has no table for an unseated guest, a deleted table or the st
   expect(searchGuests([g('A0001', 'Ann', '')], tables, 'ann')[0].table).toBeUndefined()
   expect(searchGuests([g('A0001', 'Ann', 't9')], tables, 'ann')[0].table).toBeUndefined()
   expect(searchGuests([g('A0001', 'Ann', 't2')], tables, 'ann')[0].table).toBeUndefined()
+})
+test('searchGuests merges the scanner’s numberless tickets with the same name and table into one row', () => {
+  const tables = [t('t1', '11'), t('t2', '13')]
+  const group = [g('', 'Jherome Manalo', 't1'), g('', 'jherome manalo ', 't2'), g('', 'Jherome Manalo', 't2')]
+  expect(searchGuests(group, tables, 'jher').map((r) => [r.table?.name, r.count])).toEqual([['11', 1], ['13', 2]])
+  // With ticket numbers (the admin plan) every ticket stays its own row.
+  expect(searchGuests([g('A0001', 'Ann'), g('A0002', 'Ann')], tables, 'ann')).toHaveLength(2)
+})
+test('realTables drops the stage and sorts by name, 2 before 10, without touching the list it was given', () => {
+  const tables = [t('a', '10'), t('s', 'Stage', { shape: 'stage' }), t('b', '2'), t('c', 'VIP')]
+  expect(realTables(tables).map((x) => x.name)).toEqual(['2', '10', 'VIP'])
+  expect(tables.map((x) => x.name)).toEqual(['10', 'Stage', '2', 'VIP'])
 })
 test('seatingGuests keeps named tickets and only three fields', () => {
   const tk = (ticket: string, name: string) => ({ ticket, name, info: 'secret', notes: 'n', tableId: 't1', checkedInAt: '' }) as Ticket

@@ -41,9 +41,10 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
   const panBox = (w > 1 || h > 1) && !mini
 
   return (
-    // The box is one room (16:10) and scrolls; the plan inside is the whole room. Table sizes follow the box (@container), not the plan.
+    // The box is one room (16:10) and scrolls; the plan inside is the whole room. A one-room plan doesn't scroll: the
+    // box's border leaves it under a pixel short, which would otherwise show a scrollbar for nothing. Table sizes follow the box (@container), not the plan.
     <div
-      className={`w-full rounded-xl border border-line bg-soft ${mini ? '@container overflow-hidden' : fill ? 'thin-scroll flex aspect-16/10 overflow-auto [container-type:size] lg:aspect-auto lg:h-full' : '@container thin-scroll aspect-16/10 overflow-auto'} ${panBox ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      className={`w-full rounded-xl border border-line bg-soft ${mini ? '@container overflow-hidden' : fill ? 'thin-scroll flex aspect-16/10 overflow-auto [container-type:size] lg:aspect-auto lg:h-full' : `@container thin-scroll aspect-16/10 ${panBox ? 'overflow-auto' : 'overflow-hidden'}`} ${panBox ? 'cursor-grab active:cursor-grabbing' : ''}`}
       {...(panBox
         ? {
             onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {

@@ -105,7 +105,7 @@ const ADMIN: Topic[] = [
       'Search a guest’s name to find their table.',
       'Out of space? Under the map, tap “Extend right” or “Extend down” to add half a room. Tables keep their size; drag the empty floor to move around the map. “Shrink” takes the space back once no table stands in it.',
       'A table can take more guests than seats. It then shows in red, like 11/10.',
-      'The Desk and the scanner show each guest’s table. On the Desk, tap a guest’s Table tag to see it on the room map, or search a table number to list who sits there.',
+      'The Desk and the scanner show each guest’s table. On the Desk, tap a guest’s Table tag to see it on the floor plan, or search a table number to list who sits there.',
     ],
   },
   {

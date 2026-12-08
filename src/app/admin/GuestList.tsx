@@ -61,7 +61,7 @@ export default function GuestList({
   tables?: SeatTable[]
   room?: Room
   categories?: Category[]
-  /** Given: a guest's Table tag is a button that shows that table on the room map. */
+  /** Given: a guest's Table tag is a button that shows that table on the floor plan. */
   onTable?: (tableId: string) => void
 }) {
   const [query, setQuery] = useState('')
@@ -215,7 +215,7 @@ export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { 
         type="button"
         popoverTarget={menuId}
         disabled={pending}
-        aria-label={`More for ${label}`}
+        aria-label={`More for ${label}${t.name.trim() ? `, ticket ${t.ticket}` : ''}`}
         className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors duration-200 disabled:opacity-60 ${
           tone === 'hero' ? 'border-hero-line text-hero-ink hover:bg-hero-line' : 'border-line-strong text-ink hover:bg-soft'
         }`}
@@ -367,7 +367,8 @@ function Guest({
       </button>
       <span className="flex min-w-0 flex-[1_1_180px] flex-col">
         <span className={`text-sm wrap-break-word ${t.name ? 'font-bold' : 'font-medium text-muted'}`}>
-          <button type="button" onClick={onPick} tabIndex={-1} className="cursor-pointer text-left hover:underline">
+          {/* Says which ticket: several guests can share a name, or have none yet. */}
+          <button type="button" onClick={onPick} tabIndex={-1} aria-label={`${t.name || 'No name yet'}, ticket ${t.ticket}: open card`} className="cursor-pointer text-left hover:underline">
             {t.name || 'No name yet'}
           </button>
           {group && group.total > 1 && (
@@ -380,7 +381,7 @@ function Guest({
               <button
                 type="button"
                 onClick={() => onTable(t.tableId)}
-                aria-label={`Show table ${table} on the room map`}
+                aria-label={`Show table ${table} on the floor plan`}
                 className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-primary hover:text-primary-ink"
               >
                 Table {table}
@@ -409,7 +410,7 @@ function Guest({
             <button
               disabled={pending}
               onClick={() => act(() => manualCheckInAction(event, t.ticket), `Checked in ${label}.`)}
-              aria-label={`Check in ${label}`}
+              aria-label={`Check in ${label}${t.name.trim() ? `, ticket ${t.ticket}` : ''}`}
               className={`${btn} bg-primary font-bold text-primary-ink hover:bg-primary-hover`}
             >
               {pending ? 'Checking inâ€¦' : 'Check in'}

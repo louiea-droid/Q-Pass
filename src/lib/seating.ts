@@ -79,6 +79,11 @@ export const findTable = (tables: SeatTable[], name: string) => {
 }
 
 /** A table's name from its id; '' for an unknown or empty id. */
+/** Tables guests can sit at (not the stage), by name: 2 before 10. filter makes a copy, so sort can't touch `tables`
+ *  (and toSorted would crash older browsers). */
+export const realTables = (tables: SeatTable[]) =>
+  tables.filter((t) => t.shape !== 'stage').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+
 export const tableName = (tables: SeatTable[], id: string) => tables.find((t) => t.id === id)?.name ?? ''
 
 /** Does a search like "13" or "Table 13" name this table? The whole name only, any case. */
@@ -110,8 +115,7 @@ export const arrivedByTable = (tables: SeatTable[], tickets: Pick<Ticket, 'table
 /** The Desk's table tiles, from who has arrived: tables nobody has arrived at, and tables with seats free right now. */
 export function tablesTonight(tables: SeatTable[], tickets: Pick<Ticket, 'tableId' | 'checkedInAt'>[]) {
   const here = arrivedByTable(tables, tickets)
-  // filter makes a copy, so sort can't touch `tables` (and toSorted would crash older browsers).
-  const real = tables.filter((t) => t.shape !== 'stage').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  const real = realTables(tables)
   const free = real.map((table) => ({ table, free: Math.max(0, table.seats - (here.get(table.id) ?? 0)) })).filter((f) => f.free > 0)
   // Every table, for seating a walk-in: ones with guests and room first (most room first), then empty ones, then full ones.
   const rank = { room: 0, empty: 1, full: 2 } as const
@@ -125,12 +129,18 @@ export function tablesTonight(tables: SeatTable[], tickets: Pick<Ticket, 'tableI
 }
 
 /** Guests matching a name or ticket number, with their table (none if unseated, deleted or the stage). */
-export function searchGuests(guests: SeatGuest[], tables: SeatTable[], query: string, limit = 8): { guest: SeatGuest; table: SeatTable | undefined }[] {
+export function searchGuests(guests: SeatGuest[], tables: SeatTable[], query: string, limit = 8): { guest: SeatGuest; table: SeatTable | undefined; count: number }[] {
   if (!query.trim()) return []
-  return guests
-    .filter((g) => matchTicket({ ...g, checkedInAt: '' }, query, 'all'))
-    .slice(0, limit)
-    .map((guest) => ({ guest, table: tables.find((t) => t.id === guest.tableId && t.shape !== 'stage') }))
+  const rows = new Map<string, { guest: SeatGuest; table: SeatTable | undefined; count: number }>()
+  for (const guest of guests) {
+    if (!matchTicket({ ...guest, checkedInAt: '' }, query, 'all')) continue
+    // The scanner's copy has no ticket numbers, so a group's tickets at one table would be identical rows: make them one.
+    const key = guest.ticket || `${guest.name.trim().toLowerCase()}\n${guest.tableId}`
+    const row = rows.get(key)
+    if (row) row.count++
+    else rows.set(key, { guest, table: tables.find((t) => t.id === guest.tableId && t.shape !== 'stage'), count: 1 })
+  }
+  return [...rows.values()].slice(0, limit)
 }
 
 /** Named tickets only, cut down to what the scanner needs. */

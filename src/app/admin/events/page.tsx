@@ -46,7 +46,7 @@ export default async function EventsPage() {
               {/* The whole card opens the event's page. */}
               <Link
                 href={eventHref(e.name)}
-                className={`group flex h-full items-start gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors duration-200 hover:border-line-strong hover:bg-soft/40 sm:p-5 ${open ? '' : 'opacity-80'}`}
+                className={`group flex h-full items-start gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors duration-200 hover:border-line-strong hover:bg-soft/40 sm:p-5`}
               >
                 {e.date && <DateTile date={e.date} />}
                 <div className="flex min-w-0 flex-1 flex-col gap-2">

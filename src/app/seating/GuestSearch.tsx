@@ -39,7 +39,7 @@ export default function GuestSearch({
       {query.trim() && !found.length && <p className={`${pop} px-3 py-2 text-sm text-muted`}>No guest matches.</p>}
       {found.length > 0 && (
         <ul className={`${pop} flex max-h-80 flex-col gap-1 overflow-y-auto p-1`}>
-          {found.map(({ guest, table }, i) => (
+          {found.map(({ guest, table, count }, i) => (
             <li key={guest.ticket || i}>
               <button
                 type="button"
@@ -52,7 +52,7 @@ export default function GuestSearch({
               >
                 <span className="min-w-0 truncate font-semibold">{guest.name}</span>
                 <span className="shrink-0 text-muted">
-                  · {guest.ticket && `${guest.ticket} · `}{table ? `Table ${table.name}` : 'Not seated yet'}
+                  · {guest.ticket && `${guest.ticket} · `}{table ? `Table ${table.name}` : 'Not seated yet'}{count > 1 && ` · ${count} seats`}
                 </span>
               </button>
             </li>

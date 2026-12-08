@@ -50,7 +50,8 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
       onClose={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-surface p-0 text-ink backdrop:bg-black/50"
+      // Full screen on a phone; a window like the table pop-up on a wider screen.
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-surface p-0 text-ink backdrop:bg-black/50 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-4rem)] sm:w-[min(44rem,calc(100vw-4rem))] sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl"
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3">
         <h2 className="text-xl font-extrabold">Find a table</h2>
@@ -62,7 +63,7 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
         {saved && <p className="rounded-xl bg-note p-3 text-sm text-note-ink">Saved copy, may be out of date</p>}
         {data ? (
           <SeatingBoundary>
-            <SeatingView tables={data.tables} room={data.room} guests={data.guests} />
+            <SeatingView tables={data.tables} room={data.room} guests={data.guests} list />
           </SeatingBoundary>
         ) : failed ? (
           <div role="alert" className="flex flex-col items-start gap-3">

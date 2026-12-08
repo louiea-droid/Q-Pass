@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/display'
@@ -64,7 +65,7 @@ export default function Desk({
   const [lit, setLit] = useState<string | null>(null)
   const litTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(litTimer.current), [])
-  // A guest's Table tag: open the room map, light that table up for 3 seconds and bring it into view.
+  // A guest's Table tag: open the floor plan, light that table up for 3 seconds and bring it into view.
   const showTable = (id: string) => {
     const box = mapBox.current
     if (!box) return
@@ -123,7 +124,7 @@ export default function Desk({
       )}
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} tables={tables} tickets={tickets} onTable={showTable} />
-      {/* Top to bottom: tiles, activity and check-ins, Find a guest (with the picked guest's card), Room map. */}
+      {/* Top to bottom: tiles, activity and check-ins, Find a guest (with the picked guest's card), Floor plan. */}
       {/* Two cards of one size, side by side on a computer; each scrolls inside when it fills up. */}
       <div className="grid gap-4 md:grid-cols-2">
         <section aria-labelledby="live" className="flex h-60 min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
@@ -220,7 +221,7 @@ export default function Desk({
       {tables.length > 0 && (
         <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
-            Room map
+            Floor plan
             <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -228,7 +229,14 @@ export default function Desk({
           {/* Capped and centred: at full width a 16:10 room is mostly empty floor and pushes the page down. */}
           <div className="mx-auto mt-2 flex max-w-3xl flex-col gap-1.5">
             <SeatingView tables={tables} room={room} guests={seatingGuests(tickets)} search={false} lit={lit} />
-            <p className="text-xs text-muted">8/10 means 8 guests are seated there, out of 10 seats. Tap a table to see who sits there.</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <p className="text-xs text-muted">8/10 means 8 guests are seated there, out of 10 seats. Tap a table to see who sits there.</p>
+              {!readOnly && (
+                <Link href={`/admin/seating?event=${encodeURIComponent(event)}`} className="shrink-0 rounded-lg text-sm font-bold text-primary hover:underline">
+                  Move tables or seat guests →
+                </Link>
+              )}
+            </div>
           </div>
         </details>
       )}
@@ -305,7 +313,7 @@ function Arrivals({
         ))}
       </div>
       {tonight.count > 0 && (
-        // Every table for seating a walk-in: ones with guests and room first, then empty, then full. One opens the room map.
+        // Every table for seating a walk-in: ones with guests and room first, then empty, then full. One opens the floor plan.
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <p className="flex flex-wrap items-baseline gap-x-3 text-xs text-muted">
@@ -328,7 +336,7 @@ function Arrivals({
                 <button
                   type="button"
                   onClick={() => onTable(table.id)}
-                  aria-label={`Table ${table.name}, ${state === 'empty' ? `empty, ${free} seats` : state === 'full' ? 'full' : `${free} seats free`}. Show on the room map`}
+                  aria-label={`Table ${table.name}, ${state === 'empty' ? `empty, ${free} seats` : state === 'full' ? 'full' : `${free} seats free`}. Show on the floor plan`}
                   className={`flex w-full cursor-pointer flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors duration-200 hover:border-primary hover:bg-primary hover:text-primary-ink ${
                     state === 'room' ? 'border-primary' : state === 'empty' ? 'border-dashed border-line-strong text-muted' : 'border-transparent bg-soft text-muted'
                   }`}

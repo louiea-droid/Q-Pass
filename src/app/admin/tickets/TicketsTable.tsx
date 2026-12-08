@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { updateTicketAction } from '../../actions'
+import { seatGuestAction, updateTicketAction } from '../../actions'
 import Pager from '../Pager'
 import GiveTickets, { GiveButton } from './GiveTickets'
 import { groupCounts, groupKey } from '@/lib/groups'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket, type TicketFilter } from '@/lib/display'
 import { ticketChanges, type TicketCells as Fields } from '@/lib/columns'
-import { tableName } from '@/lib/seating'
+import { realTables, seatedCounts, tableName } from '@/lib/seating'
 import type { Category, GuestColumn, SeatTable, Ticket } from '@/lib/types'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
@@ -59,8 +59,11 @@ export default function TicketsTable({
   const [saved, setSaved] = useState<Record<string, Fields>>(draft)
   // Fresh data from the server (after "Import names" or a refresh): take it, except on rows being edited right now.
   const [seen, setSeen] = useState(tickets)
+  // Tables picked on this page, by ticket, until fresh data from the server has them.
+  const [seats, setSeats] = useState<Record<string, string>>({})
   if (tickets !== seen) {
     setSeen(tickets)
+    setSeats({})
     const fresh = byTicket(tickets, columns)
     setDraft((d) => Object.fromEntries(tickets.map((t) => [t.ticket, same(d[t.ticket], saved[t.ticket]) ? fresh[t.ticket] : d[t.ticket]])))
     setSaved(fresh)
@@ -93,7 +96,9 @@ export default function TicketsTable({
 
   // Filter on what's saved, and keep a row with unsaved typing: otherwise typing a name under "Not given"
   // would hide the row mid-word, and its input with it, before the edit is saved.
-  const rows = tickets.map((t) => ({ ...t, ...saved[t.ticket] }))
+  const rows = tickets.map((t) => ({ ...t, ...saved[t.ticket], tableId: seats[t.ticket] ?? t.tableId }))
+  const seatable = realTables(tables)
+  const counts = seatedCounts(rows.filter(isGiven), tables)
   const matches = rows.filter((t) => !same(draft[t.ticket], saved[t.ticket]) || matchTicket(t, query, filter, letter))
   const pages = Math.max(1, Math.ceil(matches.length / size))
   const current = Math.min(page, pages - 1)
@@ -166,6 +171,29 @@ export default function TicketsTable({
       setRowState((x) => ({ ...x, [ticket]: 'error' }))
       setErrors((x) => ({ ...x, [ticket]: (e as Error).message || 'Couldn’t save' }))
     }
+  }
+
+  // The Table cell: seats this one ticket, the same way the Floor plan page does. Over the seat count is allowed, with a warning.
+  async function seat(ticket: string, tableId: string) {
+    const before = rows.find((r) => r.ticket === ticket)?.tableId ?? ''
+    setSeats((x) => ({ ...x, [ticket]: tableId }))
+    setRowState((x) => ({ ...x, [ticket]: 'saving' }))
+    const r = await seatGuestAction(event, [ticket], tableId).catch(() => ({ error: 'Couldn’t save. Check the connection and try again.' }))
+    if (r.error) {
+      setSeats((x) => ({ ...x, [ticket]: before }))
+      setRowState((x) => ({ ...x, [ticket]: 'error' }))
+      setErrors((x) => ({ ...x, [ticket]: r.error! }))
+      return
+    }
+    setRowState((x) => ({ ...x, [ticket]: 'saved' }))
+    setErrors((x) => {
+      const rest = { ...x }
+      delete rest[ticket]
+      return rest
+    })
+    const table = seatable.find((x) => x.id === tableId)
+    const now = (counts.get(tableId) ?? 0) + 1 // counted before this change
+    if (table && now > table.seats) toast(`Table ${table.name} now has ${now} guests for ${table.seats} seats.`)
   }
 
   // "Ungive": clear the person's name, address, notes and extra columns so the ticket is free again.
@@ -400,7 +428,32 @@ export default function TicketsTable({
                         />
                       </td>
                     ))}
-                    <td className="px-3 py-1.5 text-[13px] whitespace-nowrap">{tableName(tables, t.tableId)}</td>
+                    <td className="px-1 py-1">
+                      {/* Given tickets on an open event with tables pick theirs here; the rest just show it. */}
+                      {!readOnly && seatable.length > 0 && isGiven(saved[t.ticket]) ? (
+                        <>
+                          <label htmlFor={`table-${t.ticket}`} className="sr-only">
+                            Table for ticket {t.ticket}
+                          </label>
+                          <select
+                            id={`table-${t.ticket}`}
+                            value={seatable.some((x) => x.id === t.tableId) ? t.tableId : ''}
+                            disabled={state === 'saving'}
+                            onChange={(e) => seat(t.ticket, e.target.value)}
+                            className="h-9 w-full min-w-28 cursor-pointer rounded-md border border-transparent bg-transparent px-1.5 text-sm transition-colors duration-150 hover:border-primary/60 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/25 focus:outline-none disabled:cursor-wait disabled:opacity-60"
+                          >
+                            <option value="">—</option>
+                            {seatable.map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.name} · {counts.get(x.id) ?? 0}/{x.seats}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      ) : (
+                        <span className="block px-2 text-[13px] whitespace-nowrap">{tableName(tables, t.tableId)}</span>
+                      )}
+                    </td>
                     {/* Pills never break across lines; the table scrolls sideways instead. */}
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       {state === 'saving' ? (

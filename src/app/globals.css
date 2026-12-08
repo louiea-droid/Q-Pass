@@ -20,7 +20,7 @@
   --accent: #a8f06a; /* lime: fills only, always with --accent-ink text (too pale for text on white) */
   --accent-ink: #1b1c1f;
   --ok: #17804a;
-  --ok-text: #17804a;
+  --ok-text: #11683c; /* darker than --ok: stays 4.5:1 on the light green pills (bg-ok/10) */
   --bad-text: #c4302b;
   --bad: #c4302b;
   --on-flag: #ffffff;
