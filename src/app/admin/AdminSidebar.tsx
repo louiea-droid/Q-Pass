@@ -4,7 +4,7 @@ import SignOutButton from '../SignOutButton'
 import ThemeToggle from '../ThemeToggle'
 import type { Staff } from '@/lib/types'
 import { SideNav } from './AdminNav'
-import SidebarToggle from './SidebarToggle'
+import SidebarToggle, { SidebarRail } from './SidebarToggle'
 
 /** Computers only: the admin menu down the left, with Help, theme, who's signed in and Sign out at the bottom.
  *  Used by the admin layout and, for admins, the scanner. Collapses to icons (SidebarToggle). Phones use AdminHeader. */
@@ -16,7 +16,7 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
     // Slides between widths; the head script sets the saved width before paint, so it only animates on a click.
     // The inner box clips (overflow-x-hidden + nowrap: labels don't spill while the width changes); the aside
     // doesn't, so the collapse button can sit half over its right edge.
-    <aside className="no-print sticky top-0 z-20 hidden h-dvh w-56 shrink-0 border-r border-line bg-surface whitespace-nowrap transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex collapsed:w-18">
+    <SidebarRail className="no-print sticky top-0 z-20 hidden h-dvh w-56 shrink-0 border-r border-line bg-surface whitespace-nowrap transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex collapsed:w-18 collapsed:cursor-pointer">
       <span className="absolute top-6 -right-3 z-10">
         <SidebarToggle />
       </span>
@@ -58,6 +58,6 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
         </div>
       </div>
       </div>
-    </aside>
+    </SidebarRail>
   )
 }

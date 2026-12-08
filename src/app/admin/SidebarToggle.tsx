@@ -8,6 +8,25 @@ const subscribe = (onChange: () => void) => {
   o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sidebar'] })
   return () => o.disconnect()
 }
+const setCollapsed = (next: boolean) => {
+  if (next) document.documentElement.dataset.sidebar = 'collapsed'
+  else delete document.documentElement.dataset.sidebar
+  try {
+    localStorage.setItem('sidebar', next ? 'collapsed' : 'open')
+  } catch {}
+}
+
+/** The sidebar box. Collapsed, a click on its empty part opens it; links and buttons still only do their own thing. */
+export function SidebarRail({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <aside
+      className={className}
+      onClick={(e) => isCollapsed() && !(e.target as Element).closest('a, button, dialog') && setCollapsed(false)}
+    >
+      {children}
+    </aside>
+  )
+}
 
 /** Collapses the admin sidebar to icons and back; remembered on this device (applied before paint in layout.tsx). */
 export default function SidebarToggle() {
@@ -17,14 +36,7 @@ export default function SidebarToggle() {
   return (
     <button
       type="button"
-      onClick={() => {
-        const next = !isCollapsed()
-        if (next) document.documentElement.dataset.sidebar = 'collapsed'
-        else delete document.documentElement.dataset.sidebar
-        try {
-          localStorage.setItem('sidebar', next ? 'collapsed' : 'open')
-        } catch {}
-      }}
+      onClick={() => setCollapsed(!isCollapsed())}
       aria-expanded={!collapsed}
       aria-label={label}
       title={collapsed ? 'Expand menu' : 'Collapse menu'}
