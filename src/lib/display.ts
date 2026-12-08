@@ -13,7 +13,7 @@ export const isGiven = (t: { name: string }) => t.name.trim() !== ''
 export type TicketFilter = 'all' | 'given' | 'notgiven' | 'in' | 'out'
 
 export function matchTicket(
-  t: { ticket: string; name: string; info: string; checkedInAt: string },
+  t: { ticket: string; name: string; checkedInAt: string },
   query: string,
   filter: TicketFilter,
   letter = '',
@@ -26,7 +26,7 @@ export function matchTicket(
   const q = query.trim().toLowerCase()
   // "K57" is how people write K0057: compare it as a ticket number too, not only as text.
   const asTicket = /^[a-z]\d+$/.test(q) ? normalizeTicket(q) : null
-  return !q || t.ticket === asTicket || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q) || t.info.toLowerCase().includes(q)
+  return !q || t.ticket === asTicket || t.ticket.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)
 }
 
 /** Arrived / total for each category, in the event's order. */

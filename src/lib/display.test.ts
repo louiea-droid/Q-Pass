@@ -30,11 +30,11 @@ test('filters: given / not given / arrived / not arrived', () => {
   expect(matchTicket(blank, '', 'all')).toBe(true)
 })
 
-test('search matches ticket number, name or details, ignoring case and spaces', () => {
+test('search matches ticket number or name, ignoring case and spaces; never a hidden saved address', () => {
   const t = tk({ ticket: '0057', name: 'Juan Dela Cruz', info: 'Choir' })
   expect(matchTicket(t, '57', 'all')).toBe(true)
   expect(matchTicket(t, ' cruz ', 'all')).toBe(true)
-  expect(matchTicket(t, 'CHOIR', 'all')).toBe(true)
+  expect(matchTicket(t, 'CHOIR', 'all')).toBe(false)
   expect(matchTicket(t, 'maria', 'all')).toBe(false)
 })
 

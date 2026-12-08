@@ -286,17 +286,17 @@ export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { 
   )
 }
 
-/** Name, address and notes for one ticket. Shared by the rows and the card. */
+/** Name and notes for one ticket. Shared by the rows and the card. */
 export function EditGuest({ event, t, act, pending, error, onCancel }: { event: string; t: Ticket; act: Act; pending: boolean; error: string; onCancel: () => void }) {
-  const [draft, setDraft] = useState({ name: t.name, info: t.info, notes: t.notes })
+  const [draft, setDraft] = useState({ name: t.name, notes: t.notes })
   const btn = 'h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors duration-200 disabled:opacity-60'
   return (
     <div className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-surface p-4 text-ink">
       <span className="text-[15px] font-extrabold tabular-nums">Ticket {t.ticket}</span>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(['name', 'info', 'notes'] as const).map((k) => (
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(['name', 'notes'] as const).map((k) => (
           <label key={k} className="flex flex-col gap-1.5 text-sm font-bold capitalize">
-            {k === 'info' ? 'Address' : k}
+            {k}
             <input
               value={draft[k]}
               autoComplete="off"
@@ -394,7 +394,7 @@ function Guest({
         <span className={`text-xs ${t.checkedInAt ? 'font-semibold text-ok-text' : 'text-muted'}`}>
           {t.checkedInAt
             ? `Arrived ${fmt(t.checkedInAt)}, checked in by ${t.checkedInBy || 'someone'}${t.method === 'manual' ? ' (by hand)' : ''}`
-            : `Not arrived yet${t.info ? `. ${t.info}` : ''}`}
+            : 'Not arrived yet'}
         </span>
         {error && (
           <span role="alert" className="text-sm font-semibold text-bad-text">

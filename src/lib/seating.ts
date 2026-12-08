@@ -128,7 +128,7 @@ export function tablesTonight(tables: SeatTable[], tickets: Pick<Ticket, 'tableI
 export function searchGuests(guests: SeatGuest[], tables: SeatTable[], query: string, limit = 8): { guest: SeatGuest; table: SeatTable | undefined }[] {
   if (!query.trim()) return []
   return guests
-    .filter((g) => matchTicket({ ...g, info: '', checkedInAt: '' }, query, 'all'))
+    .filter((g) => matchTicket({ ...g, checkedInAt: '' }, query, 'all'))
     .slice(0, limit)
     .map((guest) => ({ guest, table: tables.find((t) => t.id === guest.tableId && t.shape !== 'stage') }))
 }

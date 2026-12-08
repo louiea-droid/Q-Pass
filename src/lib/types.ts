@@ -28,7 +28,7 @@ export type EventInfo = {
   status: 'open' | 'closed'
   /** Empty for a plain event (tickets 0001…); otherwise tickets are A0001, K0001… */
   categories: Category[]
-  /** Extra guest columns, after Name and Address. */
+  /** Extra guest columns, after Name. */
   columns: GuestColumn[]
   /** Tables on the floor plan. */
   tables: SeatTable[]

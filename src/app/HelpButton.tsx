@@ -74,7 +74,7 @@ const ADMIN: Topic[] = [
   {
     q: 'Extra guest columns (phone, table…)',
     steps: [
-      'Every guest has a Name, Address and Note. Need more? Under “Edit details” → “Guest columns”, tap “+ Add column”. Up to 10 per event.',
+      'Every guest has a Name and a Note. Need more, like an address or phone? Under “Edit details” → “Guest columns”, tap “+ Add column”. Up to 10 per event.',
       'The columns show on Tickets and in the CSV download and upload.',
       'Removing a column asks first, then deletes what was typed in it for every guest.',
     ],
@@ -88,7 +88,7 @@ const ADMIN: Topic[] = [
     ],
   },
   {
-    q: 'Edit names, addresses and notes',
+    q: 'Edit names and notes',
     steps: [
       'Click any cell in the table to change it. A dash (—) means it’s empty.',
       'Press Enter or click away to save. Esc undoes what you typed.',

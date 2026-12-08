@@ -353,7 +353,7 @@ describe('guest columns', () => {
 
   test('setColumns refuses a bad list without asking the database', async () => {
     const { setColumns } = await import('./store-supabase')
-    await expect(setColumns('TAC Gala', [{ id: 'c1', name: 'Address' }])).rejects.toThrow('Address is already a column.')
+    await expect(setColumns('TAC Gala', [{ id: 'c1', name: 'Name' }])).rejects.toThrow('Name is already a column.')
     expect(reqs.some((q) => q.path === 'rpc/set_columns')).toBe(false)
   })
 

@@ -37,8 +37,8 @@ test('a ticket change that fails leaves the columns as they were', async () => {
 
 test('a bad column name stops the save before tickets change', async () => {
   const { updateEventAction } = await import('./actions')
-  const r = await updateEventAction('Feast', { columns: [{ id: 'c1', name: 'Address' }] }, 5)
-  expect(r.error).toBe('Address is already a column.')
+  const r = await updateEventAction('Feast', { columns: [{ id: 'c1', name: 'Notes' }] }, 5)
+  expect(r.error).toBe('Note is already a column.')
   expect(calls).toEqual([])
 })
 

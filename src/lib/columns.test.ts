@@ -16,7 +16,6 @@ test('a column already named Table keeps saving; only new or renamed ones are re
 })
 test('columnsProblem', () => {
   expect(columnsProblem([col('c1', 'Phone'), col('c2', 'phone')])).toBe('Two columns are both called phone.')
-  expect(columnsProblem([col('c1', 'address')])).toBe('Address is already a column.')
   expect(columnsProblem([col('c1', 'Notes')])).toBe('Note is already a column.')
   expect(columnsProblem([col('c1', 'table')])).toBe('Table is already a column.')
   expect(columnsProblem([col('c1', 'x'.repeat(31))])).toBe('Keep column names to 30 characters.')
@@ -38,9 +37,8 @@ test('ticketChanges sends only changed cells; extra columns go under extra by id
   expect(ticketChanges(saved, saved)).toEqual({})
 })
 
-test('Info and Details are old names for Address, so they are taken too', () => {
-  expect(columnsProblem([col('c1', 'Details')])).toBe('Address is already a column.')
-  expect(columnsProblem([col('c1', 'info')])).toBe('Address is already a column.')
+test('Address is no longer built in, so an event can add its own Address column', () => {
+  expect(columnsProblem([col('c1', 'Address')])).toBeNull()
 })
 
 test('column ids must look like c1 and be different', () => {

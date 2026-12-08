@@ -5,7 +5,6 @@ export const MAX_COLUMNS = 10
 // Names the guest table already uses; an extra column can't take one (any case). "Notes" counts as Note.
 const TAKEN: Record<string, string> = {
   ticket: 'Ticket', 'ticket type': 'Ticket type', name: 'Name', note: 'Note', notes: 'Note', table: 'Table',
-  address: 'Address', info: 'Address', details: 'Address', // uploads read Info and Details as Address
 }
 
 /** "c1", "c2"…: one more than the highest so far, so a removed column's id is never handed to a new one. */
