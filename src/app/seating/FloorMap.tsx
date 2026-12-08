@@ -3,6 +3,9 @@
 import { useRef } from 'react'
 import type { SeatTable } from '@/lib/types'
 
+/** The drag type for a guest's ticket number; any other dragged text (a selected name) isn't a ticket. */
+export const GUEST_DRAG = 'application/x-qpass-ticket'
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
@@ -63,7 +66,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
                     onDragOver: (e: React.DragEvent<HTMLButtonElement>) => e.preventDefault(),
                     onDrop: (e: React.DragEvent<HTMLButtonElement>) => {
                       e.preventDefault()
-                      const ticket = e.dataTransfer.getData('text/plain')
+                      const ticket = e.dataTransfer.getData(GUEST_DRAG)
                       if (ticket) onDropGuest(ticket, t.id)
                     },
                   }

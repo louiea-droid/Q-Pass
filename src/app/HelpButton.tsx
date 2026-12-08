@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 
 type Topic = { q: string; steps: string[] }
 
@@ -153,6 +153,8 @@ export const helpVideos = (admin: boolean): Video[] => (admin ? [ADMIN_VIDEO, VO
 /** "?" button that opens the how-tos. Admins see everything; volunteers see the scanning help only. */
 export default function HelpButton({ admin = false }: { admin?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
+  // Its own id: computers and phones each mount a Help button (sidebar and header), and ids must be unique.
+  const titleId = useId()
   const groups: [string, Topic[]][] = admin ? [['Running an event', ADMIN], ['At the door', SCANNING]] : [['At the door', SCANNING]]
   return (
     <>
@@ -168,14 +170,14 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
       {/* Native modal <dialog>: traps focus, Esc closes. A tap on the dimmed backdrop closes too. */}
       <dialog
         ref={ref}
-        aria-labelledby="help-title"
+        aria-labelledby={titleId}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         // Closing the box stops a playing video, so its music doesn't carry on unseen.
         onClose={(e) => e.currentTarget.querySelectorAll('video').forEach((v) => v.pause())}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
-          <h2 id="help-title" className="text-lg font-extrabold">
+          <h2 id={titleId} className="text-lg font-extrabold">
             How to use Q-Pass
           </h2>
           <form method="dialog">

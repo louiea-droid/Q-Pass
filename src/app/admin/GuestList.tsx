@@ -358,7 +358,7 @@ function Guest({
   return (
     <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-surface px-4 py-2.5 ${picked ? 'border-2 border-primary' : 'border border-line'}`}>
       {/* The ticket number is what volunteers match against the paper ticket, so it leads, big. Clicking opens the card. */}
-      <button type="button" onClick={onPick} aria-label={`Open ${label}`} aria-pressed={picked} className="min-w-16 shrink-0 cursor-pointer text-left whitespace-nowrap text-xl font-extrabold tabular-nums hover:text-primary">
+      <button type="button" onClick={onPick} aria-label={`Ticket ${t.ticket}: open card`} aria-current={picked ? true : undefined} className="min-w-16 shrink-0 cursor-pointer text-left whitespace-nowrap text-xl font-extrabold tabular-nums hover:text-primary">
         {t.ticket}
       </button>
       <span className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">

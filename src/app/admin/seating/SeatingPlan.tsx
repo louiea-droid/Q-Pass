@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { saveTablesAction, seatGuestAction } from '../../actions'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
-import FloorMap from '../../seating/FloorMap'
+import FloorMap, { GUEST_DRAG } from '../../seating/FloorMap'
 import GuestSearch from '../../seating/GuestSearch'
 import { useHighlight } from '../../seating/SeatingView'
 import { dropTicketDash } from '@/lib/categories'
@@ -418,7 +418,7 @@ function NotSeated({ guests, chosen, onSeat }: { guests: Ticket[]; chosen: SeatT
               key={g.ticket}
               draggable
               onDragStart={(e) => {
-                e.dataTransfer.setData('text/plain', g.ticket)
+                e.dataTransfer.setData(GUEST_DRAG, g.ticket)
                 e.dataTransfer.effectAllowed = 'move'
               }}
               className="flex min-h-10 cursor-grab items-center gap-2 py-1 active:cursor-grabbing"

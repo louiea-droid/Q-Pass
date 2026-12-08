@@ -314,7 +314,7 @@ export default function TicketsTable({
           {wide ? 'Scroll sideways, or hold and drag the table, to see all the columns.' : 'Swipe the table sideways to see all the columns.'}
         </p>
         {/* No inner scroll: the page scrolls. Phones swipe sideways. On wide screens, a table that fits is clipped (not
-            scrolled) so the headings stick under the admin header; one wider than the page (extra columns) scrolls sideways,
+            scrolled) so the headings stick to the top of the screen; one wider than the page (extra columns) scrolls sideways,
             and a mouse can hold and drag it (not from a box being typed in, where dragging selects text). */}
         <div
           ref={boxRef}
@@ -333,7 +333,7 @@ export default function TicketsTable({
           onPointerCancel={() => (drag.current = null)}
         >
           <table ref={tableRef} className="w-full text-left text-sm">
-            <thead className={`sticky top-0 z-10 bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]`}>
+            <thead className="sticky top-0 z-10 bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]">
               <tr>
                 <th scope="col" className="w-20 px-3 py-2.5 font-semibold">Ticket</th>
                 {COLS.map((c) => (

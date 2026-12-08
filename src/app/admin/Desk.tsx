@@ -122,112 +122,112 @@ export default function Desk({
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} tables={tables} tickets={tickets} onTable={showTable} />
       {/* Top to bottom: tiles, Find a guest (with the picked guest's card), Room map, then activity and check-ins side by side. */}
-          <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
-          {tables.length > 0 && (
-            <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4 sm:p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
-                Room map
-                <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </summary>
-              <div className="mt-3">
-                <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
-              </div>
-            </details>
-          )}
+      <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
+      {tables.length > 0 && (
+        <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
+            Room map
+            <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className="mt-3">
+            <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
+          </div>
+        </details>
+      )}
       <div className="flex flex-wrap items-start gap-5">
-          <section aria-labelledby="live" className="flex min-w-0 flex-[2_1_400px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="live" className="text-lg font-extrabold">
-                Live activity
-              </h2>
-              {stats && stats.recent.length > 0 && <span className="text-[13px] text-muted">Latest {Math.min(stats.recent.length, 12)}</span>}
-            </div>
-            {/* Tall enough for all 12 on a laptop; capped and scrolling inside beyond that. */}
-            <div className="thin-scroll -mr-2 max-h-168 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
-            {!stats ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : stats.recent.length === 0 ? (
-              <p className="text-sm text-muted">Scans will appear here as soon as the door opens.</p>
-            ) : (
-              <ol className="flex flex-col">
-                {stats.recent.slice(0, 12).map((r, i) => {
-                  const ok = r.result === 'checked_in'
-                  const name = r.ticket ? names.get(r.ticket)?.trim() : ''
-                  const label = r.ticket ? headline({ ticket: r.ticket, name }) : 'Unreadable code'
-                  // Ticket number under a name, so the same guest scanned twice is easy to spot.
-                  const ref = [name && `Ticket ${r.ticket}`, r.method === 'manual' && 'Typed in'].filter(Boolean).join(' · ')
-                  return (
-                    // Two tight lines that line up across the row: name | time, then what happened | who did it.
-                    <li key={`${r.time}-${i}`} className="flex items-start gap-2.5 border-b border-line py-1.5 last:border-0">
-                      <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${ok ? 'bg-ok' : r.result === 'undone' ? 'bg-line-strong' : 'bg-bad'}`} aria-hidden="true" />
-                      <span className="flex min-w-0 flex-1 flex-col text-sm leading-5">
-                        <strong className="truncate font-bold">{label}</strong>
-                        {(ref || !ok) && (
-                          <span className="truncate text-[13px] text-muted">
-                            {!ok && <span className={`font-semibold ${r.result === 'undone' ? 'text-ink' : 'text-bad-text'}`}>{RESULT_TEXT[r.result]}</span>}
-                            {!ok && ref && ' · '}
-                            {ref}
-                          </span>
-                        )}
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end text-[13px] leading-5">
-                        <time dateTime={r.time} className="font-semibold tabular-nums">
-                          {time(r.time)}
-                        </time>
-                        <span className="max-w-32 truncate text-muted">by {r.staffName || 'Unknown'}</span>
-                      </span>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-            </div>
-          </section>
-
-          <section aria-labelledby="team" className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <h2 id="team" className="text-lg font-extrabold">
-              Check-ins by person
+        <section aria-labelledby="live" className="flex min-w-0 flex-[2_1_400px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="live" className="text-lg font-extrabold">
+              Live activity
             </h2>
-            {!stats ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : stats.perStaff.length === 0 ? (
-              <p className="text-sm text-muted">Nobody has checked anyone in yet.</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {mergeStaff(stats.perStaff).map((s) => (
-                  <li key={s.name} className="flex items-center justify-between gap-3 text-[15px]">
-                    <span className="min-w-0 flex-1 truncate">{s.name || 'Unknown'}</span>
-                    <strong className="tabular-nums">{s.count}</strong>
-                    {owner && s.name && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await confirmDialog({
-                            title: `Remove ${s.name}?`,
-                            message: 'They leave this list and the Team list, and are signed out. Their check-ins still count. They can sign in again.',
-                            action: 'Remove',
-                          })
-                          if (!ok) return
-                          const r = await removePersonAction(s.name).catch(() => ({ error: 'Couldn’t remove. Try again.' }))
-                          if (r.error) return setError(r.error)
-                          setStats((x) => x && { ...x, perStaff: x.perStaff.filter((p) => personKey(p.name) !== personKey(s.name)) })
-                          toast(`Removed ${s.name}.`)
-                        }}
-                        aria-label={`Remove ${s.name}`}
-                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-bad-text"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                          <path d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                      </button>
-                    )}
+            {stats && stats.recent.length > 0 && <span className="text-[13px] text-muted">Latest {Math.min(stats.recent.length, 12)}</span>}
+          </div>
+          {/* Tall enough for all 12 on a laptop; capped and scrolling inside beyond that. */}
+          <div className="thin-scroll -mr-2 max-h-168 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
+          {!stats ? (
+            <p className="text-sm text-muted">Loading…</p>
+          ) : stats.recent.length === 0 ? (
+            <p className="text-sm text-muted">Scans will appear here as soon as the door opens.</p>
+          ) : (
+            <ol className="flex flex-col">
+              {stats.recent.slice(0, 12).map((r, i) => {
+                const ok = r.result === 'checked_in'
+                const name = r.ticket ? names.get(r.ticket)?.trim() : ''
+                const label = r.ticket ? headline({ ticket: r.ticket, name }) : 'Unreadable code'
+                // Ticket number under a name, so the same guest scanned twice is easy to spot.
+                const ref = [name && `Ticket ${r.ticket}`, r.method === 'manual' && 'Typed in'].filter(Boolean).join(' · ')
+                return (
+                  // Two tight lines that line up across the row: name | time, then what happened | who did it.
+                  <li key={`${r.time}-${i}`} className="flex items-start gap-2.5 border-b border-line py-1.5 last:border-0">
+                    <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${ok ? 'bg-ok' : r.result === 'undone' ? 'bg-line-strong' : 'bg-bad'}`} aria-hidden="true" />
+                    <span className="flex min-w-0 flex-1 flex-col text-sm leading-5">
+                      <strong className="truncate font-bold">{label}</strong>
+                      {(ref || !ok) && (
+                        <span className="truncate text-[13px] text-muted">
+                          {!ok && <span className={`font-semibold ${r.result === 'undone' ? 'text-ink' : 'text-bad-text'}`}>{RESULT_TEXT[r.result]}</span>}
+                          {!ok && ref && ' · '}
+                          {ref}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end text-[13px] leading-5">
+                      <time dateTime={r.time} className="font-semibold tabular-nums">
+                        {time(r.time)}
+                      </time>
+                      <span className="max-w-32 truncate text-muted">by {r.staffName || 'Unknown'}</span>
+                    </span>
                   </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                )
+              })}
+            </ol>
+          )}
+          </div>
+        </section>
+
+        <section aria-labelledby="team" className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <h2 id="team" className="text-lg font-extrabold">
+            Check-ins by person
+          </h2>
+          {!stats ? (
+            <p className="text-sm text-muted">Loading…</p>
+          ) : stats.perStaff.length === 0 ? (
+            <p className="text-sm text-muted">Nobody has checked anyone in yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {mergeStaff(stats.perStaff).map((s) => (
+                <li key={s.name} className="flex items-center justify-between gap-3 text-[15px]">
+                  <span className="min-w-0 flex-1 truncate">{s.name || 'Unknown'}</span>
+                  <strong className="tabular-nums">{s.count}</strong>
+                  {owner && s.name && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await confirmDialog({
+                          title: `Remove ${s.name}?`,
+                          message: 'They leave this list and the Team list, and are signed out. Their check-ins still count. They can sign in again.',
+                          action: 'Remove',
+                        })
+                        if (!ok) return
+                        const r = await removePersonAction(s.name).catch(() => ({ error: 'Couldn’t remove. Try again.' }))
+                        if (r.error) return setError(r.error)
+                        setStats((x) => x && { ...x, perStaff: x.perStaff.filter((p) => personKey(p.name) !== personKey(s.name)) })
+                        toast(`Removed ${s.name}.`)
+                      }}
+                      aria-label={`Remove ${s.name}`}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-bad-text"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </>
   )
