@@ -5,7 +5,10 @@ import type { Category } from './types'
 export const headline = (t: { ticket?: string; name?: string }) => t.name?.trim() || `Ticket ${t.ticket ?? ''}`.trim()
 
 /** Handing out a ticket = writing a name on it. */
-export const isGiven = (t: { name: string }) => t.name.trim() !== ''
+/** The Desk card's button: "Check in Daniel" (first name), or "Check in 207" for a ticket with no name. */
+export const checkInLabel = (t: { ticket: string; name: string }) => `Check in ${t.name.trim().split(/\s+/)[0] || t.ticket}`
+
+export const isGiven =(t: { name: string }) => t.name.trim() !== ''
 
 export type TicketFilter = 'all' | 'given' | 'notgiven' | 'in' | 'out'
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanTables, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem } from './seating'
+import { arrivedByTable, cleanTables, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem, tablesTonight } from './seating'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -133,4 +133,16 @@ test('matchesTable reads a table renamed "Table 4" as 4, and ignores extra space
   expect(matchesTable('VIP  Lounge', 'vip lounge')).toBe(true)
   expect(matchesTable('Table 4', '14')).toBe(false)
   expect(matchesTable('Table', 'table')).toBe(true) // a table literally called "Table"
+})
+
+test('tablesTonight counts from who has arrived; the stage never counts', () => {
+  const tables = [t('t1', '1', { seats: 4 }), t('t2', '2', { seats: 2 }), t('t3', '10', { seats: 3 }), t('t9', 'Stage', { shape: 'stage', seats: 0 })]
+  const k = (tableId: string, checkedInAt = '') => ({ tableId, checkedInAt })
+  const tickets = [k('t1', 'x'), k('t1'), k('t2', 'x'), k('t2', 'x'), k('t2', 'x'), k('t9', 'x'), k('', 'x'), k('gone', 'x')]
+  expect(arrivedByTable(tables, tickets)).toEqual(new Map([['t1', 1], ['t2', 3]]))
+  const r = tablesTonight(tables, tickets)
+  expect(r.count).toBe(3)
+  expect(r.empty.map((x) => x.name)).toEqual(['10']) // t3: nobody seated, still empty
+  expect(r.free.map((f) => [f.table.name, f.free])).toEqual([['1', 3], ['10', 3]]) // t2 over-full: 0 free, left out
+  expect(r.freeSeats).toBe(6)
 })

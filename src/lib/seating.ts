@@ -86,6 +86,20 @@ export function seatedCounts(tickets: Pick<Ticket, 'tableId'>[], tables: SeatTab
   return counts
 }
 
+/** How many guests have arrived at each table tonight (checked in), by table id. Gone tables and the stage aren't counted. */
+export const arrivedByTable = (tables: SeatTable[], tickets: Pick<Ticket, 'tableId' | 'checkedInAt'>[]) =>
+  seatedCounts(tickets.filter((t) => t.checkedInAt), tables)
+
+/** The Desk's table tiles, from who has arrived: tables nobody has arrived at, and tables with seats free right now. */
+export function tablesTonight(tables: SeatTable[], tickets: Pick<Ticket, 'tableId' | 'checkedInAt'>[]) {
+  const here = arrivedByTable(tables, tickets)
+  const real = tables
+    .filter((t) => t.shape !== 'stage')
+    .toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  const free = real.map((table) => ({ table, free: Math.max(0, table.seats - (here.get(table.id) ?? 0)) })).filter((f) => f.free > 0)
+  return { count: real.length, empty: real.filter((t) => !here.has(t.id)), free, freeSeats: free.reduce((n, f) => n + f.free, 0) }
+}
+
 /** Guests matching a name or ticket number, with their table (none if unseated, deleted or the stage). */
 export function searchGuests(guests: SeatGuest[], tables: SeatTable[], query: string, limit = 8): { guest: SeatGuest; table: SeatTable | undefined }[] {
   if (!query.trim()) return []
