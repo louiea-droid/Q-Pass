@@ -77,12 +77,13 @@ export function SideNav({ owner }: { owner?: boolean }) {
             href={n.href}
             title={n.label}
             aria-current={on ? 'page' : undefined}
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold transition-colors duration-200 collapsed:justify-center collapsed:px-0 ${
+            // px-[13px]: the icon stays put, centred in the collapsed 72px rail; only the label fades.
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-[13px] text-[15px] font-semibold transition-colors duration-200 ${
               on ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-soft hover:text-ink'
             }`}
           >
             {n.icon}
-            <span className="truncate collapsed:sr-only">{n.label}</span>
+            <span className="truncate transition-opacity duration-200 motion-reduce:transition-none collapsed:opacity-0">{n.label}</span>
           </Link>
         )
       })}

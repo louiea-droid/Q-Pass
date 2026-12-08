@@ -21,9 +21,9 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
         <SidebarToggle />
       </span>
       <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-      <span className="flex items-center gap-3 px-4 py-4 text-xl font-extrabold text-primary collapsed:justify-center collapsed:px-0">
+      <span className="flex items-center gap-3 px-4 py-4 text-xl font-extrabold text-primary">
         <Logo size={40} />
-        <span className="collapsed:sr-only">Q-Pass</span>
+        <span className="transition-opacity duration-200 motion-reduce:transition-none collapsed:opacity-0">Q-Pass</span>
       </span>
 
       {/* Scrolls on its own on short screens, so the footer stays in view. */}
@@ -31,29 +31,30 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
         <SideNav owner={staff.owner} />
       </div>
 
-      <div className="flex flex-col gap-2.5 border-t border-line px-3 py-3 collapsed:items-center">
-        <div className="flex items-center gap-2 collapsed:flex-col">
+      {/* Nothing here moves when the menu collapses: px-4 keeps every 40px button centred in the 72px rail,
+          the buttons wrap into a column as the width shrinks, and the name fades behind the clipped edge. */}
+      <div className="flex flex-col gap-2.5 border-t border-line px-4 py-3">
+        <div className="flex flex-wrap gap-2">
           <HelpButton admin />
           <ThemeToggle />
-        </div>
-        {/* Who is signed in, with Sign out at the end of the same row. Collapsed: the initial above the icon. */}
-        <div className="flex items-center gap-2.5 rounded-xl bg-soft p-2 collapsed:flex-col collapsed:bg-transparent collapsed:p-0" title={who}>
-          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-ink">
-            {initial}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col leading-tight collapsed:sr-only">
-            <span className="truncate text-sm font-bold">{staff.name}</span>
-            <span className="text-xs text-muted">{role}</span>
-          </span>
           <SignOutButton
             title="Sign out"
-            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors duration-200 hover:bg-surface hover:text-bad-text collapsed:size-10 collapsed:border collapsed:border-line-strong"
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-muted transition-colors duration-200 hover:bg-soft hover:text-bad-text"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
             </svg>
             <span className="sr-only">Sign out</span>
           </SignOutButton>
+        </div>
+        <div className="flex items-center gap-2.5 overflow-hidden rounded-full bg-soft pr-3" title={who}>
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-ink">
+            {initial}
+          </span>
+          <span className="flex min-w-0 flex-col leading-tight transition-opacity duration-200 motion-reduce:transition-none collapsed:opacity-0">
+            <span className="truncate text-sm font-bold">{staff.name}</span>
+            <span className="truncate text-xs text-muted">{role}</span>
+          </span>
         </div>
       </div>
       </div>
