@@ -19,7 +19,7 @@ vi.mock('@/lib/store', () => ({
     calls.push('setTables')
     saved = tables
   }),
-  seatGuest: vi.fn(async () => void calls.push('seatGuest')),
+  seatGuests: vi.fn(async () => void calls.push('seatGuests')),
   getEvent: vi.fn(async (name: string) => ({ name, status: name === 'Closed Gala' ? 'closed' : 'open', categories: [], columns: [] })),
 }))
 
@@ -94,8 +94,15 @@ test('saveTablesAction refuses a list that isn’t a list of plain objects, and 
 
 test('seatGuestAction refuses a table id that isn’t text, and works on a closed event', async () => {
   const { seatGuestAction } = await import('./actions')
-  expect((await seatGuestAction('Feast', '0001', 5 as never)).error).toBe('Something went wrong. Reload the page and try again.')
+  expect((await seatGuestAction('Feast', ['0001'], 5 as never)).error).toBe('Something went wrong. Reload the page and try again.')
   expect(calls).toEqual([])
-  expect((await seatGuestAction('Closed Gala', '0001', 't1')).error).toBeUndefined()
-  expect(calls).toEqual(['seatGuest'])
+  expect((await seatGuestAction('Closed Gala', ['0001', '0002'], 't1')).error).toBeUndefined()
+  expect(calls).toEqual(['seatGuests'])
+})
+
+test('seatGuestAction refuses a ticket list that is empty, too long or not text', async () => {
+  const { seatGuestAction } = await import('./actions')
+  for (const bad of [[], '0001', [1], Array.from({ length: 51 }, (_, i) => String(i))])
+    expect((await seatGuestAction('Feast', bad as never, 't1')).error).toBe('Something went wrong. Reload the page and try again.')
+  expect(calls).toEqual([])
 })

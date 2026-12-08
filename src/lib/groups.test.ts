@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { groupCounts, groupKey, parseTicketList, planGive } from './groups'
+import { families, groupCounts, groupKey, parseTicketList, planGive } from './groups'
+
+test('families: tickets under one name together, in the order the names first come', () => {
+  const out = families([t('0003', 'Ana'), t('0001', 'Juan Dela Cruz'), t('0004', 'ana '), t('0002', 'Juan  dela cruz')])
+  expect(out.map((f) => [f.name, f.tickets.map((x) => x.ticket)])).toEqual([
+    ['Ana', ['0003', '0004']],
+    ['Juan Dela Cruz', ['0001', '0002']],
+  ])
+})
 
 const t = (ticket: string, name = '', checkedInAt = '') => ({ ticket, name, checkedInAt })
 

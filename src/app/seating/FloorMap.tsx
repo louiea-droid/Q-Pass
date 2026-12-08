@@ -18,7 +18,7 @@ type Props = {
   onSelect?: (id: string) => void
   /** Only then can tables be dragged or moved with the arrow keys. Positions are 0–1 across and down the plan. */
   editable?: { onMove(id: string, x: number, y: number): void; onMoveEnd(id: string, x0: number, y0: number, x: number, y: number): void }
-  /** Given: a guest name dragged from a list can be dropped on a table (the text is the ticket number). */
+  /** Given: a guest name dragged from a list can be dropped on a table (the data is its ticket numbers, comma-separated: a family has several). */
   onDropGuest?: (ticket: string, tableId: string) => void
 }
 

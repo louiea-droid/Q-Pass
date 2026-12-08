@@ -242,12 +242,15 @@ export async function setTables(event: string, tables: SeatTable[]): Promise<voi
   await sb('rpc/set_tables', { method: 'POST', body: { p_event: event, p_tables: cleanTables(tables) } })
 }
 
-/** Seats a guest at a table ('' unseats). The table must be one of the event's, and not the stage. */
-export async function seatGuest(event: string, ticket: string, tableId: string): Promise<void> {
+/** Seats guests at a table ('' unseats): one ticket, or a family's, in one save. The table must be one of the event's, and not the stage. */
+export async function seatGuests(event: string, tickets: string[], tableId: string): Promise<void> {
   if (tableId && !(await getEvent(event))?.tables.some((t) => t.id === tableId && t.shape !== 'stage')) {
     throw new Error('That table is gone. Reload the page.')
   }
-  await updateTicket(event, ticket, { tableId })
+  const { data } = await sb<Row[]>(`tickets?event=eq.${q(event)}&ticket=in.(${tickets.map(q).join(',')})`, {
+    method: 'PATCH', body: { table_id: tableId }, headers: { Prefer: 'return=representation' },
+  })
+  if ((data?.length ?? 0) < new Set(tickets).size) throw new Error('Ticket not found')
 }
 
 /** The event's check-ins, counted by the database (no rows sent back): the door's counter, polled by every phone. */

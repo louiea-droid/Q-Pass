@@ -7,7 +7,7 @@ import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuest, setColumns, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuests, setColumns, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
 import type { Category, EventInfo, ScanOutcome, SeatTable } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
@@ -193,9 +193,9 @@ export async function saveTablesAction(event: string, tables: SeatTable[]): Prom
   return attempt(() => setTables(event, tables.map(({ id, name, shape, seats, x, y, angle }) => ({ id, name, shape, seats, x, y, angle }))))
 }
 
-/** Seats one guest at a table ('' unseats). Works on closed events too. */
-export async function seatGuestAction(event: string, ticket: string, tableId: string): Promise<ActionResult> {
+/** Seats one guest, or a family (their tickets), at a table ('' unseats). Works on closed events too. */
+export async function seatGuestAction(event: string, tickets: string[], tableId: string): Promise<ActionResult> {
   await requireStaff('admin')
-  if (typeof tableId !== 'string') return { error: RELOAD }
-  return attempt(() => seatGuest(event, ticket, tableId))
+  if (typeof tableId !== 'string' || !Array.isArray(tickets) || !tickets.length || tickets.length > 50 || tickets.some((t) => typeof t !== 'string')) return { error: RELOAD }
+  return attempt(() => seatGuests(event, tickets, tableId))
 }

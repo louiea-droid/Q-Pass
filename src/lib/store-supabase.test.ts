@@ -56,8 +56,9 @@ beforeEach(() => {
       return json(page, 200, { 'Content-Range': `${from}-${from + page.length - 1}/${tickets.length}` })
     }
     if (path === 'tickets' && req.method === 'PATCH') {
-      const no = req.query.get('ticket')?.replace(/^eq./, '')
-      return json(tickets.filter((t) => t.ticket === no)) // the rows it changed
+      const f = req.query.get('ticket') ?? ''
+      const nos = f.startsWith('in.(') ? f.slice(4, -1).split(',') : [f.replace(/^eq./, '')]
+      return json(tickets.filter((t) => nos.includes(t.ticket as string))) // the rows it changed
     }
     return json(undefined, 204)
   })
@@ -552,7 +553,8 @@ describe('seating', () => {
   test("seatGuest writes table_id, and refuses a table the event doesn't have or the stage", async () => {
     eventsRows[0].tables = [tbl('t1', '1'), tbl('t2', 'Stage', { shape: 'stage', seats: 0 })]
     tickets = [row('0001')]
-    const { seatGuest } = await import('./store-supabase')
+    const { seatGuests } = await import('./store-supabase')
+    const seatGuest = (e: string, t: string, id: string) => seatGuests(e, [t], id)
     await seatGuest('TAC Gala', '0001', 't1')
     expect(reqs.find((q) => q.path === 'tickets' && q.method === 'PATCH')!.body).toEqual({ table_id: 't1' })
     await expect(seatGuest('TAC Gala', '0001', 't9')).rejects.toThrow('That table is gone. Reload the page.')
@@ -562,6 +564,19 @@ describe('seating', () => {
     expect(reqs.map((q) => q.path)).toEqual(['tickets'])
     expect(reqs[0].body).toEqual({ table_id: '' })
     await expect(seatGuest('TAC Gala', '0999', '')).rejects.toThrow('Ticket not found')
+  })
+
+  test('seatGuests seats a family in one save, and says so when a ticket is missing', async () => {
+    eventsRows[0].tables = [tbl('t1', '1')]
+    tickets = [row('0001'), row('0002')]
+    const { seatGuests } = await import('./store-supabase')
+    reqs = []
+    await seatGuests('TAC Gala', ['0001', '0002'], 't1')
+    const patches = reqs.filter((q) => q.path === 'tickets' && q.method === 'PATCH')
+    expect(patches).toHaveLength(1)
+    expect(patches[0].query.get('ticket')).toBe('in.(0001,0002)')
+    expect(patches[0].body).toEqual({ table_id: 't1' })
+    await expect(seatGuests('TAC Gala', ['0001', '0999'], 't1')).rejects.toThrow('Ticket not found')
   })
 
   test('freeing a ticket also clears its table', async () => {
