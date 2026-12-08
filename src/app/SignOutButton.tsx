@@ -5,14 +5,14 @@ import { clearSeating, readQueue } from '@/lib/offline'
 import { signOutAction } from './signin/actions'
 
 /** "Sign out" that asks first, so a misclick at a busy door doesn't end the session. Warns about unsent offline scans. */
-export default function SignOutButton({ className = '' }: { className?: string }) {
+export default function SignOutButton({ className = '', title, children = 'Sign out' }: { className?: string; title?: string; children?: React.ReactNode }) {
   const id = useId()
   const [unsent, setUnsent] = useState(0)
 
   return (
     <>
-      <button type="button" popoverTarget={id} className={className}>
-        Sign out
+      <button type="button" popoverTarget={id} title={title} className={className}>
+        {children}
       </button>
       <div
         id={id}

@@ -1,0 +1,37 @@
+'use client'
+
+import { useSyncExternalStore } from 'react'
+
+const isCollapsed = () => document.documentElement.dataset.sidebar === 'collapsed'
+const subscribe = (onChange: () => void) => {
+  const o = new MutationObserver(onChange)
+  o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sidebar'] })
+  return () => o.disconnect()
+}
+
+/** Collapses the admin sidebar to icons and back; remembered on this device (applied before paint in layout.tsx). */
+export default function SidebarToggle() {
+  const collapsed = useSyncExternalStore(subscribe, isCollapsed, () => false)
+  const label = collapsed ? 'Expand menu' : 'Collapse menu'
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const next = !isCollapsed()
+        if (next) document.documentElement.dataset.sidebar = 'collapsed'
+        else delete document.documentElement.dataset.sidebar
+        try {
+          localStorage.setItem('sidebar', next ? 'collapsed' : 'open')
+        } catch {}
+      }}
+      aria-expanded={!collapsed}
+      aria-label={label}
+      title={label}
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink transition-colors duration-200 hover:bg-soft"
+    >
+      <svg className="collapsed:rotate-180" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+  )
+}

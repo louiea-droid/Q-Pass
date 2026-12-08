@@ -57,36 +57,43 @@ const TEAM = {
 }
 const navFor = (owner?: boolean) => (owner ? [...NAV.slice(0, 5), TEAM, NAV[5]] : NAV)
 
-/** Desktop: a row of links in the header. Phones and tablets: the floating TabBar at the bottom of the screen. */
+const isCurrent = (path: string, href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href))
+
+/** Phones and tablets: the floating TabBar at the bottom of the screen. Computers use SideNav in AdminSidebar. */
 export default function AdminNav({ owner }: { owner?: boolean }) {
+  return <TabBar owner={owner} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg shadow-[0_10px_30px_-8px_rgb(0_0_0/0.35)] lg:hidden" />
+}
+
+/** Computers: the menu down the admin sidebar. Collapsed, only the icons show; the name stays as tooltip and accessible name. */
+export function SideNav({ owner }: { owner?: boolean }) {
   const path = usePathname()
-  const current = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href))
   return (
-    <>
-      <nav aria-label="Admin" className="hidden gap-1 lg:flex">
-        {navFor(owner).map((n) => (
+    <nav aria-label="Admin" className="flex flex-col gap-1">
+      {navFor(owner).map((n) => {
+        const on = isCurrent(path, n.href)
+        return (
           <Link
             key={n.href}
             href={n.href}
-            aria-current={current(n.href) ? 'page' : undefined}
-            className={`rounded-lg px-3 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 ${
-              current(n.href) ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-soft hover:text-ink'
+            title={n.label}
+            aria-current={on ? 'page' : undefined}
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold transition-colors duration-200 collapsed:justify-center collapsed:px-0 ${
+              on ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-soft hover:text-ink'
             }`}
           >
-            {n.label}
+            {n.icon}
+            <span className="truncate collapsed:sr-only">{n.label}</span>
           </Link>
-        ))}
-      </nav>
-
-      <TabBar owner={owner} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg shadow-[0_10px_30px_-8px_rgb(0_0_0/0.35)] lg:hidden" />
-    </>
+        )
+      })}
+    </nav>
   )
 }
 
 /** The admin pages as icon tabs (seven for the super admin). Floating on admin pages (phones and tablets); in the scanner footer for admins. */
 export function TabBar({ className = '', owner }: { className?: string; owner?: boolean }) {
   const path = usePathname()
-  const current = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href))
+  const current = (href: string) => isCurrent(path, href)
   return (
     <nav aria-label="Admin" className={`grid ${owner ? 'grid-cols-7' : 'grid-cols-6'} gap-1 rounded-2xl border border-line-strong bg-surface/90 p-1.5 backdrop-blur-md ${className}`}>
       {navFor(owner).map((n) => {

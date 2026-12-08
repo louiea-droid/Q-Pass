@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Collapsed admin sidebar: set on <html> by the head script in layout.tsx and by SidebarToggle. */
+@custom-variant collapsed (&:where([data-sidebar=collapsed] *));
+
 /* Graphite and slate with a lime accent; green/red stay reserved for scan results. */
 :root {
   --paper: #f3f5f4;

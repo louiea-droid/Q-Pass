@@ -13,11 +13,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${jakarta.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {/* Set the theme before the first paint: the saved choice, else the device setting. */}
+        {/* Before the first paint: the collapsed admin sidebar (SidebarToggle.tsx), and the theme: the saved choice, else the device setting. */}
         <script
           dangerouslySetInnerHTML={{
-            // Theme first, then: keep Chrome's install offer for the "Install Q-Pass" button (InstallButton.tsx).
-            __html: `try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;dispatchEvent(new Event('qpass-installable'))});addEventListener('appinstalled',function(){window.__installPrompt=null})`,
+            // Sidebar and theme first, then: keep Chrome's install offer for the "Install Q-Pass" button (InstallButton.tsx).
+            __html: `try{if(localStorage.getItem('sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;dispatchEvent(new Event('qpass-installable'))});addEventListener('appinstalled',function(){window.__installPrompt=null})`,
           }}
         />
       </head>
