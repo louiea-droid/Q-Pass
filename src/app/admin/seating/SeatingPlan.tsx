@@ -326,15 +326,26 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
         ))}
       </div>
 
+      {/* Three parts, each with its own heading and a line between: who sits here, add someone, the table itself. */}
       <div className="flex flex-col gap-2">
-        <h3 className={heading}>Guests</h3>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className={heading}>Guests</h3>
+          {table.seats > count && (
+            <span className="text-xs text-muted">
+              {table.seats - count} {table.seats - count === 1 ? 'seat' : 'seats'} free
+            </span>
+          )}
+        </div>
         {here.length ? (
           <ul className="flex flex-col divide-y divide-line">
             {families(here).map((f) => (
-              <li key={f.tickets[0].ticket} className="flex items-center gap-2 py-1">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
-                  {f.name} {f.tickets.length > 1 && <span className="text-sm font-bold text-ink">· {f.tickets.length}</span>}{' '}
-                  <span className="text-sm font-medium text-muted">{f.tickets.map((g) => g.ticket).join(', ')}</span>
+              <li key={f.tickets[0].ticket} className="flex items-center gap-2 py-1.5">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-semibold">{f.name}</span>
+                  <span className="truncate text-xs text-muted tabular-nums">
+                    {f.tickets.length > 1 && `${f.tickets.length} tickets · `}
+                    {f.tickets.map((g) => g.ticket).join(', ')}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -348,19 +359,15 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">
-            Nobody yet. {table.seats} {table.seats === 1 ? 'seat' : 'seats'} free.
-          </p>
+          <p className="text-sm text-muted">Nobody yet.</p>
         )}
-        {here.length > 0 && table.seats > count && (
-          <p className="text-sm text-muted">
-            {table.seats - count} {table.seats - count === 1 ? 'seat' : 'seats'} free
-          </p>
-        )}
-        <label className="mt-1 flex flex-col gap-1 text-sm font-semibold">
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
+        <h3 id="add-guest" className={heading}>
           Add guest
-          <input type="search" value={query} onChange={(e) => setQuery(dropTicketDash(e.target.value))} placeholder="Name or ticket number" autoComplete="off" className={input} />
-        </label>
+        </h3>
+        <input aria-labelledby="add-guest" type="search" value={query} onChange={(e) => setQuery(dropTicketDash(e.target.value))} placeholder="Name or ticket number" autoComplete="off" className={input} />
         {query.trim() && !found.length && <p className="text-sm text-muted">No guest with a name matches.</p>}
         {found.length > 0 && (
           <div className="flex flex-col gap-1">
@@ -402,7 +409,7 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
         )}
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 border-t border-line pt-4">
         <h3 className={heading}>Table settings</h3>
         <div className="flex gap-2.5">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
