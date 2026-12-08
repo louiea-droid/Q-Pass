@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { manualCheckInAction } from '../actions'
 import FloorMap from '../seating/FloorMap'
 import { categoryOf } from '@/lib/categories'
@@ -33,6 +33,16 @@ export default function GuestCard({
 }) {
   const [editing, setEditing] = useState(false)
   const { act, pending, error } = useGuestAction()
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Opened (it's keyed by ticket): move focus here and bring it into view. On a phone the card is under the list,
+  // off screen; a keyboard user would otherwise Tab through every row to reach it.
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.closest('section')?.scrollIntoView({
+      block: 'nearest',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
+  }, [])
   const label = headline(t)
   const type = categoryOf({ categories }, t.ticket)?.name
   const table = tables.find((x) => x.id === t.tableId && x.shape !== 'stage')
@@ -49,7 +59,7 @@ export default function GuestCard({
             Ticket {t.ticket}
             {type ? `, ${type}` : ''}
           </p>
-          <h3 id="card-name" className={`text-3xl font-extrabold tracking-tight wrap-anywhere ${t.name ? '' : 'text-hero-muted'}`}>
+          <h3 id="card-name" ref={heading} tabIndex={-1} className={`text-3xl font-extrabold tracking-tight wrap-anywhere outline-none ${t.name ? '' : 'text-hero-muted'}`}>
             {t.name || 'No name yet'}
           </h3>
           {group && group.total > 1 && (

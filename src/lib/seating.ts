@@ -93,9 +93,8 @@ export const arrivedByTable = (tables: SeatTable[], tickets: Pick<Ticket, 'table
 /** The Desk's table tiles, from who has arrived: tables nobody has arrived at, and tables with seats free right now. */
 export function tablesTonight(tables: SeatTable[], tickets: Pick<Ticket, 'tableId' | 'checkedInAt'>[]) {
   const here = arrivedByTable(tables, tickets)
-  const real = tables
-    .filter((t) => t.shape !== 'stage')
-    .toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  // filter makes a copy, so sort can't touch `tables` (and toSorted would crash older browsers).
+  const real = tables.filter((t) => t.shape !== 'stage').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   const free = real.map((table) => ({ table, free: Math.max(0, table.seats - (here.get(table.id) ?? 0)) })).filter((f) => f.free > 0)
   return { count: real.length, empty: real.filter((t) => !here.has(t.id)), free, freeSeats: free.reduce((n, f) => n + f.free, 0) }
 }
