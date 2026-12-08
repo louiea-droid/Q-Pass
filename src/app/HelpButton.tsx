@@ -176,7 +176,7 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         // Closing the box stops a playing video, so its music doesn't carry on unseen.
         onClose={(e) => e.currentTarget.querySelectorAll('video').forEach((v) => v.pause())}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink whitespace-normal shadow-2xl backdrop:bg-black/50"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
           <h2 id={titleId} className="text-lg font-extrabold">
