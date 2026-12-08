@@ -96,7 +96,15 @@ export function tablesTonight(tables: SeatTable[], tickets: Pick<Ticket, 'tableI
   // filter makes a copy, so sort can't touch `tables` (and toSorted would crash older browsers).
   const real = tables.filter((t) => t.shape !== 'stage').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   const free = real.map((table) => ({ table, free: Math.max(0, table.seats - (here.get(table.id) ?? 0)) })).filter((f) => f.free > 0)
-  return { count: real.length, empty: real.filter((t) => !here.has(t.id)), free, freeSeats: free.reduce((n, f) => n + f.free, 0) }
+  // Every table, for seating a walk-in: ones with guests and room first (most room first), then empty ones, then full ones.
+  const rank = { room: 0, empty: 1, full: 2 } as const
+  const all = real
+    .map((table) => {
+      const free = Math.max(0, table.seats - (here.get(table.id) ?? 0))
+      return { table, free, state: (!here.has(table.id) ? 'empty' : free ? 'room' : 'full') as keyof typeof rank }
+    })
+    .sort((a, b) => rank[a.state] - rank[b.state] || (a.state === 'room' ? b.free - a.free : 0))
+  return { count: real.length, empty: real.filter((t) => !here.has(t.id)), free, freeSeats: free.reduce((n, f) => n + f.free, 0), all }
 }
 
 /** Guests matching a name or ticket number, with their table (none if unseated, deleted or the stage). */

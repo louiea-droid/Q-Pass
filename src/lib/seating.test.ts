@@ -146,3 +146,16 @@ test('tablesTonight counts from who has arrived; the stage never counts', () => 
   expect(r.free.map((f) => [f.table.name, f.free])).toEqual([['1', 3], ['10', 3]]) // t2 over-full: 0 free, left out
   expect(r.freeSeats).toBe(6)
 })
+
+test('tablesTonight lists every table for walk-ins: in use with room (most room first), then empty, then full', () => {
+  const tables = [t('a', '1', { seats: 4 }), t('b', '2', { seats: 2 }), t('c', '3', { seats: 5 }), t('d', '4', { seats: 6 }), t('e', '5', { seats: 6 })]
+  const k = (tableId: string) => ({ tableId, checkedInAt: 'x' })
+  const r = tablesTonight(tables, [k('a'), k('b'), k('b'), k('d'), k('e'), k('e')])
+  expect(r.all.map((x) => [x.table.name, x.state, x.free])).toEqual([
+    ['4', 'room', 5],
+    ['5', 'room', 4],
+    ['1', 'room', 3],
+    ['3', 'empty', 5],
+    ['2', 'full', 0],
+  ])
+})

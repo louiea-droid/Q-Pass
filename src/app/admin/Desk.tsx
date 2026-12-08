@@ -254,35 +254,9 @@ function Arrivals({
   const { total, checkedIn } = stats
   const pct = total ? Math.round((checkedIn / total) * 100) : 0
   const tonight = useMemo(() => tablesTonight(tables, tickets), [tables, tickets])
-  const [open, setOpen] = useState<'empty' | 'free' | null>(null)
-  const tile = 'flex min-w-0 flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5'
+  const tile = 'flex min-w-0 flex-[1_1_9rem] flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5'
   const label = 'text-xs leading-tight font-semibold wrap-anywhere text-muted'
   const big = 'text-2xl font-extrabold text-ink tabular-nums'
-  const list =
-    open === 'empty'
-      ? tonight.empty.map((t) => ({ id: t.id, text: `Table ${t.name}` }))
-      : open === 'free'
-        ? tonight.free.map((f) => ({ id: f.table.id, text: `Table ${f.table.name}: ${f.free} free` }))
-        : []
-  const toggle = (k: 'empty' | 'free') => setOpen((o) => (o === k ? null : k))
-  // The open card's tables, shown inside that card. A table here opens the room map with it lit up.
-  const chips = list.length ? (
-    <ul aria-label={open === 'empty' ? 'Empty tables' : 'Tables with free seats'} className="flex flex-wrap gap-2">
-      {list.map((x) => (
-        <li key={x.id}>
-          <button
-            type="button"
-            onClick={() => onTable(x.id)}
-            className={`h-9 cursor-pointer rounded-full px-3.5 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-primary hover:text-primary-ink ${open === 'empty' ? 'bg-surface' : 'bg-soft'}`}
-          >
-            {x.text}
-          </button>
-        </li>
-      ))}
-    </ul>
-  ) : (
-    <p className="text-sm">{open === 'empty' ? 'Every table has someone here.' : 'Every table is full.'}</p>
-  )
   const pctOf = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
   // Label with its percentage on the right, the number, then a thin bar: the same three rows in every tile.
   const head = (text: string, p: number) => (
@@ -296,16 +270,11 @@ function Arrivals({
       <div className={`h-full rounded-full ${fill}`} style={{ width: `${p}%` }} />
     </div>
   )
-  const chevron = (on: boolean) => (
-    <svg className={`shrink-0 transition-transform duration-200 ${on ? 'rotate-180' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  )
   return (
     <section aria-label="Tonight at a glance" className="flex flex-col gap-2">
-      {/* Phone: two to a row, Arrived across the top. Computers: six columns. */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-6">
-        <div className="col-span-2 flex min-w-0 flex-col gap-1 rounded-xl bg-hero px-3 py-2.5 text-hero-ink">
+      {/* One row that fills the width whatever the number of ticket types; Arrived is twice as wide. */}
+      <div className="flex flex-wrap gap-2.5">
+        <div className="flex min-w-0 flex-[2_1_16rem] flex-col gap-1 rounded-xl bg-hero px-3 py-2.5 text-hero-ink">
           <span className="flex items-baseline justify-between gap-2 text-xs font-semibold text-hero-muted">
             Arrived <span className="tabular-nums">{pct}%</span>
           </span>
@@ -330,41 +299,35 @@ function Arrivals({
             {bar(pctOf(c.here, c.total), `${c.name} arrived`)}
           </div>
         ))}
-        {tonight.count > 0 && (
-          <>
-            <div className={tile}>
-              <span className="flex items-baseline justify-between gap-2">
-                <span className={label}>Tables</span>
-                <span className="text-xs font-semibold text-muted tabular-nums">{n(tonight.count - tonight.empty.length)} in use</span>
-              </span>
-              <strong className={big}>{n(tonight.count)}</strong>
-              {bar(pctOf(tonight.count - tonight.empty.length, tonight.count), 'Tables in use')}
-            </div>
-            <div className={`col-span-2 flex min-w-0 flex-col gap-2.5 self-start rounded-xl border-2 bg-note px-3 py-2 text-note-ink lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}>
-              <button type="button" aria-expanded={open === 'empty'} onClick={() => toggle('empty')} className="flex min-w-0 cursor-pointer items-center gap-3 text-left">
-                <strong className="text-2xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{tonight.empty.length === 1 ? 'table empty' : 'tables empty'}</span>
-                  <span className="block text-xs">None of their guests has arrived yet</span>
-                </span>
-                {chevron(open === 'empty')}
-              </button>
-              {open === 'empty' && chips}
-            </div>
-            <div className={`col-span-2 flex min-w-0 flex-col gap-2.5 self-start rounded-xl border-2 bg-surface px-3 py-2 lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}>
-              <button type="button" aria-expanded={open === 'free'} onClick={() => toggle('free')} className="flex min-w-0 cursor-pointer items-center gap-3 text-left">
-                <strong className="text-2xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{tonight.free.length === 1 ? 'table with free seats' : 'tables with free seats'}</span>
-                  <span className="block text-xs text-muted">{n(tonight.freeSeats)} seats free right now, for walk-ins</span>
-                </span>
-                {chevron(open === 'free')}
-              </button>
-              {open === 'free' && chips}
-            </div>
-          </>
-        )}
       </div>
+      {tonight.count > 0 && (
+        // Every table for seating a walk-in: ones with guests and room first, then empty, then full. One opens the room map.
+        <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-3 py-2.5">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-sm font-bold">Tables tonight</span>
+            <span className="text-xs text-muted tabular-nums">
+              {n(tonight.count)} tables · {n(tonight.count - tonight.empty.length)} in use · {n(tonight.freeSeats)} seats free
+            </span>
+          </p>
+          <ul aria-label="Tables" className="flex flex-wrap gap-1.5">
+            {tonight.all.map(({ table, free, state }) => (
+              <li key={table.id}>
+                <button
+                  type="button"
+                  onClick={() => onTable(table.id)}
+                  aria-label={`Table ${table.name}, ${state === 'empty' ? 'nobody here yet' : state === 'full' ? 'full' : `${free} seats free`}. Show on the room map`}
+                  className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[13px] whitespace-nowrap transition-colors duration-200 hover:bg-primary hover:text-primary-ink ${
+                    state === 'room' ? 'border-primary/70 font-semibold' : state === 'empty' ? 'border-dashed border-line-strong text-muted' : 'border-transparent bg-soft text-muted'
+                  }`}
+                >
+                  <span className="font-bold">{table.name}</span>
+                  <span className="tabular-nums">{state === 'full' ? 'full' : `${free} free`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {error && <p className="text-sm text-bad-text">Last update failed. Showing the latest numbers we have.</p>}
     </section>
   )
