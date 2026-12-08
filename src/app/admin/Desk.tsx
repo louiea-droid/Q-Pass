@@ -124,7 +124,7 @@ export default function Desk({
       <div className="flex flex-wrap items-start gap-5">
         {/* On a phone this column dissolves so the Room map can go last, after Live activity and Check-ins by person. */}
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 max-sm:contents">
-          <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} onTable={tables.length ? showTable : undefined} />
+          <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
           {tables.length > 0 && (
             <details ref={mapBox} className="group rounded-2xl border max-sm:order-last max-sm:w-full border-line bg-surface p-4 sm:p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
