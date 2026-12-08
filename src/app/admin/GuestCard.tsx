@@ -82,17 +82,17 @@ export default function GuestCard({
       </div>
 
       {table && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-black/15 p-3">
-          {/* A picture of where they sit; the words beside it say it all, so it's hidden from screen readers and Tab. */}
-          <div inert aria-hidden="true" className="w-44 shrink-0">
-            <FloorMap tables={tables} counts={arrived} selected={table.id} onOpen={none} />
-          </div>
+        <div className="flex flex-col gap-3 rounded-xl bg-black/15 p-3">
           <div className="min-w-0">
             <p className="text-sm text-hero-muted">Sit at</p>
             <p className="text-4xl leading-none font-extrabold text-accent wrap-anywhere">Table {table.name}</p>
             <p className="mt-1.5 text-sm text-hero-muted">
               {taken} of {table.seats} seats taken tonight, {Math.max(0, table.seats - taken)} free
             </p>
+          </div>
+          {/* A picture of where they sit; the words above say it all, so it's hidden from screen readers and Tab. */}
+          <div inert aria-hidden="true">
+            <FloorMap tables={tables} counts={arrived} selected={table.id} onOpen={none} mini />
           </div>
         </div>
       )}

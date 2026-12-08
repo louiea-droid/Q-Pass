@@ -20,10 +20,12 @@ type Props = {
   editable?: { onMove(id: string, x: number, y: number): void; onMoveEnd(id: string, x0: number, y0: number, x: number, y: number): void }
   /** Given: a guest name dragged from a list can be dropped on a table (the data is its ticket numbers, comma-separated: a family has several). */
   onDropGuest?: (ticket: string, tableId: string) => void
+  /** A small picture (the Desk's guest card): small tables with only their names, so they don't overlap. */
+  mini?: boolean
 }
 
 /** The room: tables and the stage where they stand. It fits the width it's given; tables shrink on a narrow map (a phone) so the whole room shows at once. */
-export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable, onDropGuest }: Props) {
+export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable, onDropGuest, mini }: Props) {
   const plan = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
   // A drag ends in a click too; this stops that click opening the table.
@@ -38,8 +40,9 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
           const lit = t.id === highlight
           // Only a long table turns; its name and count turn back, so they stay upright.
           const spin = t.shape === 'long' ? (t.angle ?? 0) : 0
-          const shape =
-            t.shape === 'stage'
+          const shape = mini
+            ? `${t.shape === 'stage' ? 'h-5 w-16 rounded bg-ink text-paper' : `${t.shape === 'round' ? 'size-6 rounded-full' : 'h-5 w-9 rounded'} border ${on ? 'border-primary bg-accent text-accent-ink' : 'border-line-strong bg-surface'}`}`
+            : t.shape === 'stage'
               ? 'h-7 w-24 rounded-md bg-ink text-paper @md:h-10 @md:w-32 @md:rounded-lg @2xl:h-12 @2xl:w-44'
               : `${t.shape === 'round' ? 'size-9 rounded-full @md:size-12 @2xl:size-16' : 'h-8 w-14 rounded-md @md:h-11 @md:w-20 @md:rounded-lg @2xl:h-12 @2xl:w-28'} border-2 ${
                   on || lit ? 'border-primary bg-accent text-accent-ink' : 'border-line-strong bg-surface'
@@ -52,7 +55,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
               aria-pressed={editable ? on : undefined}
               aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
               style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, rotate: `${spin}deg` }}
-              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${
+              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${mini ? '[&_span]:text-[10px]' : ''} ${
                 editable ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
               } ${shape} ${
                 lit
@@ -128,7 +131,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
             >
               <span style={{ rotate: `${-spin}deg` }} className="flex max-w-full flex-col items-center">
                 <span className="max-w-full truncate px-0.5 text-[11px] font-bold @md:px-1 @md:text-sm">{t.shape === 'stage' ? 'Stage' : t.name}</span>
-                {t.shape !== 'stage' && <span className={`text-[10px] @md:text-xs ${n > t.seats ? 'rounded bg-note px-1 font-extrabold text-note-ink' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+                {t.shape !== 'stage' && !mini && <span className={`text-[10px] @md:text-xs ${n > t.seats ? 'rounded bg-note px-1 font-extrabold text-note-ink' : 'opacity-75'}`}>{n}/{t.seats}</span>}
               </span>
             </button>
           )
