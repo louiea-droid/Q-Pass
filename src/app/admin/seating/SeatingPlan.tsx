@@ -159,7 +159,7 @@ export default function SeatingPlan({
       </div>
 
     {/* Computers: Not seated | map | the open table. Phones: map, the open table, then Not seated. */}
-    <div className="grid items-start gap-4 lg:items-stretch lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+    <div className="grid items-start gap-4 lg:h-[calc(100dvh-10rem)] lg:min-h-[30rem] lg:items-stretch lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
       <div className={`order-3 lg:order-0 ${side}`}>
         <NotSeated guests={guests} notSeated={notSeated} seat={seat} tables={tables} sizes={groupCounts(guests)} chosen={chosen} onSeat={seatAt} />
       </div>
@@ -194,7 +194,7 @@ export default function SeatingPlan({
             )}
           </div>
         </div>
-        <div ref={mapRef}>
+        <div ref={mapRef} className="lg:min-h-0 lg:flex-1">
           <FloorMap
             tables={tables}
             counts={counts}
@@ -205,6 +205,7 @@ export default function SeatingPlan({
             editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
             onDropGuest={(list, id) => seatAt(list.split(','), id)}
             room={room}
+            fill
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
