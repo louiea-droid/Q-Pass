@@ -24,7 +24,7 @@ type Props = {
   mini?: boolean
   /** An extended plan is bigger than the box and scrolls; tables keep their size. The mini map shows it all, shrunk. */
   room?: Room
-  /** On computers the box takes its parent’s height (the Floor plan page) and the room grows to cover it. */
+  /** On computers the box takes its parent’s height (the Floor plan page); one room fits inside it whole, centred. */
   fill?: boolean
 }
 
@@ -38,12 +38,12 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
   const keyStart = useRef<{ id: string; x0: number; y0: number; x: number; y: number } | null>(null)
   // Pressing on empty floor and dragging moves the view (a mouse; fingers already scroll). Tables keep their own drag.
   const pan = useRef<{ px: number; py: number; left: number; top: number } | null>(null)
-  const panBox = (w > 1 || h > 1 || !!fill) && !mini
+  const panBox = (w > 1 || h > 1) && !mini
 
   return (
     // The box is one room (16:10) and scrolls; the plan inside is the whole room. Table sizes follow the box (@container), not the plan.
     <div
-      className={`w-full rounded-xl border border-line bg-soft ${mini ? '@container overflow-hidden' : fill ? 'thin-scroll aspect-16/10 overflow-auto [container-type:size] lg:aspect-auto lg:h-full' : '@container thin-scroll aspect-16/10 overflow-auto'} ${panBox ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      className={`w-full rounded-xl border border-line bg-soft ${mini ? '@container overflow-hidden' : fill ? 'thin-scroll flex aspect-16/10 overflow-auto [container-type:size] lg:aspect-auto lg:h-full' : '@container thin-scroll aspect-16/10 overflow-auto'} ${panBox ? 'cursor-grab active:cursor-grabbing' : ''}`}
       {...(panBox
         ? {
             onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
@@ -63,7 +63,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
           }
         : {})}
     >
-      <div ref={plan} className="relative overflow-hidden" style={{ width: mini ? '100%' : fill ? `max(${w * 100}cqw, ${w * 160}cqh)` : `${w * 100}%`, aspectRatio: `${16 * w} / ${10 * h}` }}>
+      <div ref={plan} className={`relative overflow-hidden ${fill ? 'm-auto shrink-0 rounded-lg ring-1 ring-line-strong' : ''}`} style={{ width: mini ? '100%' : fill ? `min(${w * 100}cqw, ${w * 160}cqh)` : `${w * 100}%`, aspectRatio: `${16 * w} / ${10 * h}` }}>
         {tables.map((t) => {
           const n = counts.get(t.id) ?? 0
           const on = t.id === selected

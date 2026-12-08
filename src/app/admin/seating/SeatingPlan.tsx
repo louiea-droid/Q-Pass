@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { saveRoomAction, saveTablesAction, seatGuestAction } from '../../actions'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
@@ -131,9 +131,16 @@ export default function SeatingPlan({
   const toGo = guests.length - seatedTotal
   const pct = guests.length ? Math.round((seatedTotal / guests.length) * 100) : 0
   const tool = 'flex h-10 shrink-0 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
-  // Side columns stick 1.5rem from the top on a laptop and scroll on their own if taller than the screen.
   // lg:h-0 + min-h-full: the side cards take the map card’s height instead of setting it.
   const side = 'flex min-w-0 flex-col gap-4 lg:h-0 lg:min-h-full'
+  // Expand view: the three cards cover the whole screen; Esc or the button goes back.
+  const [big, setBig] = useState(false)
+  useEffect(() => {
+    if (!big) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open]') && setBig(false)
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [big])
 
   return (
     <>
@@ -159,7 +166,7 @@ export default function SeatingPlan({
       </div>
 
     {/* Computers: Not seated | map | the open table. Phones: map, the open table, then Not seated. */}
-    <div className="grid items-start gap-4 lg:h-[calc(100dvh-10rem)] lg:min-h-[30rem] lg:items-stretch lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+    <div className={`grid items-start gap-4 lg:items-stretch lg:grid-cols-[15rem_minmax(0,1fr)_18rem] ${big ? 'fixed inset-0 z-40 h-dvh overflow-y-auto bg-paper p-4' : 'lg:h-[calc(100dvh-10rem)] lg:min-h-[30rem]'}`}>
       <div className={`order-3 lg:order-0 ${side}`}>
         <NotSeated guests={guests} notSeated={notSeated} seat={seat} tables={tables} sizes={groupCounts(guests)} chosen={chosen} onSeat={seatAt} />
       </div>
@@ -215,7 +222,10 @@ export default function SeatingPlan({
               : 'Add a table to start the plan.'}
           </p>
           {/* Out of space? Each step adds half a room; the map then scrolls and tables keep their size. */}
-          <div role="group" aria-label="Room size" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label="Map view and room size" className="flex flex-wrap gap-1.5">
+            <button type="button" className={small} aria-pressed={big} onClick={() => setBig(!big)}>
+              {big ? 'Close expanded view' : 'Expand view'}
+            </button>
             <button type="button" className={small} disabled={room.w >= ROOM_MAX} onClick={() => resize({ ...room, w: room.w + 0.5 })}>
               Extend right
             </button>
