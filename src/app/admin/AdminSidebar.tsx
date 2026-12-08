@@ -9,6 +9,9 @@ import SidebarToggle from './SidebarToggle'
 /** Computers only: the admin menu down the left, with Help, theme, who's signed in and Sign out at the bottom.
  *  Used by the admin layout and, for admins, the scanner. Collapses to icons (SidebarToggle). Phones use AdminHeader. */
 export default function AdminSidebar({ staff }: { staff: Staff }) {
+  const role = staff.owner ? 'Super admin' : 'Admin'
+  const initial = staff.name.trim().charAt(0).toUpperCase() || '?'
+  const who = `${staff.name}, ${role.toLowerCase()}`
   return (
     // Slides between widths; the head script sets the saved width before paint, so it only animates on a click.
     // The inner box clips (overflow-x-hidden + nowrap: labels don't spill while the width changes); the aside
@@ -28,23 +31,30 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
         <SideNav owner={staff.owner} />
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-line px-3 py-3 collapsed:items-center">
+      <div className="flex flex-col gap-2.5 border-t border-line px-3 py-3 collapsed:items-center">
         <div className="flex items-center gap-2 collapsed:flex-col">
           <HelpButton admin />
           <ThemeToggle />
         </div>
-        <span className="truncate px-1 text-sm text-muted collapsed:hidden">
-          {staff.name}, {staff.owner ? 'super admin' : 'admin'}
-        </span>
-        <SignOutButton
-          title="Sign out"
-          className="flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong px-3.5 text-sm font-semibold transition-colors duration-200 hover:bg-soft collapsed:w-10 collapsed:px-0"
-        >
-          <svg className="hidden collapsed:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
-          </svg>
-          <span className="collapsed:sr-only">Sign out</span>
-        </SignOutButton>
+        {/* Who is signed in, with Sign out at the end of the same row. Collapsed: the initial above the icon. */}
+        <div className="flex items-center gap-2.5 rounded-xl bg-soft p-2 collapsed:flex-col collapsed:bg-transparent collapsed:p-0" title={who}>
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-ink">
+            {initial}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col leading-tight collapsed:sr-only">
+            <span className="truncate text-sm font-bold">{staff.name}</span>
+            <span className="text-xs text-muted">{role}</span>
+          </span>
+          <SignOutButton
+            title="Sign out"
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors duration-200 hover:bg-surface hover:text-bad-text collapsed:size-10 collapsed:border collapsed:border-line-strong"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </svg>
+            <span className="sr-only">Sign out</span>
+          </SignOutButton>
+        </div>
       </div>
       </div>
     </aside>
