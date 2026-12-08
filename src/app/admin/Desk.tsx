@@ -121,12 +121,10 @@ export default function Desk({
       )}
       {/* Real numbers from the start (worked out from the ticket list), so the card never changes size when the refresh lands. */}
       <Arrivals stats={stats ?? initial} error={error} perCategory={perCategory} tables={tables} tickets={tickets} onTable={showTable} />
-      <div className="flex flex-wrap items-start gap-5">
-        {/* On a phone this column dissolves so the Room map can go last, after Live activity and Check-ins by person. */}
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 max-sm:contents">
+      {/* Top to bottom: tiles, Find a guest (with the picked guest's card), Room map, then activity and check-ins side by side. */}
           <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
           {tables.length > 0 && (
-            <details ref={mapBox} className="group rounded-2xl border max-sm:order-last max-sm:w-full border-line bg-surface p-4 sm:p-5">
+            <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4 sm:p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
                 Room map
                 <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -138,9 +136,8 @@ export default function Desk({
               </div>
             </details>
           )}
-        </div>
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5 max-sm:w-full">
-          <section aria-labelledby="live" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-start gap-5">
+          <section aria-labelledby="live" className="flex min-w-0 flex-[2_1_400px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="live" className="text-lg font-extrabold">
                 Live activity
@@ -189,7 +186,7 @@ export default function Desk({
             </div>
           </section>
 
-          <section aria-labelledby="team" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <section aria-labelledby="team" className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <h2 id="team" className="text-lg font-extrabold">
               Check-ins by person
             </h2>
@@ -231,7 +228,6 @@ export default function Desk({
               </ul>
             )}
           </section>
-        </div>
       </div>
     </>
   )
