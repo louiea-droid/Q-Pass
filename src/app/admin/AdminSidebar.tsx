@@ -10,7 +10,9 @@ import SidebarToggle from './SidebarToggle'
  *  Used by the admin layout and, for admins, the scanner. Collapses to icons (SidebarToggle). Phones use AdminHeader. */
 export default function AdminSidebar({ staff }: { staff: Staff }) {
   return (
-    <aside className="no-print sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface lg:flex collapsed:w-18">
+    // Slides between widths; the head script sets the saved width before paint, so it only animates on a click.
+    // overflow-x-hidden + nowrap: labels don't wrap or spill while the width changes.
+    <aside className="no-print sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-x-hidden border-r border-line bg-surface whitespace-nowrap transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex collapsed:w-18">
       <span className="flex items-center gap-3 px-4 py-4 text-xl font-extrabold text-primary collapsed:justify-center collapsed:px-0">
         <Logo size={40} />
         <span className="collapsed:sr-only">Q-Pass</span>
