@@ -147,8 +147,8 @@ export default function SeatingPlan({ event, tables: initial, tickets }: { event
         </p>
       </section>
 
-      {/* Below the 65px admin header on a laptop; scrolls on its own if it's taller than the screen. */}
-      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[81px] lg:max-h-[calc(100dvh-97px)] lg:overflow-y-auto">
+      {/* Sticks 1.5rem from the top of the screen on a laptop; scrolls on its own if it's taller than the screen. */}
+      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
         {chosen ? (
           <TablePanel
             key={chosen.id}

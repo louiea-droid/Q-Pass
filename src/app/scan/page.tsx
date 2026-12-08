@@ -1,7 +1,7 @@
 import { requireStaff } from '@/lib/guard'
 import { listEvents } from '@/lib/store'
 import Scanner from './Scanner'
-import AdminHeader from '../admin/AdminHeader'
+import AdminSidebar from '../admin/AdminSidebar'
 import ScannerShare from '../admin/ScannerShare'
 
 export default async function ScanPage() {
@@ -10,14 +10,12 @@ export default async function ScanPage() {
   const events = open.map((e) => e.name)
   const categories = Object.fromEntries(open.filter((e) => e.categories.length).map((e) => [e.name, e.categories]))
   return (
-    <>
-      {/* On computers admins get the usual admin header; phones keep the scanner's own compact bar. */}
-      {staff.role === 'admin' && (
-        <div className="hidden lg:block">
-          <AdminHeader staff={staff} />
-        </div>
-      )}
-      <Scanner events={events} categories={categories} staff={staff} share={staff.role === 'admin' && <ScannerShare iconOnly />} />
-    </>
+    // On computers admins get the admin sidebar (it hides itself below lg); phones keep the scanner's own compact bar.
+    <div className="flex flex-1">
+      {staff.role === 'admin' && <AdminSidebar staff={staff} />}
+      <div className="min-w-0 flex-1">
+        <Scanner events={events} categories={categories} staff={staff} share={staff.role === 'admin' && <ScannerShare iconOnly />} />
+      </div>
+    </div>
   )
 }

@@ -333,8 +333,7 @@ export default function TicketsTable({
           onPointerCancel={() => (drag.current = null)}
         >
           <table ref={tableRef} className="w-full text-left text-sm">
-            {/* Sticks under the admin header only while the page scrolls the table; inside a sideways-scrolling box, 65px would push it down over the rows. */}
-            <thead className={`sticky top-0 z-10 ${wide ? '' : 'lg:top-[65px]'} bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]`}>
+            <thead className={`sticky top-0 z-10 bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]`}>
               <tr>
                 <th scope="col" className="w-20 px-3 py-2.5 font-semibold">Ticket</th>
                 {COLS.map((c) => (

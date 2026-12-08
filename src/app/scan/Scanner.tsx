@@ -357,11 +357,11 @@ export default function Scanner({
 
   return (
     // While scanning the screen is exactly one viewport tall: the camera takes what's left, so nothing scrolls.
-    // On computers the card fits under the admin header (about 4rem) and its 1.5rem margins: 7.5rem in all.
+    // On computers the card fits between its 1.5rem margins (the admin menu is a sidebar, not a top bar): 3rem in all.
     <div
       onPointerDown={unlockAudio}
       className={`mx-auto flex w-full max-w-md flex-col lg:my-6 lg:rounded-3xl lg:border lg:border-line lg:shadow-[0_24px_60px_-24px_rgb(0_0_0/0.35)] ${
-        event ? 'h-dvh lg:h-[min(46rem,calc(100dvh-7.5rem))]' : 'min-h-dvh lg:min-h-[min(46rem,calc(100dvh-7.5rem))]'
+        event ? 'h-dvh lg:h-[min(46rem,calc(100dvh-3rem))]' : 'min-h-dvh lg:min-h-[min(46rem,calc(100dvh-3rem))]'
       }`}
     >
       <header className="flex items-center gap-2.5 border-b border-line bg-surface px-4 pt-4 pb-3 lg:rounded-t-3xl">
