@@ -31,7 +31,8 @@ export default async function SeatingPage({ searchParams }: PageProps<'/admin/se
       tables={event.tables}
       room={event.room}
       tickets={tickets}
-      picker={<EventPicker events={pickableEvents(events, event.name)} value={event.name} />}
+      // A key: this element is made here, on the server, and SeatingPlan puts it beside its own children.
+      picker={<EventPicker key="picker" events={pickableEvents(events, event.name)} value={event.name} />}
     />
   )
 }
