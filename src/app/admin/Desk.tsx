@@ -266,6 +266,24 @@ function Arrivals({
         ? tonight.free.map((f) => ({ id: f.table.id, text: `Table ${f.table.name}: ${f.free} free` }))
         : []
   const toggle = (k: 'empty' | 'free') => setOpen((o) => (o === k ? null : k))
+  // The open card's tables, shown inside that card. A table here opens the room map with it lit up.
+  const chips = list.length ? (
+    <ul aria-label={open === 'empty' ? 'Empty tables' : 'Tables with free seats'} className="flex flex-wrap gap-2">
+      {list.map((x) => (
+        <li key={x.id}>
+          <button
+            type="button"
+            onClick={() => onTable(x.id)}
+            className={`h-9 cursor-pointer rounded-full px-3.5 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-primary hover:text-primary-ink ${open === 'empty' ? 'bg-surface' : 'bg-soft'}`}
+          >
+            {x.text}
+          </button>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p className="text-sm">{open === 'empty' ? 'Every table has someone here.' : 'Every table is full.'}</p>
+  )
   const chevron = (on: boolean) => (
     <svg className={`shrink-0 transition-transform duration-200 ${on ? 'rotate-180' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="m6 9 6 6 6-6" />
@@ -302,50 +320,31 @@ function Arrivals({
               <span className={label}>Tables</span>
               <strong className={big}>{n(tonight.count)}</strong>
             </div>
-            <button
-              type="button"
-              aria-expanded={open === 'empty'}
-              onClick={() => toggle('empty')}
-              className={`col-span-2 flex min-w-0 cursor-pointer items-center gap-4 rounded-2xl border-2 bg-note p-4 text-left text-note-ink transition-colors duration-200 lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}
-            >
-              <strong className="text-4xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold">{tonight.empty.length === 1 ? 'table empty' : 'tables empty'}</span>
-                <span className="block text-sm">None of their guests has arrived yet</span>
-              </span>
-              {chevron(open === 'empty')}
-            </button>
-            <button
-              type="button"
-              aria-expanded={open === 'free'}
-              onClick={() => toggle('free')}
-              className={`col-span-2 flex min-w-0 cursor-pointer items-center gap-4 rounded-2xl border-2 bg-surface p-4 text-left transition-colors duration-200 hover:bg-soft lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}
-            >
-              <strong className="text-4xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold">{tonight.free.length === 1 ? 'table with free seats' : 'tables with free seats'}</span>
-                <span className="block text-sm text-muted">{n(tonight.freeSeats)} seats free right now, for walk-ins</span>
-              </span>
-              {chevron(open === 'free')}
-            </button>
+            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-note p-4 text-note-ink lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}>
+              <button type="button" aria-expanded={open === 'empty'} onClick={() => toggle('empty')} className="flex min-w-0 cursor-pointer items-center gap-4 text-left">
+                <strong className="text-4xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{tonight.empty.length === 1 ? 'table empty' : 'tables empty'}</span>
+                  <span className="block text-sm">None of their guests has arrived yet</span>
+                </span>
+                {chevron(open === 'empty')}
+              </button>
+              {open === 'empty' && chips}
+            </div>
+            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-surface p-4 lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}>
+              <button type="button" aria-expanded={open === 'free'} onClick={() => toggle('free')} className="flex min-w-0 cursor-pointer items-center gap-4 text-left">
+                <strong className="text-4xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{tonight.free.length === 1 ? 'table with free seats' : 'tables with free seats'}</span>
+                  <span className="block text-sm text-muted">{n(tonight.freeSeats)} seats free right now, for walk-ins</span>
+                </span>
+                {chevron(open === 'free')}
+              </button>
+              {open === 'free' && chips}
+            </div>
           </>
         )}
       </div>
-      {open &&
-        (list.length ? (
-          // A table here opens the room map with that table lit up.
-          <ul aria-label={open === 'empty' ? 'Empty tables' : 'Tables with free seats'} className="flex flex-wrap gap-2">
-            {list.map((x) => (
-              <li key={x.id}>
-                <button type="button" onClick={() => onTable(x.id)} className="h-9 cursor-pointer rounded-full bg-soft px-3.5 text-sm font-semibold transition-colors duration-200 hover:bg-primary hover:text-primary-ink">
-                  {x.text}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">{open === 'empty' ? 'Every table has someone here.' : 'Every table is full.'}</p>
-        ))}
       {error && <p className="text-sm text-bad-text">Last update failed. Showing the latest numbers we have.</p>}
     </section>
   )
