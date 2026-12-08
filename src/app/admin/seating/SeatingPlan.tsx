@@ -103,7 +103,7 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
 
   const toGo = guests.length - seatedTotal
   const pct = guests.length ? Math.round((seatedTotal / guests.length) * 100) : 0
-  const tool = 'flex h-9 shrink-0 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
+  const tool = 'flex h-10 shrink-0 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
   // Side columns stick 1.5rem from the top on a laptop and scroll on their own if taller than the screen.
   const side = 'flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto'
 
@@ -131,26 +131,28 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
       </div>
 
     {/* Computers: Not seated | map | the open table. Phones: map, the open table, then Not seated. */}
-    <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+    <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
       <div className={`order-3 lg:order-0 ${side}`}>
         <NotSeated guests={notSeated} sizes={groupCounts(guests)} chosen={chosen} onSeat={seatAt} />
       </div>
 
       <section aria-label="Floor plan" className="order-1 flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-3 sm:p-4 lg:order-0">
-        <GuestSearch
-          guests={guests.map((g) => ({ ticket: g.ticket, name: g.name, tableId: seat[g.ticket] ?? '' }))}
-          tables={tables}
-          onPick={(_, t) => {
-            if (!t) return
-            // No pop-up here: select it for the side panel, then light it up and bring it into view.
-            setSelected(t.id)
-            pick(t.id)
-            closed()
-          }}
-        />
-        <div ref={mapRef} className="relative">
-          {/* Adding tables floats on the map's top-left corner. */}
-          <div className="absolute top-2 left-2 z-30 flex gap-0.5 rounded-xl border border-line bg-surface p-1 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)]">
+        {/* Search and adding tables share one row above the map, so nothing covers the room. */}
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-48 flex-1">
+            <GuestSearch
+              guests={guests.map((g) => ({ ticket: g.ticket, name: g.name, tableId: seat[g.ticket] ?? '' }))}
+              tables={tables}
+              onPick={(_, t) => {
+                if (!t) return
+                // No pop-up here: select it for the side panel, then light it up and bring it into view.
+                setSelected(t.id)
+                pick(t.id)
+                closed()
+              }}
+            />
+          </div>
+          <div role="group" aria-label="Add a table" className="flex gap-1.5">
             <button type="button" className={tool} onClick={() => add('round')}>
               + Round
             </button>
@@ -163,6 +165,8 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
               </button>
             )}
           </div>
+        </div>
+        <div ref={mapRef}>
           <FloorMap
             tables={tables}
             counts={counts}
@@ -176,7 +180,7 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
         </div>
         <p className="text-xs text-muted">
           {tables.length
-            ? 'Click a table to see its guests and change it. Drag a table to move it, or select it and use the arrow keys. Drop a guest’s name on a table to seat them.'
+            ? 'Drag a table, or select it and use the arrow keys, to move it. Click it to seat guests or change it. Drop a name on it to seat that guest.'
             : 'Add a table to start the plan.'}
         </p>
       </section>
