@@ -27,9 +27,9 @@ export default function SidebarToggle() {
       aria-expanded={!collapsed}
       aria-label={label}
       title={label}
-      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink transition-colors duration-200 hover:bg-soft"
+      className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-muted shadow-sm transition-colors duration-200 hover:bg-soft hover:text-ink"
     >
-      <svg className="collapsed:rotate-180" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg className="collapsed:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M15 18l-6-6 6-6" />
       </svg>
     </button>

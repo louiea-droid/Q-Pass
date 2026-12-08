@@ -11,8 +11,13 @@ import SidebarToggle from './SidebarToggle'
 export default function AdminSidebar({ staff }: { staff: Staff }) {
   return (
     // Slides between widths; the head script sets the saved width before paint, so it only animates on a click.
-    // overflow-x-hidden + nowrap: labels don't wrap or spill while the width changes.
-    <aside className="no-print sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-x-hidden border-r border-line bg-surface whitespace-nowrap transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex collapsed:w-18">
+    // The inner box clips (overflow-x-hidden + nowrap: labels don't spill while the width changes); the aside
+    // doesn't, so the collapse button can sit half over its right edge.
+    <aside className="no-print sticky top-0 z-20 hidden h-dvh w-56 shrink-0 border-r border-line bg-surface whitespace-nowrap transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex collapsed:w-18">
+      <span className="absolute top-6 -right-3 z-10">
+        <SidebarToggle />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
       <span className="flex items-center gap-3 px-4 py-4 text-xl font-extrabold text-primary collapsed:justify-center collapsed:px-0">
         <Logo size={40} />
         <span className="collapsed:sr-only">Q-Pass</span>
@@ -27,9 +32,6 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
         <div className="flex items-center gap-2 collapsed:flex-col">
           <HelpButton admin />
           <ThemeToggle />
-          <span className="ml-auto collapsed:ml-0">
-            <SidebarToggle />
-          </span>
         </div>
         <span className="truncate px-1 text-sm text-muted collapsed:hidden">
           {staff.name}, {staff.owner ? 'super admin' : 'admin'}
@@ -43,6 +45,7 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
           </svg>
           <span className="collapsed:sr-only">Sign out</span>
         </SignOutButton>
+      </div>
       </div>
     </aside>
   )
