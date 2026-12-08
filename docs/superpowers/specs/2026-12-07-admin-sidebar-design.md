@@ -1,9 +1,6 @@
 # Admin sidebar (computers only)
 
-**Status:** Draft, parked by the user on 2026-12-07 ("save this plan for later on"). Not approved yet. When it's picked up again:
-1. confirm the approach below;
-2. approve this doc;
-3. write the implementation plan with superpowers:writing-plans.
+**Status:** Approach picked on 2026-12-08 (full sidebar with collapse). Waiting for the user to approve this doc, then superpowers:writing-plans.
 
 ## Intent
 
@@ -20,6 +17,8 @@ The user wants the admin menu down the side of the screen instead of across the 
   - the logo with "Q-Pass" at the top;
   - Help, the light/dark switch, the person's name and role, and Sign out at the bottom.
 - The sidebar stays in place while the page scrolls.
+- **A collapse button** at the bottom of the sidebar shrinks it to an icon strip (about 4.5rem) and back. Collapsed, every item keeps its icon and its name as a tooltip and accessible label: menu items, Help, the theme switch and Sign out. The name and role are hidden.
+- **Remembered on this computer.** It opens expanded the first time. The choice is saved in `localStorage` and applied before the page draws, so there's no jump on load (see "How it's remembered").
 
 ## Non-goals and anti-goals
 
@@ -52,14 +51,22 @@ The user wants the admin menu down the side of the screen instead of across the 
    - It gives the best of both.
    - Cost: more code and one more control. Add it only if approach 1 feels tight in use.
 
-**Recommendation:** approach 1. If Tickets or Seating feel cramped after real use, add the collapse from approach 3 later.
+**Picked by the user (2026-12-08):** approach 1 with the collapse from approach 3 ("go with option 1 and add 3"). So: approach 3.
+
+## How it's remembered (builder's call, copies the theme switch)
+
+- The theme is saved in `localStorage` and set as `data-theme` on `<html>` by the inline script in `src/app/layout.tsx`, before the first paint. The sidebar uses the same method: that script also reads `localStorage.sidebar` and sets `data-sidebar="collapsed"` on `<html>`.
+- The sidebar's width and the hidden labels come from CSS keyed on that attribute (a Tailwind custom variant). There's no React state to hydrate, so nothing flashes.
+- The button flips the attribute and saves it. `aria-expanded` on the button reflects the state.
 
 ## Left to the builder
 
 - The exact width, spacing and divider, using the existing tokens (`bg-surface`, `border-line`, `text-muted`, `hover:bg-soft`).
+- The collapse button's icon and label, and whether the width change is animated (if it is, respect `prefers-reduced-motion`).
 - Keyboard focus and `aria-current` work as they do today. Keep `aria-label="Admin"` on the `<nav>`.
 - **Browser check** at 1024, 1280 and 1440 px on Desk, Tickets, Seating and Scanner:
   - the sidebar stays put while scrolling;
   - the Tickets header sticks to the top;
   - the Seating panel lines up;
+  - all of the above, both expanded and collapsed, and the choice survives a reload without a jump;
   - at 390 px (phone), nothing has changed.
