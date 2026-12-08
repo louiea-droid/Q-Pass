@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useRouter } from 'next/navigation'
 import { useCallback, useId, useRef, useState, useTransition } from 'react'
@@ -40,7 +40,7 @@ export function useGuestAction() {
         toast(done)
         router.refresh()
       } catch {
-        setError('Couldn’t save. Check the connection and try again.')
+        setError('Couldnâ€™t save. Check the connection and try again.')
       }
     })
   return { act, pending, error }
@@ -78,13 +78,13 @@ export default function GuestList({
   const shown = matches.slice(current * size, current * size + size)
 
   return (
-    <section aria-labelledby="find" className="flex min-w-0 flex-col gap-3 max-sm:w-full">
-      <h2 id="find" className="text-xl font-extrabold">
+    <section aria-labelledby="find" className="flex min-w-0 flex-col gap-2.5 max-sm:w-full">
+      <h2 id="find" className="text-lg font-extrabold">
         Find a guest
       </h2>
       <label className="relative block">
         <span className="sr-only">Search by name, ticket number or table</span>
-        <svg className="pointer-events-none absolute top-4 left-4 text-primary" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
@@ -96,7 +96,7 @@ export default function GuestList({
             setPage(0)
           }}
           placeholder="Name, ticket number or table"
-          className="h-14 w-full rounded-2xl border-2 border-line-strong bg-surface pr-4 pl-12 text-lg font-semibold transition-shadow duration-200 focus:border-primary focus:ring-4 focus:ring-accent/40 focus:outline-none"
+          className="h-12 w-full rounded-xl border-2 border-line-strong bg-surface pr-4 pl-11 text-base font-semibold transition-shadow duration-200 focus:border-primary focus:ring-4 focus:ring-accent/40 focus:outline-none"
         />
       </label>
       {/* One row; on the narrowest phones (320px) it scrolls sideways instead of wrapping. */}
@@ -123,10 +123,10 @@ export default function GuestList({
 
       {/* Computers: the list and the picked guest's card side by side. Phones: the card under the list. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-2">
           {matches.length === 0 ? (
             <p className="rounded-2xl border border-line bg-surface p-4 text-muted">
-              No guests match{q ? ` “${query}”` : ''}.{' '}
+              No guests match{q ? ` â€œ${query}â€` : ''}.{' '}
               <button
                 className="font-semibold text-primary underline"
                 onClick={() => {
@@ -138,7 +138,8 @@ export default function GuestList({
               </button>
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              {/* One list with thin lines between guests, not a card each: more guests on screen. */}
               {shown.map((t) => (
                 <Guest
                   key={t.ticket}
@@ -189,14 +190,14 @@ export default function GuestList({
   )
 }
 
-/** The ⋯ menu: Edit, then Undo check-in or Remove name. Shared by the rows and the card. */
+/** The â‹¯ menu: Edit, then Undo check-in or Remove name. Shared by the rows and the card. */
 export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { event: string; t: Ticket; act: Act; pending: boolean; onEdit: () => void; tone?: 'light' | 'hero' }) {
   const label = headline(t)
   const menuId = useId()
   const moreRef = useRef<HTMLButtonElement>(null)
   // Stable, so the scroll listener added when the menu opens can be removed when it closes.
   const hideMenu = useCallback(() => document.getElementById(menuId)?.hidePopover(), [menuId])
-  // Popovers sit in the top layer: put the menu under its ⋯ button, right-aligned, kept on screen.
+  // Popovers sit in the top layer: put the menu under its â‹¯ button, right-aligned, kept on screen.
   const placeMenu = (menu: HTMLElement) => {
     const r = moreRef.current?.getBoundingClientRect()
     if (!r) return
@@ -212,11 +213,11 @@ export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { 
         popoverTarget={menuId}
         disabled={pending}
         aria-label={`More for ${label}`}
-        className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors duration-200 disabled:opacity-60 ${
+        className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors duration-200 disabled:opacity-60 ${
           tone === 'hero' ? 'border-hero-line text-hero-ink hover:bg-hero-line' : 'border-line-strong text-ink hover:bg-soft'
         }`}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="1.8" />
           <circle cx="12" cy="12" r="1.8" />
           <circle cx="19" cy="12" r="1.8" />
@@ -265,7 +266,7 @@ export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { 
                 if (
                   await confirmDialog({
                     title: `Remove ${t.name}?`,
-                    message: `Ticket ${t.ticket} becomes “Not given” and their details are cleared.`,
+                    message: `Ticket ${t.ticket} becomes â€œNot givenâ€ and their details are cleared.`,
                     action: 'Remove',
                   })
                 )
@@ -309,7 +310,7 @@ export function EditGuest({ event, t, act, pending, error, onCancel }: { event: 
           onClick={() => act(() => updateTicketAction(event, t.ticket, draft), `Saved ${headline({ ticket: t.ticket, name: draft.name })}.`, onCancel)}
           className={`${btn} bg-primary text-primary-ink hover:bg-primary-hover`}
         >
-          {pending ? 'Saving…' : 'Save'}
+          {pending ? 'Savingâ€¦' : 'Save'}
         </button>
         <button disabled={pending} onClick={onCancel} className={`${btn} border border-line-strong hover:bg-soft`}>
           Cancel
@@ -346,7 +347,7 @@ function Guest({
   const [editing, setEditing] = useState(false)
   const { act, pending, error } = useGuestAction()
   const label = headline(t)
-  const btn = 'h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors duration-200 disabled:opacity-60'
+  const btn = 'h-8 rounded-lg px-3 text-[13px] font-semibold transition-colors duration-200 disabled:opacity-60'
 
   if (editing)
     return (
@@ -356,18 +357,18 @@ function Guest({
     )
 
   return (
-    <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-surface px-4 py-2.5 ${picked ? 'border-2 border-primary' : 'border border-line'}`}>
+    <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 ${picked ? 'bg-primary/10 shadow-[inset_3px_0_0_var(--color-primary)]' : ''}`}>
       {/* The ticket number is what volunteers match against the paper ticket, so it leads, big. Clicking opens the card. */}
-      <button type="button" onClick={onPick} aria-label={`Ticket ${t.ticket}: open card`} aria-current={picked ? true : undefined} className="min-w-16 shrink-0 cursor-pointer text-left whitespace-nowrap text-xl font-extrabold tabular-nums hover:text-primary">
+      <button type="button" onClick={onPick} aria-label={`Ticket ${t.ticket}: open card`} aria-current={picked ? true : undefined} className="min-w-14 shrink-0 cursor-pointer text-left whitespace-nowrap text-base font-extrabold tabular-nums hover:text-primary">
         {t.ticket}
       </button>
-      <span className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">
-        <span className={`text-[15px] wrap-break-word ${t.name ? 'font-bold' : 'font-medium text-muted'}`}>
+      <span className="flex min-w-0 flex-[1_1_180px] flex-col">
+        <span className={`text-sm wrap-break-word ${t.name ? 'font-bold' : 'font-medium text-muted'}`}>
           <button type="button" onClick={onPick} tabIndex={-1} className="cursor-pointer text-left hover:underline">
             {t.name || 'No name yet'}
           </button>
           {group && group.total > 1 && (
-            <span className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted">
+            <span className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted">
               Group of {group.total}, {group.here} here
             </span>
           )}
@@ -377,17 +378,17 @@ function Guest({
                 type="button"
                 onClick={() => onTable(t.tableId)}
                 aria-label={`Show table ${table} on the room map`}
-                className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-primary hover:text-primary-ink"
+                className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-primary hover:text-primary-ink"
               >
                 Table {table}
               </button>
             ) : (
-              <span className="ml-2 inline-block rounded-full bg-soft px-2 py-0.5 align-middle text-xs font-semibold whitespace-nowrap text-muted">
+              <span className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted">
                 Table {table}
               </span>
             ))}
         </span>
-        <span className={`text-[13px] ${t.checkedInAt ? 'font-semibold text-ok-text' : 'text-muted'}`}>
+        <span className={`text-xs ${t.checkedInAt ? 'font-semibold text-ok-text' : 'text-muted'}`}>
           {t.checkedInAt
             ? `Arrived ${fmt(t.checkedInAt)}, checked in by ${t.checkedInBy || 'someone'}${t.method === 'manual' ? ' (by hand)' : ''}`
             : `Not arrived yet${t.info ? `. ${t.info}` : ''}`}
@@ -406,9 +407,9 @@ function Guest({
               disabled={pending}
               onClick={() => act(() => manualCheckInAction(event, t.ticket), `Checked in ${label}.`)}
               aria-label={`Check in ${label}`}
-              className={`${btn} bg-primary px-4 font-bold text-primary-ink hover:bg-primary-hover`}
+              className={`${btn} bg-primary font-bold text-primary-ink hover:bg-primary-hover`}
             >
-              {pending ? 'Checking in…' : 'Check in'}
+              {pending ? 'Checking inâ€¦' : 'Check in'}
             </button>
           )}
           <GuestMenu event={event} t={t} act={act} pending={pending} onEdit={() => setEditing(true)} />
