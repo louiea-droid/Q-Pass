@@ -348,9 +348,11 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nobody yet.</p>
+          <p className="text-sm text-muted">
+            Nobody yet. {table.seats} {table.seats === 1 ? 'seat' : 'seats'} free.
+          </p>
         )}
-        {table.seats > count && (
+        {here.length > 0 && table.seats > count && (
           <p className="text-sm text-muted">
             {table.seats - count} {table.seats - count === 1 ? 'seat' : 'seats'} free
           </p>
@@ -361,28 +363,42 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
         </label>
         {query.trim() && !found.length && <p className="text-sm text-muted">No guest with a name matches.</p>}
         {found.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {found.map((g) => {
-              const at = tableName(tables, seat[g.ticket] ?? '')
-              return (
-                <li key={g.ticket}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSeat([g.ticket], table.id)
-                      setQuery('')
-                    }}
-                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-soft"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-[15px]">
-                      {g.name} <span className="text-sm text-muted">{g.ticket}</span>
-                    </span>
-                    {at && <span className="shrink-0 text-xs text-muted">at {at}, moves here</span>}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="flex flex-col gap-1">
+            {!query.trim() && <p className="text-xs font-semibold text-muted">Not seated yet</p>}
+            {/* Name on top; ticket and where they sit now under it; what a click does on the right. */}
+            <ul className="flex flex-col divide-y divide-line">
+              {found.map((g) => {
+                const at = tableName(tables, seat[g.ticket] ?? '')
+                return (
+                  <li key={g.ticket}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSeat([g.ticket], table.id)
+                        setQuery('')
+                      }}
+                      aria-label={`${at ? 'Move' : 'Add'} ${g.name} (${g.ticket}) ${at ? `from Table ${at} to` : 'to'} Table ${table.name}`}
+                      className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors duration-200 hover:bg-soft"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm font-semibold">{g.name}</span>
+                        <span className="truncate text-xs text-muted tabular-nums">
+                          {g.ticket} · {at ? `At Table ${at}` : 'Not seated'}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-1 text-xs font-bold whitespace-nowrap ${
+                          at ? 'bg-note text-note-ink' : 'bg-primary text-primary-ink'
+                        }`}
+                      >
+                        {at ? 'Move here' : 'Add'}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         )}
       </div>
 
