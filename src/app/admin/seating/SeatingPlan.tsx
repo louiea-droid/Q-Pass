@@ -196,7 +196,7 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
             onSeat={seatAt}
           />
         ) : (
-          <section aria-label="Selected table" className="flex flex-col gap-1 rounded-2xl border border-dashed border-line-strong p-5 text-center">
+          <section aria-label="Selected table" className="flex flex-col gap-1 rounded-2xl border border-dashed border-line-strong p-4 text-center">
             <p className="text-[15px] font-semibold">Click a table on the map to see who sits there.</p>
           </section>
         )}
@@ -255,7 +255,7 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
     )
 
   return (
-    <section aria-labelledby="panel-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-4">
+    <section aria-labelledby="panel-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="panel-title" className="min-w-0 truncate text-lg font-extrabold">
           Table {table.name}
@@ -296,14 +296,9 @@ function TablePanel({ table, guests, notSeated, seat, tables, count, onChange, o
           <p className="text-sm text-muted">Nobody yet.</p>
         )}
         {table.seats > count && (
-          <ul className="flex flex-col divide-y divide-line border-t border-line text-sm text-muted">
-            {Array.from({ length: Math.min(10, table.seats - count) }, (_, i) => (
-              <li key={i} className="py-1.5">
-                Empty seat
-              </li>
-            ))}
-            {table.seats - count > 10 && <li className="py-1.5">+{table.seats - count - 10} more empty seats</li>}
-          </ul>
+          <p className="text-sm text-muted">
+            {table.seats - count} {table.seats - count === 1 ? 'seat' : 'seats'} free
+          </p>
         )}
         <label className="mt-1 flex flex-col gap-1 text-sm font-semibold">
           Add guest

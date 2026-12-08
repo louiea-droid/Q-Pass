@@ -122,10 +122,10 @@ export default function GuestList({
       </fieldset>
 
       {/* Computers: the list and the picked guest's card side by side. Phones: the card under the list. */}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="flex min-w-0 flex-col gap-3">
           {matches.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-surface p-5 text-muted">
+            <p className="rounded-2xl border border-line bg-surface p-4 text-muted">
               No guests match{q ? ` “${query}”` : ''}.{' '}
               <button
                 className="font-semibold text-primary underline"
@@ -180,7 +180,7 @@ export default function GuestList({
             onClose={() => setPicked(null)}
           />
         ) : (
-          <p className="hidden rounded-2xl border border-dashed border-line-strong p-6 text-center text-muted lg:block">
+          <p className="hidden rounded-2xl border border-dashed border-line-strong p-4 text-center text-muted lg:block">
             Click a guest to see their table and check them in.
           </p>
         )}

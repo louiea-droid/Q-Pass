@@ -124,7 +124,7 @@ export default function Desk({
       {/* Top to bottom: tiles, Find a guest (with the picked guest's card), Room map, then activity and check-ins side by side. */}
       <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
       {tables.length > 0 && (
-        <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
             Room map
             <svg className="text-muted transition-transform duration-200 group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -136,8 +136,8 @@ export default function Desk({
           </div>
         </details>
       )}
-      <div className="flex flex-wrap items-start gap-5">
-        <section aria-labelledby="live" className="flex min-w-0 flex-[2_1_400px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-start gap-4">
+        <section aria-labelledby="live" className="flex min-w-0 flex-[2_1_400px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="live" className="text-lg font-extrabold">
               Live activity
@@ -186,7 +186,7 @@ export default function Desk({
           </div>
         </section>
 
-        <section aria-labelledby="team" className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <section aria-labelledby="team" className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
           <h2 id="team" className="text-lg font-extrabold">
             Check-ins by person
           </h2>
@@ -256,7 +256,7 @@ function Arrivals({
   const pct = total ? Math.round((checkedIn / total) * 100) : 0
   const tonight = useMemo(() => tablesTonight(tables, tickets), [tables, tickets])
   const [open, setOpen] = useState<'empty' | 'free' | null>(null)
-  const tile = 'flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4'
+  const tile = 'flex min-w-0 flex-col gap-1 rounded-2xl border border-line bg-surface p-3.5'
   const label = 'text-sm leading-tight font-semibold wrap-anywhere text-muted'
   const big = 'text-3xl font-extrabold text-ink tabular-nums'
   const list =
@@ -293,7 +293,7 @@ function Arrivals({
     <section aria-label="Tonight at a glance" className="flex flex-col gap-2">
       {/* Phone: two to a row, Arrived across the top. Computers: six columns. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <div className="col-span-2 flex min-w-0 flex-col gap-2 rounded-2xl bg-hero p-4 text-hero-ink">
+        <div className="col-span-2 flex min-w-0 flex-col gap-2 rounded-2xl bg-hero p-3.5 text-hero-ink">
           <span className="text-sm font-semibold text-hero-muted">Arrived</span>
           <p className="text-hero-muted">
             <strong className="text-4xl font-extrabold text-accent tabular-nums">{n(checkedIn)}</strong> of {n(total)} People
@@ -320,7 +320,7 @@ function Arrivals({
               <span className={label}>Tables</span>
               <strong className={big}>{n(tonight.count)}</strong>
             </div>
-            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-note p-4 text-note-ink lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}>
+            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-note p-3.5 text-note-ink lg:col-span-3 ${open === 'empty' ? 'border-note-ink' : 'border-transparent'}`}>
               <button type="button" aria-expanded={open === 'empty'} onClick={() => toggle('empty')} className="flex min-w-0 cursor-pointer items-center gap-4 text-left">
                 <strong className="text-4xl font-extrabold tabular-nums">{tonight.empty.length}</strong>
                 <span className="min-w-0 flex-1">
@@ -331,7 +331,7 @@ function Arrivals({
               </button>
               {open === 'empty' && chips}
             </div>
-            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-surface p-4 lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}>
+            <div className={`col-span-2 flex min-w-0 flex-col gap-3 self-start rounded-2xl border-2 bg-surface p-3.5 lg:col-span-3 ${open === 'free' ? 'border-primary' : 'border-line'}`}>
               <button type="button" aria-expanded={open === 'free'} onClick={() => toggle('free')} className="flex min-w-0 cursor-pointer items-center gap-4 text-left">
                 <strong className="text-4xl font-extrabold text-ok-text tabular-nums">{tonight.free.length}</strong>
                 <span className="min-w-0 flex-1">

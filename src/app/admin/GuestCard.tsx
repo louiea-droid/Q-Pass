@@ -52,7 +52,7 @@ export default function GuestCard({
   if (editing) return <EditGuest event={event} t={t} act={act} pending={pending} error={error} onCancel={() => setEditing(false)} />
 
   return (
-    <section aria-labelledby="card-name" className="flex min-w-0 flex-col gap-5 rounded-2xl bg-hero p-5 text-hero-ink sm:p-6 lg:sticky lg:top-6">
+    <section aria-labelledby="card-name" className="flex min-w-0 flex-col gap-4 rounded-2xl bg-hero p-4 text-hero-ink sm:p-5 lg:sticky lg:top-6">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-hero-muted tabular-nums">
@@ -82,7 +82,7 @@ export default function GuestCard({
       </div>
 
       {table && (
-        <div className="flex flex-wrap items-center gap-4 rounded-xl bg-black/15 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-black/15 p-3">
           {/* A picture of where they sit; the words beside it say it all, so it's hidden from screen readers and Tab. */}
           <div inert aria-hidden="true" className="w-44 shrink-0">
             <FloorMap tables={tables} counts={arrived} selected={table.id} onOpen={none} />
