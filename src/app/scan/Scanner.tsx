@@ -488,8 +488,8 @@ export default function Scanner({
             </p>
           )}
 
-          {/* Fixed height, so a result never resizes the camera above it. Cards scroll inside if ever too long. */}
-          <div aria-live="polite" className="mx-4 mt-3 mb-3 h-44 shrink-0 *:h-full *:overflow-y-auto">
+          {/* Fixed height, so a result never resizes the camera above it. Cards are compact enough to fit; no scrolling. */}
+          <div aria-live="polite" className="mx-4 mt-3 mb-3 h-44 shrink-0 *:h-full *:overflow-hidden">
             {!busy && !error && !outcome && savedOffline === null && (
               // Tells people where the result will appear, before the first scan and between scans.
               <div className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-line-strong px-4 text-center">
@@ -510,13 +510,13 @@ export default function Scanner({
             {!busy && savedOffline !== null && (
               // Amber, not green: nobody has checked this ticket yet.
               <section className="flex flex-col gap-0.5 rounded-2xl bg-note p-3 text-note-ink">
-                <span className="flex items-center gap-2 text-lg font-bold">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <span className="flex items-center gap-2 text-base font-bold">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M5 12.9a10 10 0 0 1 14 0M3 3l18 18" />
                   </svg>
                   Saved offline
                 </span>
-                <span className="text-2xl leading-tight font-extrabold wrap-anywhere">
+                <span className="text-xl leading-tight font-extrabold wrap-anywhere">
                   {savedOffline ? `Ticket ${ticketLabel(cats, savedOffline)}` : 'This ticket'}
                 </span>
                 <span className="text-[15px] leading-snug">
@@ -622,54 +622,68 @@ function Result({ outcome, label }: { outcome: ScanOutcome; label: string }) {
   const title = outcome.name?.trim() || headline({ ticket: label })
   if (outcome.result === 'checked_in')
     return (
-      <section className="flex flex-col gap-0.5 rounded-2xl bg-ok p-3 text-on-flag">
-        <span className="flex items-center gap-2 text-lg font-bold">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <section className="flex flex-col gap-1 rounded-2xl bg-ok px-3 py-2.5 text-on-flag *:shrink-0">
+        <span className="flex items-center gap-2 text-base font-bold">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <path d="m8 12 3 3 5-6" />
           </svg>
           Checked in
         </span>
-        <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
-        {outcome.table && <span className="text-3xl leading-tight font-extrabold text-[#d7f0e0]">Table {outcome.table}</span>}
-        {outcome.name && <span className="text-[15px] text-[#d7f0e0]">Ticket {label}</span>}
-        {outcome.group && <GroupLine group={outcome.group} />}
+        <NameTable title={title} table={outcome.table} />
+        <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+          {outcome.name && <span className="text-sm text-[#d7f0e0]">Ticket {label}</span>}
+          {outcome.group && <GroupLine group={outcome.group} />}
+        </span>
       </section>
     )
 
   const used = outcome.result === 'already_checked_in'
   const detail = used
-    ? `${outcome.name ? `Ticket ${label} · ` : ''}Scanned ${fmtTime(outcome.checkedInAt)} by ${outcome.checkedInBy || 'someone'}`
+    ? `${outcome.name ? `${label} · ` : ''}${fmtTime(outcome.checkedInAt)} by ${outcome.checkedInBy || 'someone'}` // title says "Already scanned"
     : outcome.message === 'This event is closed' // the title already says "Event closed"
       ? ''
       : outcome.message
   return (
-    <section role="alert" className="flex flex-col gap-0.5 rounded-2xl bg-bad p-3 text-on-flag">
-      <span className="flex items-center gap-2 text-lg font-bold">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <section role="alert" className="flex flex-col gap-1 rounded-2xl bg-bad px-3 py-2.5 text-on-flag *:shrink-0">
+      <span className="flex items-center gap-2 text-base font-bold">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <path d="M12 7v6M12 17h.01" />
         </svg>
         {REJECT_TITLE[outcome.result] ?? 'Not checked in'}
       </span>
-      {outcome.ticket ? (
-        <span className="text-2xl leading-tight font-extrabold wrap-anywhere">{title}</span>
-      ) : null}
-      {outcome.table && <span className="text-3xl leading-tight font-extrabold text-[#ffe1dd]">Table {outcome.table}</span>}
-      {detail && <span className="text-[15px] leading-tight text-[#ffe1dd]">{detail}</span>}
-      {outcome.group && <GroupLine group={outcome.group} />}
-      <span className="mt-auto text-sm leading-snug font-semibold">
-        Check ID or call an admin.
+      {outcome.ticket ? <NameTable title={title} table={outcome.table} /> : null}
+      {/* One line when a name sits above it, so the card never needs to scroll. */}
+      {detail && <span title={detail} className={`${used ? 'truncate' : 'line-clamp-2'} text-sm leading-snug text-[#ffe1dd]`}>{detail}</span>}
+      <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+        {outcome.group && <GroupLine group={outcome.group} />}
+        <span className="text-sm leading-snug font-semibold">Check ID or call an admin.</span>
       </span>
     </section>
+  )
+}
+
+/** Name and table side by side, so the card fits without scrolling; the table stays the biggest thing. */
+function NameTable({ title, table }: { title: string; table?: string | null }) {
+  return (
+    <span className="flex items-end justify-between gap-3">
+      <span className="line-clamp-2 min-w-0 text-xl leading-tight font-extrabold wrap-anywhere">{title}</span>
+      {table && (
+        <span className="max-w-[45%] shrink-0 text-right leading-none">
+          <span className="block text-xs font-bold tracking-wide uppercase opacity-85">Table</span>
+          <span title={table} className="block truncate text-3xl font-extrabold">{table}</span>
+        </span>
+      )}
+    </span>
   )
 }
 
 /** "Group: 2 of 5 here": the rest of the family is still to come. */
 function GroupLine({ group }: { group: { total: number; here: number } }) {
   return (
-    <span className="mt-0.5 flex w-fit items-center gap-1.5 rounded-lg bg-white/15 px-2 py-0.5 text-[15px] font-semibold">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <span className="flex w-fit items-center gap-1.5 rounded-lg bg-white/15 px-2 py-px text-sm font-semibold">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
         <circle cx="9" cy="7" r="4" />
         <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
