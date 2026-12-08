@@ -30,8 +30,8 @@ const NAV = [
   },
   {
     href: '/admin/seating',
-    label: 'Seating',
-    short: 'Seating',
+    label: 'Floor plan',
+    short: 'Floor plan',
     icon: svg(<><circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" /></>),
   },
   {

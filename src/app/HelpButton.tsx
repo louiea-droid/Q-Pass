@@ -98,7 +98,7 @@ const ADMIN: Topic[] = [
   {
     q: 'Seat guests at tables',
     steps: [
-      'On Seating, add round or long tables and drag them to where they are in the room. Add a Stage to show the front.',
+      'On Floor plan, add round or long tables and drag them to where they are in the room. Add a Stage to show the front.',
       'Click a table to see who sits there. The panel at the side shows its guests, with Add guest (by name or ticket number; guests at another table move), its name, seats and shape, Rotate for long tables, and Delete.',
       'Not seated lists everyone with a name and no table. Tickets under one name (a family) are one row. Open a table on the map and click Seat, or drag the row onto a table. The whole family sits there, even if the table goes over its seats.',
       'Search a guest’s name to find their table.',

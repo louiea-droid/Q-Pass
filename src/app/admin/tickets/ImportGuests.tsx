@@ -87,7 +87,7 @@ export default function ImportGuests({ event, closed, tableClash }: { event: str
         </p>
         {tableClash && (
           <p className="mt-2 rounded-xl bg-note p-3 text-sm text-note-ink">
-            This event has its own Table column. A Table column in your file now seats guests on the Seating page instead of filling it.
+            This event has its own Table column. A Table column in your file now seats guests on the Floor plan page instead of filling it.
           </p>
         )}
 
