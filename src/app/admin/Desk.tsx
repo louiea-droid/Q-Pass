@@ -223,8 +223,10 @@ export default function Desk({
               <path d="m6 9 6 6 6-6" />
             </svg>
           </summary>
-          <div className="mt-3">
+          {/* Capped and centred: at full width a 16:10 room is mostly empty floor and pushes the page down. */}
+          <div className="mx-auto mt-2 flex max-w-3xl flex-col gap-1.5">
             <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
+            <p className="text-xs text-muted">8/10 means 8 guests are seated there, out of 10 seats. Tap a table to see who sits there.</p>
           </div>
         </details>
       )}
