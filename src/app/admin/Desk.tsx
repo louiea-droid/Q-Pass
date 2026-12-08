@@ -303,25 +303,34 @@ function Arrivals({
       {tonight.count > 0 && (
         // Every table for seating a walk-in: ones with guests and room first, then empty, then full. One opens the room map.
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-3 py-2.5">
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="text-sm font-bold">Tables tonight</span>
-            <span className="text-xs text-muted tabular-nums">
-              {n(tonight.count)} tables · {n(tonight.count - tonight.empty.length)} in use · {n(tonight.freeSeats)} seats free
-            </span>
-          </p>
-          <ul aria-label="Tables" className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p className="flex flex-wrap items-baseline gap-x-3 text-xs text-muted">
+              <span className="text-sm font-bold text-ink">Tables tonight</span>
+              <span className="tabular-nums">
+                <strong className="text-ink">{n(tonight.freeSeats)}</strong> seats free · <strong className="text-ink">{n(tonight.count - tonight.empty.length)}</strong> of {n(tonight.count)} tables in use
+              </span>
+            </p>
+            {/* What the chip edges mean. */}
+            <p className="flex items-center gap-3 text-[11px] text-muted">
+              <span className="flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm border border-primary" />Has guests</span>
+              <span className="flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm border border-dashed border-line-strong" />Empty</span>
+              <span className="flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm border border-transparent bg-soft" />Full</span>
+            </p>
+          </div>
+          {/* Table name big, free seats under it: narrow chips, so a whole room fits on a line or two. */}
+          <ul aria-label="Tables" className="grid grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-1.5">
             {tonight.all.map(({ table, free, state }) => (
-              <li key={table.id}>
+              <li key={table.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => onTable(table.id)}
-                  aria-label={`Table ${table.name}, ${state === 'empty' ? 'nobody here yet' : state === 'full' ? 'full' : `${free} seats free`}. Show on the room map`}
-                  className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[13px] whitespace-nowrap transition-colors duration-200 hover:bg-primary hover:text-primary-ink ${
-                    state === 'room' ? 'border-primary/70 font-semibold' : state === 'empty' ? 'border-dashed border-line-strong text-muted' : 'border-transparent bg-soft text-muted'
+                  aria-label={`Table ${table.name}, ${state === 'empty' ? `empty, ${free} seats` : state === 'full' ? 'full' : `${free} seats free`}. Show on the room map`}
+                  className={`flex w-full cursor-pointer flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors duration-200 hover:border-primary hover:bg-primary hover:text-primary-ink ${
+                    state === 'room' ? 'border-primary' : state === 'empty' ? 'border-dashed border-line-strong text-muted' : 'border-transparent bg-soft text-muted'
                   }`}
                 >
-                  <span className="font-bold">{table.name}</span>
-                  <span className="tabular-nums">{state === 'full' ? 'full' : `${free} free`}</span>
+                  <span className="max-w-full truncate text-sm font-extrabold">{table.name}</span>
+                  <span className="text-[11px] tabular-nums">{state === 'full' ? 'full' : `${free} free`}</span>
                 </button>
               </li>
             ))}
