@@ -45,6 +45,8 @@ alter table tickets add column if not exists extra   jsonb not null default '{}'
 -- Seating: tables on the event's floor plan: [{ "id": "t1", "name": "4", "shape": "round", "seats": 10, "x": 0.5, "y": 0.5 }].
 -- Each ticket keeps its table by id, so renaming or moving a table keeps the guests seated.
 alter table events  add column if not exists tables   jsonb not null default '[]';
+-- The floor plan's size in rooms: {"w": 1, "h": 1} is the normal plan; Extend right / down grow it in half steps up to 3.
+alter table events  add column if not exists room     jsonb not null default '{"w": 1, "h": 1}';
 alter table tickets add column if not exists table_id text  not null default '';
 
 create table if not exists log (

@@ -7,8 +7,8 @@ import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuests, setColumns, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
-import type { Category, EventInfo, ScanOutcome, SeatTable } from '@/lib/types'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuests, setColumns, setRoom, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import type { Category, EventInfo, Room, ScanOutcome, SeatTable } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
 
@@ -191,6 +191,13 @@ export async function saveTablesAction(event: string, tables: SeatTable[]): Prom
   await requireStaff('admin')
   if (!Array.isArray(tables) || tables.some((t) => typeof t !== 'object' || t === null || Array.isArray(t))) return { error: RELOAD }
   return attempt(() => setTables(event, tables.map(({ id, name, shape, seats, x, y, angle }) => ({ id, name, shape, seats, x, y, angle }))))
+}
+
+/** Saves the floor plan's size (Extend right / down, Shrink). Works on closed events too. */
+export async function saveRoomAction(event: string, room: Room): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (typeof room !== 'object' || room === null || Array.isArray(room) || !Number.isFinite(room.w) || !Number.isFinite(room.h)) return { error: RELOAD }
+  return attempt(() => setRoom(event, { w: room.w, h: room.h }))
 }
 
 /** Seats one guest, or a family (their tickets), at a table ('' unseats). Works on closed events too. */

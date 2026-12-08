@@ -1,8 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { seatedCounts } from '@/lib/seating'
-import type { SeatGuest, SeatTable } from '@/lib/types'
+import { roomOf, seatedCounts } from '@/lib/seating'
+import type { Room, SeatGuest, SeatTable } from '@/lib/types'
 import FloorMap from './FloorMap'
 import GuestSearch from './GuestSearch'
 import TableDialog from './TableDialog'
@@ -37,11 +37,14 @@ export function useHighlight() {
 /** The plan to look at, not change: search a guest, tap a table to see who sits there. */
 export default function SeatingView({
   tables,
+  room,
   guests,
   search = true,
   lit = null,
 }: {
   tables: SeatTable[]
+  /** The plan's size; an extended plan scrolls. */
+  room?: Room
   guests: SeatGuest[]
   /** false: no search box (the Desk searches tables in its guest list). */
   search?: boolean
@@ -69,7 +72,7 @@ export default function SeatingView({
         />
       )}
       <div ref={mapRef}>
-        <FloorMap tables={tables} counts={counts} highlight={lit ?? highlight} onOpen={setOpen} />
+        <FloorMap tables={tables} counts={counts} highlight={lit ?? highlight} onOpen={setOpen} room={roomOf(room)} />
       </div>
       <TableDialog
         table={table}

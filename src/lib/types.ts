@@ -9,11 +9,14 @@ export type Category = { name: string; letter: string; from: string; to: string 
 /** An extra guest column the admin named (Phone, Table no.). Values live in Ticket.extra under `id`, so renaming keeps them. */
 export type GuestColumn = { id: string; name: string }
 
-/** A table (or the stage) on the event's floor plan. x and y are 0-1 fractions of the plan's width and height: the table's centre. A stage is named 'Stage' with 0 seats. */
+/** How big the floor plan is, in rooms: 1 × 1 is the normal plan; extended up to 3 rooms across (w) and down (h), in half steps. */
+export type Room = { w: number; h: number }
+
+/** A table (or the stage) on the event's floor plan. x and y are the table's centre in rooms: 0-1 on a normal plan, up to the Room's w and h on an extended one. A stage is named 'Stage' with 0 seats. */
 export type SeatTable = { id: string; name: string; shape: 'round' | 'long' | 'stage'; seats: number; x: number; y: number; angle?: 0 | 45 | 90 | 135 }
 /** What the scanner phone keeps about a seated guest: name, ticket number and table id only. */
 export type SeatGuest = { ticket: string; name: string; tableId: string }
-export type SeatingData = { tables: SeatTable[]; guests: SeatGuest[] }
+export type SeatingData = { tables: SeatTable[]; guests: SeatGuest[]; room?: Room }
 
 export type EventInfo = {
   name: string
@@ -29,6 +32,8 @@ export type EventInfo = {
   columns: GuestColumn[]
   /** Tables on the floor plan. */
   tables: SeatTable[]
+  /** The floor plan's size (extended or not); always set when read from the database. */
+  room?: Room
 }
 
 export type Ticket = {

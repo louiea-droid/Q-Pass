@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { arrivedByTable, cleanTables, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem, tablesTonight } from './seating'
+import { arrivedByTable, cleanTables, nextShrink, roomOf, findTable, guestMatches, matchesTable, nextAngle, nextTableId, nextTableName, searchGuests, seatedCounts, seatingGuests, tableKey, tableName, tablesProblem, tablesTonight } from './seating'
 import type { SeatGuest, SeatTable, Ticket } from './types'
 
 const t = (id: string, name: string, extra: Partial<SeatTable> = {}): SeatTable =>
@@ -41,7 +41,7 @@ test('tablesProblem', () => {
   expect(tablesProblem(Array.from({ length: 201 }, (_, i) => t(`t${i + 1}`, String(i))))).toBe('Up to 200 tables.')
 })
 test('cleanTables trims names and keeps positions on the plan', () =>
-  expect(cleanTables([t('t1', ' 4 ', { x: -0.2, y: 1.4 })])).toEqual([t('t1', '4', { x: 0, y: 1 })]))
+  expect(cleanTables([t('t1', ' 4 ', { x: -0.2, y: 3.4 })])).toEqual([t('t1', '4', { x: 0, y: 3 })]))
 test('cleanTables gives a stage no seats', () =>
   expect(cleanTables([t('t1', 'Stage', { shape: 'stage', seats: 8 })])[0].seats).toBe(0))
 test('findTable matches by name, never the stage', () => {
@@ -158,4 +158,24 @@ test('tablesTonight lists every table for walk-ins: in use with room (most room 
     ['3', 'empty', 5],
     ['2', 'full', 0],
   ])
+})
+
+test('roomOf: the saved room size in half-room steps from 1 to 3, or the normal room when missing or broken', () => {
+  expect(roomOf(undefined)).toEqual({ w: 1, h: 1 })
+  expect(roomOf({ w: 2, h: 1.5 })).toEqual({ w: 2, h: 1.5 })
+  expect(roomOf({ w: 9, h: 0 })).toEqual({ w: 3, h: 1 })
+  expect(roomOf({ w: 1.3, h: 'x' })).toEqual({ w: 1.5, h: 1 })
+})
+
+test('nextShrink takes the right strip first, then the bottom one, and is blocked while a table stands in it', () => {
+  const at = (x: number, y: number) => t('a', '1', { x, y })
+  expect(nextShrink({ w: 1, h: 1 }, [])).toBeNull()
+  expect(nextShrink({ w: 2, h: 1.5 }, [at(0.5, 0.5)])).toEqual({ room: { w: 1.5, h: 1.5 }, ok: true })
+  expect(nextShrink({ w: 2, h: 1.5 }, [at(1.8, 0.5)])).toEqual({ room: { w: 1.5, h: 1.5 }, ok: false })
+  expect(nextShrink({ w: 1, h: 1.5 }, [at(0.5, 1.2)])).toEqual({ room: { w: 1, h: 1 }, ok: false })
+  expect(nextShrink({ w: 1, h: 1.5 }, [at(0.5, 0.9)])).toEqual({ room: { w: 1, h: 1 }, ok: true })
+})
+
+test('cleanTables keeps tables on an extended room: up to 3 rooms across or down', () => {
+  expect(cleanTables([t('t1', '1', { x: 2.4, y: 5 })])[0]).toMatchObject({ x: 2.4, y: 3 })
 })

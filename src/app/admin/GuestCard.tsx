@@ -5,8 +5,8 @@ import { manualCheckInAction } from '../actions'
 import FloorMap from '../seating/FloorMap'
 import { categoryOf } from '@/lib/categories'
 import { checkInLabel, headline } from '@/lib/display'
-import { arrivedByTable } from '@/lib/seating'
-import type { Category, SeatTable, Ticket } from '@/lib/types'
+import { arrivedByTable, roomOf } from '@/lib/seating'
+import type { Category, Room, SeatTable, Ticket } from '@/lib/types'
 import { EditGuest, GuestMenu, fmt, useGuestAction } from './GuestList'
 
 const none = () => {}
@@ -16,6 +16,7 @@ export default function GuestCard({
   event,
   t,
   tables,
+  room,
   tickets,
   categories,
   group,
@@ -25,6 +26,7 @@ export default function GuestCard({
   event: string
   t: Ticket
   tables: SeatTable[]
+  room?: Room
   tickets: Ticket[]
   categories: Category[]
   group?: { total: number; here: number }
@@ -92,7 +94,7 @@ export default function GuestCard({
           </div>
           {/* A picture of where they sit; the words above say it all, so it's hidden from screen readers and Tab. */}
           <div inert aria-hidden="true">
-            <FloorMap tables={tables} counts={arrived} selected={table.id} onOpen={none} mini />
+            <FloorMap tables={tables} counts={arrived} selected={table.id} onOpen={none} mini room={roomOf(room)} />
           </div>
         </div>
       )}

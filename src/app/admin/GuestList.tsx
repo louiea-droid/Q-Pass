@@ -6,7 +6,7 @@ import { manualCheckInAction, undoCheckInAction, updateTicketAction } from '../a
 import { dropTicketDash } from '@/lib/categories'
 import { headline, type TicketFilter } from '@/lib/display'
 import { guestMatches, tableName } from '@/lib/seating'
-import type { Category, SeatTable, Ticket } from '@/lib/types'
+import type { Category, Room, SeatTable, Ticket } from '@/lib/types'
 import Pager from './Pager'
 import GuestCard from './GuestCard'
 import { groupCounts, groupKey } from '@/lib/groups'
@@ -51,6 +51,7 @@ export default function GuestList({
   tickets,
   readOnly,
   tables = [],
+  room,
   categories = [],
   onTable,
 }: {
@@ -58,6 +59,7 @@ export default function GuestList({
   tickets: Ticket[]
   readOnly: boolean
   tables?: SeatTable[]
+  room?: Room
   categories?: Category[]
   /** Given: a guest's Table tag is a button that shows that table on the room map. */
   onTable?: (tableId: string) => void
@@ -174,6 +176,7 @@ export default function GuestList({
             event={event}
             t={pickedTicket}
             tables={tables}
+            room={room}
             tickets={tickets}
             categories={categories}
             group={groups.get(groupKey(pickedTicket.name))}

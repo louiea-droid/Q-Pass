@@ -4,8 +4,8 @@ import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
 import { cleanColumns, columnsProblem } from './columns'
-import { cleanTables, tablesProblem } from './seating'
-import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, ScanOutcome, SeatTable, Staff, Ticket } from './types'
+import { cleanTables, roomOf, tablesProblem } from './seating'
+import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, Room, ScanOutcome, SeatTable, Staff, Ticket } from './types'
 import { personKey } from './team'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
@@ -58,6 +58,7 @@ const toEvent = (r: Row): EventInfo => ({
   ticketFrom: String(r.ticket_from), ticketTo: String(r.ticket_to), status: r.status === 'closed' ? 'closed' : 'open',
   categories: Array.isArray(r.categories) ? (r.categories as Category[]) : [],
   tables: Array.isArray(r.tables) ? (r.tables as SeatTable[]) : [],
+  room: roomOf(r.room),
   columns: Array.isArray(r.columns) ? (r.columns as GuestColumn[]) : [],
 })
 
@@ -240,6 +241,20 @@ export async function setTables(event: string, tables: SeatTable[]): Promise<voi
   const problem = tablesProblem(tables)
   if (problem) throw new Error(problem)
   await sb('rpc/set_tables', { method: 'POST', body: { p_event: event, p_tables: cleanTables(tables) } })
+}
+
+/** Saves the floor plan's size. Refused when a table would fall outside it; asks for the schema update before the room column exists. */
+export async function setRoom(event: string, raw: Room): Promise<void> {
+  const room = roomOf(raw)
+  const e = await getEvent(event)
+  if (!e) throw new Error('That event is gone. Reload the page.')
+  if (e.tables.some((t) => t.x > room.w || t.y > room.h)) throw new Error('Move the tables out of the edge first.')
+  try {
+    await sb(`events?name=eq.${q(event)}`, { method: 'PATCH', body: { room } })
+  } catch (err) {
+    if (/room/.test(String((err as Error).message))) throw new Error('Run the schema update first (supabase/schema.sql in the Supabase SQL Editor).')
+    throw err
+  }
 }
 
 /** Seats guests at a table ('' unseats): one ticket, or a family's, in one save. The table must be one of the event's, and not the stage. */

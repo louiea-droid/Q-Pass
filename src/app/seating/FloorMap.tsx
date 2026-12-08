@@ -1,12 +1,12 @@
 'use client'
 
 import { useRef } from 'react'
-import type { SeatTable } from '@/lib/types'
+import type { Room, SeatTable } from '@/lib/types'
 
 /** The drag type for a guest's ticket number; any other dragged text (a selected name) isn't a ticket. */
 export const GUEST_DRAG = 'application/x-qpass-ticket'
 
-const clamp = (n: number) => Math.min(1, Math.max(0, n))
+const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n))
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 type Props = {
@@ -16,16 +16,19 @@ type Props = {
   highlight?: string | null
   onOpen: (id: string) => void
   onSelect?: (id: string) => void
-  /** Only then can tables be dragged or moved with the arrow keys. Positions are 0–1 across and down the plan. */
+  /** Only then can tables be dragged or moved with the arrow keys. Positions are in rooms: 0 to room.w across, 0 to room.h down. */
   editable?: { onMove(id: string, x: number, y: number): void; onMoveEnd(id: string, x0: number, y0: number, x: number, y: number): void }
   /** Given: a guest name dragged from a list can be dropped on a table (the data is its ticket numbers, comma-separated: a family has several). */
   onDropGuest?: (ticket: string, tableId: string) => void
   /** A small picture (the Desk's guest card): small tables with only their names, so they don't overlap. */
   mini?: boolean
+  /** An extended plan is bigger than the box and scrolls; tables keep their size. The mini map shows it all, shrunk. */
+  room?: Room
 }
 
 /** The room: tables and the stage where they stand. It fits the width it's given; tables shrink on a narrow map (a phone) so the whole room shows at once. */
-export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable, onDropGuest, mini }: Props) {
+export default function FloorMap({ tables, counts, selected, highlight, onOpen, onSelect, editable, onDropGuest, mini, room = { w: 1, h: 1 } }: Props) {
+  const { w, h } = room
   const plan = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: string; x0: number; y0: number; px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
   // A drag ends in a click too; this stops that click opening the table.
@@ -33,7 +36,9 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
   const keyStart = useRef<{ id: string; x0: number; y0: number; x: number; y: number } | null>(null)
 
   return (
-    <div ref={plan} className="@container relative aspect-16/10 w-full overflow-hidden rounded-xl border border-line bg-soft">
+    // The box is one room (16:10) and scrolls; the plan inside is the whole room. Table sizes follow the box (@container), not the plan.
+    <div className={`@container w-full rounded-xl border border-line bg-soft ${mini ? 'overflow-hidden' : 'thin-scroll aspect-16/10 overflow-auto'}`}>
+      <div ref={plan} className="relative overflow-hidden" style={{ width: mini ? '100%' : `${w * 100}%`, aspectRatio: `${16 * w} / ${10 * h}` }}>
         {tables.map((t) => {
           const n = counts.get(t.id) ?? 0
           const on = t.id === selected
@@ -54,7 +59,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
               data-table-id={t.id}
               aria-pressed={editable ? on : undefined}
               aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
-              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, rotate: `${spin}deg` }}
+              style={{ left: `${(t.x / w) * 100}%`, top: `${(t.y / h) * 100}%`, rotate: `${spin}deg` }}
               className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${mini ? '[&_span]:text-[10px]' : ''} ${
                 editable ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
               } ${shape} ${
@@ -96,8 +101,8 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
                   if (!d.moved && Math.hypot(dx, dy) < 4) return // a click, not a drag
                   d.moved = true
                   const box = plan.current.getBoundingClientRect()
-                  d.x = clamp(d.x0 + dx / box.width)
-                  d.y = clamp(d.y0 + dy / box.height)
+                  d.x = clamp(d.x0 + (dx / box.width) * w, w)
+                  d.y = clamp(d.y0 + (dy / box.height) * h, h)
                   editable.onMove(t.id, d.x, d.y)
                 },
                 onPointerUp: () => {
@@ -117,8 +122,8 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
                   if (!a) return
                   e.preventDefault()
                   const k = (keyStart.current ??= { id: t.id, x0: t.x, y0: t.y, x: t.x, y: t.y })
-                  k.x = clamp(t.x + a[0] / 100)
-                  k.y = clamp(t.y + a[1] / 100)
+                  k.x = clamp(t.x + a[0] / 100, w)
+                  k.y = clamp(t.y + a[1] / 100, h)
                   editable.onMove(t.id, k.x, k.y)
                 },
                 onKeyUp: (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -136,6 +141,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
             </button>
           )
         })}
+      </div>
     </div>
   )
 }

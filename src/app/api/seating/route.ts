@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const [e, tickets] = await Promise.all([getEvent(event), listTickets(event)])
     if (!e) return Response.json({ error: 'Event not found' }, { status: 404 })
     // No ticket numbers: a volunteer could look up a name and type its number in at the door.
-    const data: SeatingData = { tables: e.tables, guests: seatingGuests(tickets).map((g) => ({ ...g, ticket: '' })) }
+    const data: SeatingData = { tables: e.tables, room: e.room, guests: seatingGuests(tickets).map((g) => ({ ...g, ticket: '' })) }
     return Response.json(data)
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 503 })

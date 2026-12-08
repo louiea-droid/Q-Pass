@@ -1,5 +1,5 @@
 import { isGiven, matchTicket, type TicketFilter } from './display'
-import type { SeatGuest, SeatTable, Ticket } from './types'
+import type { Room, SeatGuest, SeatTable, Ticket } from './types'
 
 export const MAX_TABLES = 200
 export const MAX_SEATS = 50
@@ -22,10 +22,27 @@ export function nextTableName(tables: Pick<SeatTable, 'name'>[]): string {
   return String(n)
 }
 
-/** Trimmed names, positions kept on the plan (0 to 1), no seats on a stage, and an angle only on a turned long table. */
+/** The biggest a floor plan gets: 3 rooms across and 3 down. */
+export const ROOM_MAX = 3
+const half = (n: unknown) => Math.min(ROOM_MAX, Math.max(1, Math.round(Number(n) * 2) / 2 || 1))
+
+/** A saved room size made safe: half-room steps from 1 to 3; the normal room when missing or broken (before the schema update). */
+export const roomOf = (raw: unknown): Room => {
+  const r = (raw ?? {}) as Partial<Record<'w' | 'h', unknown>>
+  return { w: half(r.w), h: half(r.h) }
+}
+
+/** Shrinking takes the right half-room first, then the bottom one. ok is false while a table stands in that strip. Null at 1 × 1. */
+export function nextShrink(room: Room, tables: Pick<SeatTable, 'x' | 'y'>[]): { room: Room; ok: boolean } | null {
+  if (room.w > 1) return { room: { ...room, w: room.w - 0.5 }, ok: tables.every((t) => t.x <= room.w - 0.5) }
+  if (room.h > 1) return { room: { ...room, h: room.h - 0.5 }, ok: tables.every((t) => t.y <= room.h - 0.5) }
+  return null
+}
+
+/** Trimmed names, positions kept on the plan (0 to 3 rooms), no seats on a stage, and an angle only on a turned long table. */
 export const cleanTables = (tables: SeatTable[]): SeatTable[] =>
   tables.map(({ angle, ...t }) => ({
-    ...t, name: t.name.trim(), x: Math.min(1, Math.max(0, t.x)), y: Math.min(1, Math.max(0, t.y)),
+    ...t, name: t.name.trim(), x: Math.min(ROOM_MAX, Math.max(0, t.x)), y: Math.min(ROOM_MAX, Math.max(0, t.y)),
     seats: t.shape === 'stage' ? 0 : t.seats, ...(t.shape === 'long' && angle ? { angle } : {}),
   }))
 

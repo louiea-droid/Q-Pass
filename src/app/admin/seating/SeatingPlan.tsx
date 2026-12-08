@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { saveTablesAction, seatGuestAction } from '../../actions'
+import { saveRoomAction, saveTablesAction, seatGuestAction } from '../../actions'
 import { confirmDialog } from '../../confirm'
 import { toast } from '../../toast'
 import FloorMap, { GUEST_DRAG } from '../../seating/FloorMap'
@@ -11,10 +11,10 @@ import { useHighlight } from '../../seating/SeatingView'
 import { dropTicketDash } from '@/lib/categories'
 import { isGiven, matchTicket } from '@/lib/display'
 import { families, groupCounts, groupKey } from '@/lib/groups'
-import { nextAngle, nextTableId, nextTableName, seatedCounts, tableName, tablesProblem } from '@/lib/seating'
-import type { SeatTable, Ticket } from '@/lib/types'
+import { nextAngle, nextShrink, nextTableId, nextTableName, ROOM_MAX, roomOf, seatedCounts, tableName, tablesProblem } from '@/lib/seating'
+import type { Room, SeatTable, Ticket } from '@/lib/types'
 
-const clamp = (n: number) => Math.min(1, Math.max(0, n))
+const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n))
 const LIST_MAX = 50
 
 const button =
@@ -22,9 +22,24 @@ const button =
 const input = 'h-10 w-full rounded-lg border-[1.5px] border-line-strong bg-surface px-3 text-[15px] font-medium focus:border-primary focus:outline-none'
 const label = (t: SeatTable) => (t.shape === 'stage' ? 'Stage' : `Table ${t.name}`)
 const heading = 'text-xs font-bold tracking-wider text-muted uppercase'
+const small =
+  'h-8 cursor-pointer rounded-lg border border-line-strong px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50'
 const quiet = 'h-10 w-fit rounded-lg px-2 -mx-2 text-sm font-semibold text-bad-text hover:bg-soft'
 
-export default function SeatingPlan({ event, tables: initial, tickets, picker }: { event: string; tables: SeatTable[]; tickets: Ticket[]; picker: React.ReactNode }) {
+export default function SeatingPlan({
+  event,
+  tables: initial,
+  room: initialRoom,
+  tickets,
+  picker,
+}: {
+  event: string
+  tables: SeatTable[]
+  room?: Room
+  tickets: Ticket[]
+  picker: React.ReactNode
+}) {
+  const [room, setRoomState] = useState(() => roomOf(initialRoom))
   const router = useRouter()
   const [tables, setTablesState] = useState(initial)
   // Always the newest list, even inside a handler from an older render: a drag or arrow move saves this,
@@ -58,7 +73,7 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
 
   const change = (id: string, patch: Partial<SeatTable>) => saveTables(latest.current.map((t) => (t.id === id ? { ...t, ...patch } : t)), latest.current)
   /** The newest list with one table at (x, y). */
-  const at = (id: string, x: number, y: number) => latest.current.map((t) => (t.id === id ? { ...t, x: clamp(x), y: clamp(y) } : t))
+  const at = (id: string, x: number, y: number) => latest.current.map((t) => (t.id === id ? { ...t, x: clamp(x, room.w), y: clamp(y, room.h) } : t))
   const move = (id: string, x: number, y: number) => setTables(at(id, x, y))
 
   function add(shape: SeatTable['shape']) {
@@ -73,6 +88,18 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
     setSelected(t.id)
     saveTables([...latest.current, t], latest.current)
   }
+
+  /** Shows the new room size at once; puts the old one back if the save is refused. */
+  async function resize(next: Room) {
+    const prev = room
+    setRoomState(next)
+    const r = await saveRoomAction(event, next)
+    if (r.error) {
+      setRoomState(prev)
+      toast(r.error)
+    } else router.refresh()
+  }
+  const shrink = nextShrink(room, tables)
 
   async function remove(t: SeatTable) {
     const n = counts.get(t.id) ?? 0
@@ -176,13 +203,37 @@ export default function SeatingPlan({ event, tables: initial, tickets, picker }:
             onSelect={setSelected}
             editable={{ onMove: move, onMoveEnd: (id, x0, y0, x, y) => saveTables(at(id, x, y), at(id, x0, y0)) }}
             onDropGuest={(list, id) => seatAt(list.split(','), id)}
+            room={room}
           />
         </div>
-        <p className="text-xs text-muted">
-          {tables.length
-            ? 'Drag a table, or select it and use the arrow keys, to move it. Click it to seat guests or change it. Drop a name on it to seat that guest.'
-            : 'Add a table to start the plan.'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="min-w-0 flex-[1_1_16rem] text-xs text-muted">
+            {tables.length
+              ? 'Drag a table, or select it and use the arrow keys, to move it. Click it to seat guests or change it. Drop a name on it to seat that guest.'
+              : 'Add a table to start the plan.'}
+          </p>
+          {/* Out of space? Each step adds half a room; the map then scrolls and tables keep their size. */}
+          <div role="group" aria-label="Room size" className="flex flex-wrap gap-1.5">
+            <button type="button" className={small} disabled={room.w >= ROOM_MAX} onClick={() => resize({ ...room, w: room.w + 0.5 })}>
+              Extend right
+            </button>
+            <button type="button" className={small} disabled={room.h >= ROOM_MAX} onClick={() => resize({ ...room, h: room.h + 0.5 })}>
+              Extend down
+            </button>
+            {shrink && (
+              <button
+                type="button"
+                className={small}
+                disabled={!shrink.ok}
+                title={shrink.ok ? undefined : 'Move the tables out of the edge first'}
+                aria-description={shrink.ok ? undefined : 'Move the tables out of the edge first'}
+                onClick={() => resize(shrink.room)}
+              >
+                Shrink
+              </button>
+            )}
+          </div>
+        </div>
       </section>
 
       <div className={`order-2 lg:order-0 ${side}`}>

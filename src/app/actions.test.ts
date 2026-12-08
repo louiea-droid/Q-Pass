@@ -20,6 +20,7 @@ vi.mock('@/lib/store', () => ({
     saved = tables
   }),
   seatGuests: vi.fn(async () => void calls.push('seatGuests')),
+  setRoom: vi.fn(async () => void calls.push('setRoom')),
   getEvent: vi.fn(async (name: string) => ({ name, status: name === 'Closed Gala' ? 'closed' : 'open', categories: [], columns: [] })),
 }))
 
@@ -98,6 +99,15 @@ test('seatGuestAction refuses a table id that isn’t text, and works on a close
   expect(calls).toEqual([])
   expect((await seatGuestAction('Closed Gala', ['0001', '0002'], 't1')).error).toBeUndefined()
   expect(calls).toEqual(['seatGuests'])
+})
+
+test('saveRoomAction saves a room size and refuses one that is not two numbers', async () => {
+  const { saveRoomAction } = await import('./actions')
+  for (const bad of [null, 'big', { w: 2 }, { w: 'x', h: 1 }, [2, 1]])
+    expect((await saveRoomAction('Feast', bad as never)).error).toBe('Something went wrong. Reload the page and try again.')
+  expect(calls).toEqual([])
+  expect((await saveRoomAction('Closed Gala', { w: 2, h: 1 })).error).toBeUndefined()
+  expect(calls).toEqual(['setRoom'])
 })
 
 test('seatGuestAction refuses a ticket list that is empty, too long or not text', async () => {

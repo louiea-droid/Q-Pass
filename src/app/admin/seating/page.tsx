@@ -29,6 +29,7 @@ export default async function SeatingPage({ searchParams }: PageProps<'/admin/se
       key={event.name}
       event={event.name}
       tables={event.tables}
+      room={event.room}
       tickets={tickets}
       picker={<EventPicker events={pickableEvents(events, event.name)} value={event.name} />}
     />

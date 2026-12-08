@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { arrivalCounts, categoryCounts, headline, mergeStaff } from '@/lib/display'
-import type { Category, LogEntry, LogResult, SeatTable, Ticket } from '@/lib/types'
+import type { Category, LogEntry, LogResult, Room, SeatTable, Ticket } from '@/lib/types'
 import GuestList from './GuestList'
 import SeatingView from '../seating/SeatingView'
 import { seatingGuests, tablesTonight } from '@/lib/seating'
@@ -40,6 +40,7 @@ export default function Desk({
   readOnly,
   categories = [],
   tables = [],
+  room,
   owner,
 }: {
   event: string
@@ -47,6 +48,7 @@ export default function Desk({
   readOnly: boolean
   categories?: Category[]
   tables?: SeatTable[]
+  room?: Room
   /** The super admin: can remove people from "Check-ins by person" (the Team list). */
   owner?: boolean
 }) {
@@ -214,7 +216,7 @@ export default function Desk({
           )}
         </section>
       </div>
-      <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} categories={categories} onTable={tables.length ? showTable : undefined} />
+      <GuestList event={event} tickets={tickets} readOnly={readOnly} tables={tables} room={room} categories={categories} onTable={tables.length ? showTable : undefined} />
       {tables.length > 0 && (
         <details ref={mapBox} className="group rounded-2xl border border-line bg-surface p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-lg font-extrabold [&::-webkit-details-marker]:hidden">
@@ -225,7 +227,7 @@ export default function Desk({
           </summary>
           {/* Capped and centred: at full width a 16:10 room is mostly empty floor and pushes the page down. */}
           <div className="mx-auto mt-2 flex max-w-3xl flex-col gap-1.5">
-            <SeatingView tables={tables} guests={seatingGuests(tickets)} search={false} lit={lit} />
+            <SeatingView tables={tables} room={room} guests={seatingGuests(tickets)} search={false} lit={lit} />
             <p className="text-xs text-muted">8/10 means 8 guests are seated there, out of 10 seats. Tap a table to see who sits there.</p>
           </div>
         </details>

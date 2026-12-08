@@ -62,7 +62,7 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
         {saved && <p className="rounded-xl bg-note p-3 text-sm text-note-ink">Saved copy, may be out of date</p>}
         {data ? (
           <SeatingBoundary>
-            <SeatingView tables={data.tables} guests={data.guests} />
+            <SeatingView tables={data.tables} room={data.room} guests={data.guests} />
           </SeatingBoundary>
         ) : failed ? (
           <div role="alert" className="flex flex-col items-start gap-3">

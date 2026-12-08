@@ -9,6 +9,7 @@ let tickets: Record<string, unknown>[] = []
 let rpc: Record<string, (body: Record<string, unknown>) => unknown> = {}
 let failLog = false
 let eventsRows: Record<string, unknown>[] = []
+let noRoomColumn = false
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(data === undefined ? null : JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
@@ -19,6 +20,7 @@ beforeEach(() => {
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key'
   reqs = []
   failLog = false
+  noRoomColumn = false
   eventsRows = [{ name: 'TAC Gala', date: '', venue: '', details: '', ticket_from: '0000', ticket_to: '1000', status: 'open' }]
   tickets = []
   rpc = {}
@@ -40,6 +42,8 @@ beforeEach(() => {
       const name = req.query.get('name')?.replace(/^eq\./, '')
       return json(name ? eventsRows.filter((e) => e.name === name) : eventsRows)
     }
+    if (path === 'events' && req.method === 'PATCH' && noRoomColumn && 'room' in (req.body as object))
+      return json({ code: 'PGRST204', message: "Could not find the 'room' column of 'events' in the schema cache" }, 400)
     if (path === 'events' && req.method === 'POST') {
       const row = req.body as { name: string }
       if (eventsRows.some((e) => e.name === row.name)) return json({ code: '23505', message: 'duplicate key' }, 409)
@@ -577,6 +581,24 @@ describe('seating', () => {
     expect(patches[0].query.get('ticket')).toBe('in.(0001,0002)')
     expect(patches[0].body).toEqual({ table_id: 't1' })
     await expect(seatGuests('TAC Gala', ['0001', '0999'], 't1')).rejects.toThrow('Ticket not found')
+  })
+
+  test('an event has its room size, the normal room before the schema update', async () => {
+    const { getEvent } = await import('./store-supabase')
+    expect((await getEvent('TAC Gala'))!.room).toEqual({ w: 1, h: 1 })
+    eventsRows[0].room = { w: 2, h: 1.5 }
+    expect((await getEvent('TAC Gala'))!.room).toEqual({ w: 2, h: 1.5 })
+  })
+
+  test('setRoom saves the size, refuses one a table falls outside, and asks for the schema update when the column is missing', async () => {
+    eventsRows[0].tables = [tbl('t1', '1', { x: 1.8 })]
+    const { setRoom } = await import('./store-supabase')
+    reqs = []
+    await setRoom('TAC Gala', { w: 2, h: 1 })
+    expect(reqs.find((q) => q.path === 'events' && q.method === 'PATCH')!.body).toEqual({ room: { w: 2, h: 1 } })
+    await expect(setRoom('TAC Gala', { w: 1.5, h: 1 })).rejects.toThrow('Move the tables out of the edge first.')
+    noRoomColumn = true
+    await expect(setRoom('TAC Gala', { w: 2.5, h: 1 })).rejects.toThrow('Run the schema update first')
   })
 
   test('freeing a ticket also clears its table', async () => {
