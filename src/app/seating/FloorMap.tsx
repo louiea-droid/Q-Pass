@@ -34,10 +34,33 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
   // A drag ends in a click too; this stops that click opening the table.
   const dragged = useRef(false)
   const keyStart = useRef<{ id: string; x0: number; y0: number; x: number; y: number } | null>(null)
+  // Pressing on empty floor and dragging moves the view (a mouse; fingers already scroll). Tables keep their own drag.
+  const pan = useRef<{ px: number; py: number; left: number; top: number } | null>(null)
+  const panBox = (w > 1 || h > 1) && !mini
 
   return (
     // The box is one room (16:10) and scrolls; the plan inside is the whole room. Table sizes follow the box (@container), not the plan.
-    <div className={`@container w-full rounded-xl border border-line bg-soft ${mini ? 'overflow-hidden' : 'thin-scroll aspect-16/10 overflow-auto'}`}>
+    <div
+      className={`@container w-full rounded-xl border border-line bg-soft ${mini ? 'overflow-hidden' : 'thin-scroll aspect-16/10 overflow-auto'} ${panBox ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      {...(panBox
+        ? {
+            onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as HTMLElement).closest('button')) return
+              e.preventDefault() // no text selection while panning
+              e.currentTarget.setPointerCapture(e.pointerId)
+              pan.current = { px: e.clientX, py: e.clientY, left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop }
+            },
+            onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+              const p = pan.current
+              if (!p) return
+              e.currentTarget.scrollLeft = p.left - (e.clientX - p.px)
+              e.currentTarget.scrollTop = p.top - (e.clientY - p.py)
+            },
+            onPointerUp: () => (pan.current = null),
+            onPointerCancel: () => (pan.current = null),
+          }
+        : {})}
+    >
       <div ref={plan} className="relative overflow-hidden" style={{ width: mini ? '100%' : `${w * 100}%`, aspectRatio: `${16 * w} / ${10 * h}` }}>
         {tables.map((t) => {
           const n = counts.get(t.id) ?? 0
