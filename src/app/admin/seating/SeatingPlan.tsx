@@ -132,7 +132,8 @@ export default function SeatingPlan({
   const pct = guests.length ? Math.round((seatedTotal / guests.length) * 100) : 0
   const tool = 'flex h-10 shrink-0 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
   // Side columns stick 1.5rem from the top on a laptop and scroll on their own if taller than the screen.
-  const side = 'flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto'
+  // lg:h-0 + min-h-full: the side cards take the map card’s height instead of setting it.
+  const side = 'flex min-w-0 flex-col gap-4 lg:h-0 lg:min-h-full'
 
   return (
     <>
@@ -158,7 +159,7 @@ export default function SeatingPlan({
       </div>
 
     {/* Computers: Not seated | map | the open table. Phones: map, the open table, then Not seated. */}
-    <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+    <div className="grid items-start gap-4 lg:items-stretch lg:grid-cols-[15rem_minmax(0,1fr)_18rem]">
       <div className={`order-3 lg:order-0 ${side}`}>
         <NotSeated guests={guests} notSeated={notSeated} seat={seat} tables={tables} sizes={groupCounts(guests)} chosen={chosen} onSeat={seatAt} />
       </div>
@@ -249,7 +250,7 @@ export default function SeatingPlan({
             onSeat={seatAt}
           />
         ) : (
-          <section aria-label="Selected table" className="flex flex-col gap-1 rounded-2xl border border-dashed border-line-strong p-4 text-center">
+          <section aria-label="Selected table" className="flex flex-col justify-center gap-1 rounded-2xl border border-dashed border-line-strong p-4 text-center lg:flex-1">
             <p className="text-[15px] font-semibold">Click a table on the map to see who sits there.</p>
           </section>
         )}
@@ -291,7 +292,7 @@ function TablePanel({ table, guests, seat, count, onChange, onDelete, onSeat }: 
 
   if (table.shape === 'stage')
     return (
-      <section aria-labelledby="panel-title" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+      <section aria-labelledby="panel-title" className="thin-scroll flex flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-surface p-4 lg:min-h-0 lg:flex-1">
         <h2 id="panel-title" className="text-lg font-extrabold">
           Stage
         </h2>
@@ -305,7 +306,7 @@ function TablePanel({ table, guests, seat, count, onChange, onDelete, onSeat }: 
     )
 
   return (
-    <section aria-labelledby="panel-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
+    <section aria-labelledby="panel-title" className="thin-scroll flex flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-4 lg:min-h-0 lg:flex-1">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="panel-title" className="min-w-0 truncate text-lg font-extrabold">
           Table {table.name}
@@ -435,7 +436,7 @@ function NotSeated({ guests, notSeated, seat, tables, sizes, chosen, onSeat }: N
   const q = query.trim()
   const rows = families(q ? guests.filter((g) => seat[g.ticket] !== target?.id && matchTicket(g, query, 'all')) : notSeated)
   return (
-    <section aria-labelledby="not-seated" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+    <section aria-labelledby="not-seated" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:min-h-0 lg:flex-1">
       <h2 id="not-seated" className="flex items-baseline justify-between gap-2 text-lg font-extrabold">
         Not seated <span className="text-sm font-semibold text-note-ink tabular-nums">{notSeated.length}</span>
       </h2>
@@ -456,7 +457,7 @@ function NotSeated({ guests, notSeated, seat, tables, sizes, chosen, onSeat }: N
       ) : !rows.length ? (
         <p className="text-sm text-muted">No guest matches.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line">
+        <ul className="thin-scroll -mr-2 flex flex-col divide-y divide-line overflow-y-auto pr-2 lg:min-h-0">
           {rows.slice(0, LIST_MAX).map((f) => {
             const list = f.tickets.map((g) => g.ticket)
             const total = sizes.get(groupKey(f.name))?.total ?? list.length
