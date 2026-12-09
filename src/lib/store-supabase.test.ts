@@ -37,6 +37,7 @@ beforeEach(() => {
       if (ev.status === 'closed') return json({ blocked: 'closed' })
     }
     if (path.startsWith('rpc/')) return json(rpc[path.slice(4)]!(req.body as Record<string, unknown>))
+    if (path === 'raffle_winners') return json([{ id: 5 }]) // the row it changed
     if (path === 'log') return failLog ? json({ message: 'boom' }, 500) : json(undefined, 201)
     if (path === 'events' && req.method === 'GET') {
       const name = req.query.get('name')?.replace(/^eq\./, '')
@@ -623,4 +624,12 @@ describe('seating', () => {
     expect((await getEvent('TAC Gala'))?.tables).toEqual([tbl('t1', '1')])
     expect((await listTickets('TAC Gala'))[0].tableId).toBe('t1')
   })
+})
+
+test('Put back deletes the removed row, so the ticket is back in the draw', async () => {
+  const { raffleTakeBack } = await import('./store-supabase')
+  await raffleTakeBack('TAC Gala', 5, 'restore')
+  const r = reqs.find((x) => x.path === 'raffle_winners')!
+  expect(r.method).toBe('DELETE')
+  expect(r.query.get('removed')).toBe('is.true')
 })

@@ -485,7 +485,7 @@ export async function raffleDraw(event: string, showName: boolean, staffName: st
 /** Undo puts a winner's ticket back in the draw; remove takes it out of the raffle; restore puts a removed one back in the draw. */
 export async function raffleTakeBack(event: string, id: number, how: 'undo' | 'remove' | 'restore'): Promise<void> {
   const { data } = await raffleCall<Row[]>(`raffle_winners?id=eq.${id}&event=eq.${q(event)}&removed=is.${how === 'restore'}`, {
-    method: how === 'undo' ? 'DELETE' : 'PATCH',
+    method: how === 'remove' ? 'PATCH' : 'DELETE',
     ...(how === 'remove' && { body: { removed: true } }),
     headers: { Prefer: 'return=representation' },
   })

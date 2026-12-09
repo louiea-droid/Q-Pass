@@ -121,7 +121,7 @@ export default function Raffle({ event, initial, picker }: { event: string; init
               </button>
               <button type="button" className={`${ghost} h-11 shrink-0 gap-1.5 sm:h-12 sm:px-4`} disabled={busy || !current} onClick={() => current && undo(current)}>
                 {icon(<><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>)}
-                Undo<span className="hidden sm:inline"> last draw</span>
+                <span>Undo<span className="hidden sm:inline"> last draw</span></span>
               </button>
               {/* Phones: Draw floats above the menu bar, under the thumb. Wider screens: here, last in the row. */}
               <button
