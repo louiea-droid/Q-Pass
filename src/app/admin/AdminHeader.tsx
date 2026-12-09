@@ -9,7 +9,8 @@ import AdminNav from './AdminNav'
  *  Computers get AdminSidebar instead. */
 export default function AdminHeader({ staff }: { staff: Staff }) {
   return (
-    <header className="no-print z-30 border-b border-line bg-surface/95 lg:hidden">
+    // Sticky: logo, Help, theme and Sign out stay in reach while the page scrolls under them.
+    <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 lg:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 py-2.5 sm:px-6">
         <span className="flex items-center gap-3 text-xl font-extrabold text-primary">
           <Logo size={40} />

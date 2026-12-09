@@ -361,3 +361,69 @@ end $$;
 
 revoke all on function set_tables(text, jsonb) from public, anon, authenticated;
 grant execute on function set_tables(text, jsonb) to service_role;
+
+-- Raffle: winners drawn at random from an event's checked-in tickets.
+-- Undo and Redraw delete the row (the ticket is back in the draw); Remove keeps it with removed = true (out of the raffle).
+create table if not exists raffle_winners (
+  id        bigint generated always as identity primary key,
+  event     text not null,
+  ticket    text not null,
+  show_name boolean not null default true,
+  removed   boolean not null default false,
+  drawn_at  timestamptz not null default now(),
+  drawn_by  text not null default '',
+  unique (event, ticket),
+  -- on update: splitting an event into ticket types renames 0057 → A0057, and the win follows.
+  foreign key (event, ticket) references tickets (event, ticket) on delete cascade on update cascade
+);
+grant select, insert, update, delete on raffle_winners to service_role;
+revoke all on raffle_winners from anon, authenticated;
+alter table raffle_winners enable row level security;
+
+-- Draws one winner. p_redraw: a winner to put back in the draw first, in the same step.
+-- Returns {"ticket"}, or null when every checked-in ticket has already been drawn.
+create or replace function raffle_draw(p_event text, p_show_name boolean, p_staff_name text, p_redraw bigint default null)
+returns json language plpgsql security definer set search_path = public as $$
+declare
+  pick text;
+begin
+  -- One draw at a time per event: two admins pressing Draw together take turns.
+  perform 1 from events where name = p_event for update;
+  if not found then raise exception 'Event not found'; end if;
+  if p_redraw is not null then
+    delete from raffle_winners where id = p_redraw and event = p_event and not removed;
+  end if;
+  -- The display spins for about 5 seconds; a second draw inside that would cut it short.
+  if exists (select 1 from raffle_winners where event = p_event and not removed and drawn_at > now() - interval '6 seconds') then
+    raise exception 'The last draw is still showing. Try again in a few seconds.';
+  end if;
+  -- Every checked-in ticket still in the draw has the same chance. gen_random_uuid() draws from the server's
+  -- secure random source, which random() doesn't, so the pick can't be predicted from earlier draws.
+  select t.ticket into pick from tickets t
+    where t.event = p_event and t.checked_in_at is not null
+      and not exists (select 1 from raffle_winners w where w.event = t.event and w.ticket = t.ticket)
+    order by gen_random_uuid() limit 1;
+  if pick is null then return null; end if;
+  insert into raffle_winners (event, ticket, show_name, drawn_by) values (p_event, pick, p_show_name, p_staff_name);
+  return json_build_object('ticket', pick);
+end $$;
+
+-- The raffle page and the display: winners newest first (with who drew them), how many checked-in tickets are
+-- still in the draw, and how many checked in at all (the Raffle page's summary).
+create or replace function raffle_state(p_event text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'left', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null
+              and not exists (select 1 from raffle_winners w where w.event = t.event and w.ticket = t.ticket)),
+    'checkedIn', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null),
+    'winners', coalesce((select json_agg(json_build_object('id', w.id, 'ticket', w.ticket, 'name', t.name,
+                 'showName', w.show_name, 'removed', w.removed, 'drawnAt', w.drawn_at, 'drawnBy', w.drawn_by) order by w.id desc)
+               from raffle_winners w join tickets t on t.event = w.event and t.ticket = w.ticket
+               where w.event = p_event), '[]'::json)
+  )
+$$;
+
+revoke all on function raffle_draw(text, boolean, text, bigint) from public, anon, authenticated;
+grant execute on function raffle_draw(text, boolean, text, bigint) to service_role;
+revoke all on function raffle_state(text) from public, anon, authenticated;
+grant execute on function raffle_state(text) to service_role;
