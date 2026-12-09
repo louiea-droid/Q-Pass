@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 
 type Topic = { q: string; steps: string[] }
 
@@ -45,6 +45,14 @@ const SCANNING: Topic[] = [
 ]
 
 const ADMIN: Topic[] = [
+  {
+    q: 'Find a page on a phone',
+    steps: [
+      'The bar at the bottom has Desk, Tickets and Scanner.',
+      'Tap More for QR codes, Floor plan, Raffle and Events (and Team, for the owner). Tap anywhere else to close it.',
+      'On a computer, every page is in the menu down the left side.',
+    ],
+  },
   {
     q: 'Set up an event',
     steps: [
@@ -130,6 +138,18 @@ const ADMIN: Topic[] = [
     ],
   },
   {
+    q: 'Run the raffle',
+    steps: [
+      'Go to Raffle (on a phone, it’s under More). Only guests who checked in are in the draw: one entry per ticket, and every ticket has the same chance.',
+      'On the laptop connected to the projector, tap “Open display screen”, then “Full screen”. Using another computer? Tap “Copy link” and open it there, signed in as an admin.',
+      'Turn “Show winner’s name” on or off, then tap “Draw a winner”. The numbers spin and stop on the winner. The name shows only once they stop, on the screen and on Raffle.',
+      'Each winner leaves the draw, so nobody wins twice. You can draw from a phone or a laptop.',
+      'Winner not in the room? “Redraw” puts their ticket back and draws again straight away. “Remove” takes them out of the raffle. “Put back” returns a removed ticket to the draw.',
+      'Pressed Draw by mistake? “Undo last draw” puts the ticket back, and the screen goes back to waiting.',
+      'Practice draws stay in the Winners list. Undo them before the event.',
+    ],
+  },
+  {
     q: 'After the event',
     steps: [
       'On Events, close the event so no more tickets can be scanned. You can reopen it later.',
@@ -145,6 +165,22 @@ const ADMIN: Topic[] = [
   },
 ]
 
+// Common questions: one short answer each. Door ones are for everyone; admins also get theirs.
+const FAQ_DOOR: Topic[] = [
+  { q: 'A guest lost their ticket', steps: ['Send them to an admin at the desk. The admin finds them by name and checks them in by hand.'] },
+  { q: 'Can two people come in on one ticket?', steps: ['No. Each ticket lets in one person. A second scan shows “Already scanned”.'] },
+  { q: 'Does scanning work without internet?', steps: ['Yes. Keep scanning; the scans are sent once the phone is back online.'] },
+  { q: 'I got signed out', steps: ['A sign-in lasts 12 hours. Sign in again with the passcode you were given.'] },
+]
+const FAQ_ADMIN: Topic[] = [
+  { q: 'Who can win the raffle?', steps: ['Only guests who checked in at the door. Each ticket is one entry, so someone holding three tickets has three chances.'] },
+  { q: 'Is the raffle draw fair?', steps: ['Yes. The server picks at random from every checked-in ticket still in the draw, and each has the same chance. No phone or laptop decides it.'] },
+  { q: 'Can the same ticket win twice?', steps: ['No. A winner leaves the draw. Only Redraw, Undo or Put back returns a ticket to it.'] },
+  { q: 'Can I rename an event?', steps: ['No. The name is printed inside every QR code. You can change its date, venue and details under “Edit details”.'] },
+  { q: 'Which pages need internet?', steps: ['Everything except scanning: the Desk, Tickets, Floor plan and Raffle load live from the database.'] },
+  { q: 'What do volunteers see?', steps: ['Only the scanner. Its “Find a table” shows guests’ names and tables, never ticket numbers, notes or other details.'] },
+]
+
 type Video = { title: string; src: string; poster: string }
 const VOLUNTEER_VIDEO: Video = { title: 'Watch: scanning at the door', src: '/help/volunteer.mp4', poster: '/help/volunteer.jpg' }
 const ADMIN_VIDEO: Video = { title: 'Watch: running an event', src: '/help/admin.mp4', poster: '/help/admin.jpg' }
@@ -152,12 +188,31 @@ const ADMIN_VIDEO: Video = { title: 'Watch: running an event', src: '/help/admin
 /** Volunteers get the door video; admins get theirs first, then the door one. */
 export const helpVideos = (admin: boolean): Video[] => (admin ? [ADMIN_VIDEO, VOLUNTEER_VIDEO] : [VOLUNTEER_VIDEO])
 
-/** "?" button that opens the how-tos. Admins see everything; volunteers see the scanning help only. */
+/** Topics whose question or steps contain every word typed (any case). */
+export function matchTopics(topics: Topic[], query: string): Topic[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return topics
+  return topics.filter((t) => {
+    const text = `${t.q} ${t.steps.join(' ')}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
+/** "?" button that opens the how-tos. Admins see everything; volunteers see the door help and door questions only. */
 export default function HelpButton({ admin = false }: { admin?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
-  // Its own id: computers and phones each mount a Help button (sidebar and header), and ids must be unique.
-  const titleId = useId()
-  const groups: [string, Topic[]][] = admin ? [['Running an event', ADMIN], ['At the door', SCANNING]] : [['At the door', SCANNING]]
+  // Its own ids: computers and phones each mount a Help button (sidebar and header), and ids must be unique.
+  const id = useId()
+  const [query, setQuery] = useState('')
+  const groups: [string, Topic[]][] = admin
+    ? [['Common questions', [...FAQ_ADMIN, ...FAQ_DOOR]], ['Running an event', ADMIN], ['At the door', SCANNING]]
+    : [['At the door', SCANNING], ['Common questions', FAQ_DOOR]]
+  const found = groups.map(([title, topics]) => [title, matchTopics(topics, query)] as const).filter(([, t]) => t.length)
+  const searching = query.trim() !== ''
+  const sectionId = (title: string) => `${id}-${title.replace(/\s+/g, '-')}`
+  const jump = (title: string) => document.getElementById(sectionId(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const chip = 'h-8 shrink-0 cursor-pointer rounded-full border border-line-strong px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-soft hover:text-ink'
+
   return (
     <>
       <button
@@ -165,60 +220,125 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
         onClick={() => ref.current?.showModal()}
         aria-label="Help"
         title="Help"
-        className="grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-surface text-lg font-extrabold text-ink transition-colors duration-200 hover:bg-soft"
+        className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-lg font-extrabold text-ink transition-colors duration-200 hover:bg-soft"
       >
         ?
       </button>
       {/* Native modal <dialog>: traps focus, Esc closes. A tap on the dimmed backdrop closes too. */}
       <dialog
         ref={ref}
-        aria-labelledby={titleId}
+        aria-labelledby={`${id}-title`}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         // Closing the box stops a playing video, so its music doesn't carry on unseen.
         onClose={(e) => e.currentTarget.querySelectorAll('video').forEach((v) => v.pause())}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink whitespace-normal shadow-2xl backdrop:bg-black/50"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink whitespace-normal shadow-2xl backdrop:bg-black/50 open:flex"
       >
-        <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
-          <h2 id={titleId} className="text-lg font-extrabold">
-            How to use Q-Pass
-          </h2>
-          <form method="dialog">
-            <button aria-label="Close help" className="grid size-10 place-items-center rounded-full text-2xl leading-none hover:bg-soft">
-              ×
-            </button>
-          </form>
+        {/* Stays in place while the topics scroll: title, search and the section shortcuts. */}
+        <div className="flex shrink-0 flex-col gap-3 border-b border-line px-4 pt-4 pb-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id={`${id}-title`} className="text-lg font-extrabold">
+              Help
+            </h2>
+            <form method="dialog">
+              <button aria-label="Close help" className="grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-soft hover:text-ink">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </form>
+          </div>
+          <label className="relative block">
+            <span className="sr-only">Search help</span>
+            <svg className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search help, like “raffle” or “offline”"
+              className="h-11 w-full rounded-xl border border-line-strong bg-paper pr-3 pl-10 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            />
+          </label>
+          {!searching && (
+            <nav aria-label="Help sections" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 scrollbar-none">
+              {groups.map(([title]) => (
+                <button key={title} type="button" onClick={() => jump(title)} className={chip}>
+                  {title}
+                </button>
+              ))}
+              <button type="button" onClick={() => jump('Videos')} className={chip}>
+                Videos
+              </button>
+            </nav>
+          )}
         </div>
-        <div className="flex flex-col gap-5 p-5">
-          {helpVideos(admin).map((v) => (
-            <section key={v.src} className="flex flex-col gap-2">
-              <h3 className="text-sm font-bold text-muted">{v.title}</h3>
-              {/* preload="none": nothing downloads until someone presses play. */}
-              <video controls playsInline preload="none" poster={v.poster} src={v.src} className="max-h-[60dvh] w-full rounded-xl border border-line bg-black object-contain" />
-              <a href={v.src} download className="self-start text-sm font-semibold text-ink underline underline-offset-4 hover:text-muted">
-                Download video
-              </a>
-            </section>
-          ))}
-          {groups.map(([title, topics]) => (
-            <section key={title} className="flex flex-col gap-2">
-              {admin && <h3 className="text-sm font-bold text-muted">{title}</h3>}
+
+        <div className="flex flex-col gap-6 overflow-y-auto p-4 sm:p-5">
+          {found.length === 0 && (
+            <p className="py-6 text-center text-[15px] text-muted">
+              Nothing matches “{query.trim()}”. Try another word, or{' '}
+              <button type="button" onClick={() => setQuery('')} className="cursor-pointer font-semibold text-ink underline underline-offset-4">
+                clear the search
+              </button>
+              .
+            </p>
+          )}
+          {found.map(([title, topics]) => (
+            <section key={title} id={sectionId(title)} aria-labelledby={`${sectionId(title)}-h`} className="flex scroll-mt-2 flex-col gap-2">
+              <h3 id={`${sectionId(title)}-h`} className="flex items-baseline justify-between text-sm font-bold text-muted">
+                {title}
+                <span className="text-xs font-semibold">{topics.length}</span>
+              </h3>
               {topics.map((t) => (
-                <details key={t.q} className="group rounded-xl border border-line open:bg-soft/50">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                // Searching opens every match, so the answer shows without another tap.
+                <details key={t.q} open={searching || undefined} className="group rounded-xl border border-line transition-colors duration-200 open:border-line-strong open:bg-soft/50">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 font-semibold [&::-webkit-details-marker]:hidden">
                     {t.q}
-                    <span aria-hidden="true" className="text-muted transition-transform duration-200 group-open:rotate-45">
-                      +
-                    </span>
+                    <svg className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
                   </summary>
-                  <ul className="flex list-disc flex-col gap-1.5 pr-4 pb-4 pl-9 text-[15px] text-muted">
-                    {t.steps.map((s) => (
-                      <li key={s}>{s}</li>
-                    ))}
-                  </ul>
+                  {t.steps.length === 1 ? (
+                    <p className="px-4 pb-4 text-[15px] leading-relaxed text-muted">{t.steps[0]}</p>
+                  ) : (
+                    <ol className="flex flex-col gap-2 px-4 pb-4 text-[15px] leading-relaxed text-muted">
+                      {t.steps.map((s, i) => (
+                        <li key={s} className="flex gap-3">
+                          <span aria-hidden="true" className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-soft text-[11px] font-bold text-ink">
+                            {i + 1}
+                          </span>
+                          <span className="min-w-0">{s}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </details>
               ))}
             </section>
           ))}
+          {!searching && (
+            <section id={sectionId('Videos')} aria-labelledby={`${sectionId('Videos')}-h`} className="flex scroll-mt-2 flex-col gap-2">
+              <h3 id={`${sectionId('Videos')}-h`} className="text-sm font-bold text-muted">
+                Videos
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {helpVideos(admin).map((v) => (
+                  <figure key={v.src} className="flex flex-col gap-1.5">
+                    {/* preload="none": nothing downloads until someone presses play. */}
+                    <video controls playsInline preload="none" poster={v.poster} src={v.src} className="aspect-video w-full rounded-xl border border-line bg-black object-contain" />
+                    <figcaption className="flex items-center justify-between gap-2 text-sm">
+                      <span className="font-semibold">{v.title.replace('Watch: ', '')}</span>
+                      <a href={v.src} download className="text-xs font-semibold text-muted underline underline-offset-4 hover:text-ink">
+                        Download
+                      </a>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </dialog>
     </>

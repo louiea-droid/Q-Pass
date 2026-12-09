@@ -7,7 +7,7 @@ import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, removePerson, seatGuests, setColumns, setRoom, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, raffleDraw, raffleTakeBack, removePerson, seatGuests, setColumns, setRoom, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
 import type { Category, EventInfo, Room, ScanOutcome, SeatTable } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
@@ -205,4 +205,20 @@ export async function seatGuestAction(event: string, tickets: string[], tableId:
   await requireStaff('admin')
   if (typeof tableId !== 'string' || !Array.isArray(tickets) || !tickets.length || tickets.length > 50 || tickets.some((t) => typeof t !== 'string')) return { error: RELOAD }
   return attempt(() => seatGuests(event, tickets, tableId))
+}
+
+/** Raffle: draws a winner from the checked-in tickets. `redraw`: a winner whose ticket goes back in the draw first. Works on closed events too. */
+export async function drawWinnerAction(event: string, showName: boolean, redraw?: number): Promise<ActionResult> {
+  const staff = await requireStaff('admin')
+  if (typeof showName !== 'boolean' || (redraw !== undefined && !Number.isSafeInteger(redraw))) return { error: RELOAD }
+  return attempt(async () => {
+    if (!(await raffleDraw(event, showName, staff.name, redraw))) throw new Error('Everyone in the draw has already won.')
+  })
+}
+
+/** Raffle: Undo puts the winner's ticket back in the draw; Remove takes it out of the raffle; Restore puts a removed one back in the draw. */
+export async function takeBackWinnerAction(event: string, id: number, how: 'undo' | 'remove' | 'restore'): Promise<ActionResult> {
+  await requireStaff('admin')
+  if (!Number.isSafeInteger(id) || !['undo', 'remove', 'restore'].includes(how)) return { error: RELOAD }
+  return attempt(() => raffleTakeBack(event, id, how))
 }

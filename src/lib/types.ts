@@ -84,3 +84,10 @@ export type ScanOutcome = {
   /** Sent with "Add the letter": the event's ticket type letters, for a phone loaded before the event was split. */
   letters?: string[]
 }
+
+/** A raffle draw. Removed: taken out of the raffle (not shown, can't be drawn again). */
+export type RaffleWinner = { id: number; ticket: string; name: string; showName: boolean; removed: boolean; drawnAt: string; drawnBy?: string }
+
+/** An event's raffle: winners newest first, how many checked-in tickets are still in the draw, and how many checked in.
+ *  checkedIn and drawnBy are missing until schema.sql is run again after they were added. */
+export type RaffleState = { left: number; checkedIn?: number; winners: RaffleWinner[] }

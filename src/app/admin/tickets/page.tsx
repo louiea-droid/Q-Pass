@@ -25,7 +25,9 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
   const event = events.find((e) => e.name === wanted) ?? events.find((e) => e.status === 'open') ?? events[0]
   const tickets = (event.name === wanted && (await early)) || (await listTickets(event.name))
   return (
-    <>
+    // Computers: exactly the window's height (less the admin main's lg:pt-5 and lg:pb-12), so the page itself never
+    // scrolls; the table takes what's left and scrolls inside (TicketsTable).
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-4.25rem)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
           <h1 className="text-2xl font-extrabold">Tickets</h1>
@@ -48,6 +50,6 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
         </div>
       </div>
       <TicketsTable key={`${event.name}|${event.columns.map((c) => c.id).join()}|${event.tables.map((x) => x.id).join()}`} event={event.name} tickets={tickets} readOnly={event.status === 'closed'} categories={event.categories} columns={event.columns} tables={event.tables} />
-    </>
+    </div>
   )
 }

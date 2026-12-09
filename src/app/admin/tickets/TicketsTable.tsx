@@ -232,7 +232,7 @@ export default function TicketsTable({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:min-h-0 lg:flex-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <p className="text-base text-muted">
@@ -322,7 +322,7 @@ export default function TicketsTable({
       </div>
 
       {matches.length === 0 ? (
-        <p className="py-8 text-center text-muted">
+        <p className="py-8 text-center text-muted lg:flex-1">
           No tickets match.{' '}
           <button
             className="font-semibold text-primary underline"
@@ -340,12 +340,13 @@ export default function TicketsTable({
         <p className={`-mb-1 text-xs text-muted ${wide ? '' : 'sm:hidden'}`}>
           {wide ? 'Scroll sideways, or hold and drag the table, to see all the columns.' : 'Swipe the table sideways to see all the columns.'}
         </p>
-        {/* No inner scroll: the page scrolls. Phones swipe sideways. On wide screens, a table that fits is clipped (not
-            scrolled) so the headings stick to the top of the screen; one wider than the page (extra columns) scrolls sideways,
-            and a mouse can hold and drag it (not from a box being typed in, where dragging selects text). */}
+        {/* Phones and tablets: the page scrolls, the table swipes sideways. Computers: the box keeps one height (whatever
+            the window leaves) whatever Show is set to; more rows scroll inside it with a thin bar, headings stuck to its top.
+            One wider than the page (extra columns) scrolls sideways too, and a mouse can hold and drag it (not from a box
+            being typed in, where dragging selects text). */}
         <div
           ref={boxRef}
-          className={`relative overflow-x-auto rounded-xl border border-line ${wide ? 'cursor-grab active:cursor-grabbing' : 'lg:overflow-x-clip'}`}
+          className={`relative overflow-x-auto rounded-xl border border-line [scrollbar-color:var(--line-strong)_transparent] scrollbar-thin lg:min-h-60 lg:flex-1 lg:overflow-y-auto ${wide ? 'cursor-grab active:cursor-grabbing' : 'lg:overflow-x-clip'}`}
           onPointerDown={(e) => {
             if (!wide || e.pointerType !== 'mouse' || e.button !== 0) return
             if ((e.target as Element).closest('input, textarea, button, a, label, select')) return
@@ -559,10 +560,15 @@ export default function TicketsTable({
         page={current}
         size={size}
         total={matches.length}
-        onPage={setPage}
+        // A new page starts at its first row, not where the last one was scrolled to.
+        onPage={(p) => {
+          setPage(p)
+          boxRef.current?.scrollTo({ top: 0 })
+        }}
         onSize={(s) => {
           setSize(s)
           setPage(0)
+          boxRef.current?.scrollTo({ top: 0 })
         }}
       />
     </section>

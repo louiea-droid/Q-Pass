@@ -5,7 +5,7 @@ import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRan
 import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
 import { cleanColumns, columnsProblem } from './columns'
 import { cleanTables, roomOf, tablesProblem } from './seating'
-import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, Role, Room, ScanOutcome, SeatTable, Staff, Ticket } from './types'
+import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, RaffleState, Role, Room, ScanOutcome, SeatTable, Staff, Ticket } from './types'
 import { personKey } from './team'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
@@ -462,4 +462,32 @@ export async function getDashboard(event: string): Promise<{
   recent: LogEntry[]
 }> {
   return (await sb<Awaited<ReturnType<typeof getDashboard>>>('rpc/dashboard', { method: 'POST', body: { p_event: event } })).data
+}
+
+const RAFFLE_SCHEMA = 'The raffle needs the latest database update: run supabase/schema.sql in the Supabase SQL Editor.'
+/** A missing raffle table or function means schema.sql hasn't been run since the raffle was added. */
+const raffleCall = <T>(path: string, init?: Parameters<typeof sb>[1]) =>
+  sb<T>(path, init).catch((e: Error) => {
+    throw /raffle_(winners|draw|state)/.test(e.message) ? new Error(RAFFLE_SCHEMA) : e
+  })
+
+export async function raffleState(event: string): Promise<RaffleState> {
+  return (await raffleCall<RaffleState>('rpc/raffle_state', { method: 'POST', body: { p_event: event } })).data
+}
+
+/** Draws a winner (after putting `redraw` back in the draw, if given). Null when nobody is left to draw. */
+export async function raffleDraw(event: string, showName: boolean, staffName: string, redraw?: number): Promise<{ ticket: string } | null> {
+  return (await raffleCall<{ ticket: string } | null>('rpc/raffle_draw', {
+    method: 'POST', body: { p_event: event, p_show_name: showName, p_staff_name: staffName, p_redraw: redraw ?? null },
+  })).data
+}
+
+/** Undo puts a winner's ticket back in the draw; remove takes it out of the raffle; restore puts a removed one back in the draw. */
+export async function raffleTakeBack(event: string, id: number, how: 'undo' | 'remove' | 'restore'): Promise<void> {
+  const { data } = await raffleCall<Row[]>(`raffle_winners?id=eq.${id}&event=eq.${q(event)}&removed=is.${how === 'restore'}`, {
+    method: how === 'undo' ? 'DELETE' : 'PATCH',
+    ...(how === 'remove' && { body: { removed: true } }),
+    headers: { Prefer: 'return=representation' },
+  })
+  if (!data?.length) throw new Error('That draw was already changed on another device. Reload to see the latest.')
 }

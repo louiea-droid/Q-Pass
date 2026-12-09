@@ -24,6 +24,14 @@ type Stats = {
 
 const POLL_MS = 10_000
 
+// Tables tonight: one look per table state, shared by the chips and their legend so the two always match.
+// Empty and Full use stronger edges and fill than the card's own lines, so they still stand out in the dark theme.
+const CHIP = {
+  room: 'border-primary text-ink',
+  empty: 'border-dashed border-muted/70 text-muted',
+  full: 'border-transparent bg-line-strong/70 text-muted',
+} as const
+
 const RESULT_TEXT: Record<LogResult, string> = {
   checked_in: '',
   already_checked_in: 'Already used',
@@ -266,9 +274,10 @@ function Arrivals({
   const { total, checkedIn } = stats
   const pct = total ? Math.round((checkedIn / total) * 100) : 0
   const tonight = useMemo(() => tablesTonight(tables, tickets), [tables, tickets])
-  const tile = 'flex min-w-0 flex-[1_1_9rem] flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5'
+  // Phones: equal columns in one row, never narrower than 6.5rem. Wider screens: they wrap beside Arrived.
+  const tile = 'flex min-w-[6.5rem] flex-[1_1_0] flex-col gap-0.5 rounded-xl border border-line bg-surface px-2.5 py-2 sm:min-w-0 sm:flex-[1_1_9rem] sm:px-3 sm:py-2.5'
   const label = 'text-xs leading-tight font-semibold wrap-anywhere text-muted'
-  const big = 'text-2xl font-extrabold text-ink tabular-nums'
+  const big = 'text-xl font-extrabold text-ink tabular-nums sm:text-2xl'
   const pctOf = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
   // Label with its percentage on the right, the number, then a thin bar: the same three rows in every tile.
   const head = (text: string, p: number) => (
@@ -297,20 +306,23 @@ function Arrivals({
             <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <div className={tile}>
-          {head('Not Arrived', 100 - pct)}
-          <strong className={big}>{n(total - checkedIn)}</strong>
-          {bar(100 - pct, 'Not arrived', 'bg-line-strong')}
-        </div>
-        {perCategory.map((c) => (
-          <div key={c.letter} className={tile}>
-            {head(c.name, pctOf(c.here, c.total))}
-            <p className="text-muted">
-              <strong className={big}>{n(c.here)}</strong> / {n(c.total)}
-            </p>
-            {bar(pctOf(c.here, c.total), `${c.name} arrived`)}
+        {/* Phones: one row under Arrived (scrolls sideways if there are many ticket types). Wider: the tiles join the row above. */}
+        <div className="flex w-full gap-2 overflow-x-auto sm:contents">
+          <div className={tile}>
+            {head('Not Arrived', 100 - pct)}
+            <strong className={big}>{n(total - checkedIn)}</strong>
+            {bar(100 - pct, 'Not arrived', 'bg-line-strong')}
           </div>
-        ))}
+          {perCategory.map((c) => (
+            <div key={c.letter} className={tile}>
+              {head(c.name, pctOf(c.here, c.total))}
+              <p className="text-muted">
+                <strong className={big}>{n(c.here)}</strong> / {n(c.total)}
+              </p>
+              {bar(pctOf(c.here, c.total), `${c.name} arrived`)}
+            </div>
+          ))}
+        </div>
       </div>
       {tonight.count > 0 && (
         // Every table for seating a walk-in: ones with guests and room first, then empty, then full. One opens the floor plan.
@@ -322,12 +334,15 @@ function Arrivals({
                 <strong className="text-ink">{n(tonight.freeSeats)}</strong> seats free · <strong className="text-ink">{n(tonight.count - tonight.empty.length)}</strong> of {n(tonight.count)} tables in use
               </span>
             </p>
-            {/* What the chip edges mean. */}
-            <p className="flex items-center gap-3 text-[11px] text-muted">
-              <span className="flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm border border-primary" />Has guests</span>
-              <span className="flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm border border-dashed border-line-strong" />Empty</span>
-              <span className="flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm border border-transparent bg-soft" />Full</span>
-            </p>
+            {/* What the chips look like: each sample is a small chip in the same style as the tables below. */}
+            <ul aria-label="Table colours" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              {([['room', 'Has guests, seats free'], ['empty', 'Empty'], ['full', 'Full']] as const).map(([s, label]) => (
+                <li key={s} className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className={`h-4 w-6 rounded border ${CHIP[s]}`} />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </div>
           {/* Table name big, free seats under it: narrow chips, so a whole room fits on a line or two. */}
           <ul aria-label="Tables" className="grid grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-1.5">
@@ -338,7 +353,7 @@ function Arrivals({
                   onClick={() => onTable(table.id)}
                   aria-label={`Table ${table.name}, ${state === 'empty' ? `empty, ${free} seats` : state === 'full' ? 'full' : `${free} seats free`}. Show on the floor plan`}
                   className={`flex w-full cursor-pointer flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors duration-200 hover:border-primary hover:bg-primary hover:text-primary-ink ${
-                    state === 'room' ? 'border-primary' : state === 'empty' ? 'border-dashed border-line-strong text-muted' : 'border-transparent bg-soft text-muted'
+                    CHIP[state]
                   }`}
                 >
                   <span className="max-w-full truncate text-sm font-extrabold">{table.name}</span>
