@@ -65,7 +65,7 @@ export default function SignInForm() {
       )}
       <button
         disabled={pending}
-        className="mt-1 flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-primary-ink transition-colors duration-200 hover:bg-primary-hover disabled:opacity-60"
+        className="mt-1 flex h-14 items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60"
       >
         {pending ? 'Signing in…' : 'Start checking in'}
         {!pending && (

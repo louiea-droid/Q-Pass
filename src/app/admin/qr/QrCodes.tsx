@@ -145,7 +145,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
             Download these {n(found.length)}
           </button>
         )}
-        <button disabled={!!busy} onClick={() => downloadMany(all, '')} className={`${btn} bg-primary font-bold text-primary-ink hover:bg-primary-hover`}>
+        <button disabled={!!busy} onClick={() => downloadMany(all, '')} className={`${btn} bg-accent font-bold text-accent-ink hover:bg-accent-hover`}>
           <DownloadIcon />
           Download all {n(all.length)}
         </button>

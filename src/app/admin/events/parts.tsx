@@ -14,7 +14,7 @@ export function DateTile({ date }: { date: string }) {
   if (isNaN(d.getTime())) return null
   return (
     <div aria-hidden="true" className="flex w-14 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-line bg-paper">
-      <span className="w-full bg-primary py-0.5 text-center text-xs font-bold text-primary-ink">
+      <span className="w-full bg-accent py-0.5 text-center text-xs font-bold text-accent-ink">
         {d.toLocaleDateString('en', { month: 'short' })}
       </span>
       <span className="pt-1 text-2xl leading-none font-extrabold tabular-nums">{d.getDate()}</span>

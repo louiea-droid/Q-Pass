@@ -125,7 +125,7 @@ export default function ImportGuests({ event, closed, tableClash }: { event: str
           />
           <button
             disabled={!file || busy}
-            className="h-11 rounded-xl bg-primary font-bold text-primary-ink transition-colors duration-200 hover:bg-primary-hover disabled:opacity-60"
+            className="h-11 rounded-xl bg-accent font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60"
           >
             {busy ? 'Importing…' : 'Import'}
           </button>

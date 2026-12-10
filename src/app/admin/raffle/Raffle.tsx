@@ -111,7 +111,7 @@ export default function Raffle({ event, initial, picker }: { event: string; init
                 onClick={() => setShowName(!showName)}
                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-2 text-left transition-colors duration-200 hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none ${showName ? 'bg-primary' : 'bg-line-strong'}`}>
+                <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none ${showName ? 'bg-accent' : 'bg-line-strong'}`}>
                   <span className={`absolute top-[3px] left-[3px] size-[18px] rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none ${showName ? 'translate-x-4' : ''}`} />
                 </span>
                 <span className="min-w-0">

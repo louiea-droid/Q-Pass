@@ -15,7 +15,7 @@ export default async function RafflePage({ searchParams }: PageProps<'/admin/raf
       <section className="flex max-w-xl flex-col gap-3 pt-6">
         <h1 className="text-3xl font-extrabold">Raffle</h1>
         <p className="text-[17px] text-muted">Create an event first. Its checked-in guests go into the draw.</p>
-        <Link href="/admin/events" className="mt-2 flex h-12 w-fit items-center rounded-2xl bg-primary px-5 font-bold text-primary-ink hover:bg-primary-hover">
+        <Link href="/admin/events" className="mt-2 flex h-12 w-fit items-center rounded-2xl bg-accent px-5 font-bold text-accent-ink hover:bg-accent-hover">
           Create an event
         </Link>
       </section>

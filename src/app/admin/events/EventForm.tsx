@@ -17,7 +17,7 @@ const input =
   'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
 const label = 'flex flex-col gap-1 text-sm font-bold'
 const secondary = 'flex h-10 items-center rounded-lg border border-line-strong px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-60'
-const primary = 'flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-[15px] font-bold text-primary-ink transition-colors duration-200 hover:bg-primary-hover disabled:opacity-60'
+const primary = 'flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60'
 
 /** "New event": a button that opens the form, or the form straight away for a first event. */
 export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
@@ -587,7 +587,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
                   <label
                     key={m}
                     className={`flex cursor-pointer items-center rounded-md px-3.5 text-sm font-semibold transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-primary ${
-                      mode === m ? (m === 'add' ? 'bg-primary text-primary-ink' : 'bg-bad text-on-flag') : 'text-muted hover:text-ink'
+                      mode === m ? (m === 'add' ? 'bg-accent text-accent-ink' : 'bg-bad text-on-flag') : 'text-muted hover:text-ink'
                     }`}
                   >
                     <input

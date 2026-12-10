@@ -10,7 +10,7 @@ export default function Denied() {
       </p>
       <Link
         href="/scan"
-        className="mt-4 flex h-14 items-center justify-center rounded-2xl bg-primary text-lg font-bold text-primary-ink hover:bg-primary-hover"
+        className="mt-4 flex h-14 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-ink hover:bg-accent-hover"
       >
         Back to scanning
       </Link>

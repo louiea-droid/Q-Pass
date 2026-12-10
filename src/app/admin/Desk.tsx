@@ -352,7 +352,7 @@ function Arrivals({
                   type="button"
                   onClick={() => onTable(table.id)}
                   aria-label={`Table ${table.name}, ${state === 'empty' ? `empty, ${free} seats` : state === 'full' ? 'full' : `${free} seats free`}. Show on the floor plan`}
-                  className={`flex w-full cursor-pointer flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors duration-200 hover:border-primary hover:bg-primary hover:text-primary-ink ${
+                  className={`flex w-full cursor-pointer flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-accent-ink ${
                     CHIP[state]
                   }`}
                 >
