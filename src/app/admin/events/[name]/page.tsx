@@ -51,7 +51,7 @@ export default async function EventPage({ params }: PageProps<'/admin/events/[na
         <div className="-m-1 flex max-w-[calc(100%+0.5rem)] gap-1.5 overflow-x-auto p-1 [scrollbar-width:none] sm:gap-2 lg:max-w-none lg:shrink-0 lg:overflow-visible">
           <Link
             href={`/admin?event=${q}`}
-            className="flex h-9 shrink-0 items-center rounded-lg bg-primary px-2.5 text-[13px] font-bold whitespace-nowrap text-primary-ink transition-colors duration-200 hover:bg-primary-hover sm:h-10 sm:px-4 sm:text-[15px]"
+            className="flex h-9 shrink-0 items-center rounded-lg bg-accent px-2.5 text-[13px] font-bold whitespace-nowrap text-accent-ink transition-colors duration-200 hover:bg-accent-hover sm:h-10 sm:px-4 sm:text-[15px]"
           >
             Open desk
           </Link>

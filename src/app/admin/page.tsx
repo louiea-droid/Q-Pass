@@ -19,7 +19,7 @@ export default async function CheckInDesk({ searchParams }: PageProps<'/admin'>)
         <p className="text-[17px] text-muted">Create the event to get its ticket list and QR codes.</p>
         <Link
           href="/admin/events"
-          className="mt-2 flex h-12 w-fit items-center rounded-2xl bg-primary px-5 font-bold text-primary-ink hover:bg-primary-hover"
+          className="mt-2 flex h-12 w-fit items-center rounded-2xl bg-accent px-5 font-bold text-accent-ink hover:bg-accent-hover"
         >
           Create an event
         </Link>

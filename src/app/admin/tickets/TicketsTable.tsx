@@ -277,7 +277,7 @@ export default function TicketsTable({
             <label
               key={f.id}
               className={`flex h-8 items-center rounded-full border px-3 text-[13px] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
-                filter === f.id ? 'border-primary bg-primary text-primary-ink' : 'border-line-strong hover:bg-soft'
+                filter === f.id ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong hover:bg-soft'
               }`}
             >
               <input
@@ -301,7 +301,7 @@ export default function TicketsTable({
               <label
                 key={c.letter || 'all'}
                 className={`flex h-8 items-center rounded-full border px-3 text-[13px] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
-                  letter === c.letter ? 'border-primary bg-primary text-primary-ink' : 'border-line-strong hover:bg-soft'
+                  letter === c.letter ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong hover:bg-soft'
                 }`}
               >
                 <input
@@ -543,7 +543,7 @@ export default function TicketsTable({
             <button
               type="button"
               onClick={() => popRef.current?.hidePopover()}
-              className="h-8 rounded-md bg-primary px-3 text-[13px] font-bold text-primary-ink transition-colors duration-200 hover:bg-primary-hover"
+              className="h-8 rounded-md bg-accent px-3 text-[13px] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover"
             >
               Save
             </button>

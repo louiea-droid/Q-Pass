@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { displayStep, onScreen, reelParts, screenName } from './raffle'
+import { displayStep, numbered, onScreen, reelParts, screenName } from './raffle'
 import type { RaffleWinner } from './types'
 
 const w = (o: Partial<RaffleWinner>): RaffleWinner => ({ id: 1, ticket: '0057', name: 'Maria Santos', showName: true, removed: false, drawnAt: '', ...o })
@@ -8,6 +8,11 @@ test('the screen shows the newest winner that was not removed', () => {
   expect(onScreen([w({ id: 3, removed: true }), w({ id: 2 }), w({ id: 1 })])?.id).toBe(2)
   expect(onScreen([w({ removed: true })])).toBeUndefined()
   expect(onScreen([])).toBeUndefined()
+})
+
+test('draws are numbered oldest first, skipping removed winners', () => {
+  expect(numbered([w({ id: 4 }), w({ id: 3, removed: true }), w({ id: 2 }), w({ id: 1 })]).map((x) => [x.id, x.n])).toEqual([[4, 3], [2, 2], [1, 1]])
+  expect(numbered([])).toEqual([])
 })
 
 test('opening or reloading the display never spins an old draw', () => {

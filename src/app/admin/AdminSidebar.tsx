@@ -48,7 +48,7 @@ export default function AdminSidebar({ staff }: { staff: Staff }) {
           </SignOutButton>
         </div>
         <div className="flex items-center gap-2.5 overflow-hidden rounded-full bg-soft pr-3" title={who}>
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-ink">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-accent-ink">
             {initial}
           </span>
           <span className="flex min-w-0 flex-col leading-tight transition-opacity duration-200 motion-reduce:transition-none collapsed:opacity-0">

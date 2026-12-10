@@ -20,7 +20,7 @@ export default async function EventsPage() {
         <ol className="grid gap-2 sm:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s} className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm">
-              <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${i === 0 ? 'bg-primary text-primary-ink' : 'bg-soft text-muted'}`}>
+              <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${i === 0 ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>
                 {i + 1}
               </span>
               <span className={`font-semibold ${i === 0 ? '' : 'text-muted'}`}>{s}</span>

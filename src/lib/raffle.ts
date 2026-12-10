@@ -4,6 +4,12 @@ import type { RaffleWinner } from './types'
 /** The winner on the projector: the newest draw that wasn't removed. Winners come newest first. */
 export const onScreen = (winners: RaffleWinner[]) => winners.find((w) => !w.removed)
 
+/** The draws that count, newest first, each with its draw number (removed winners don't count). */
+export function numbered(winners: RaffleWinner[]) {
+  const live = winners.filter((w) => !w.removed)
+  return live.map((w, i) => ({ ...w, n: live.length - i }))
+}
+
 /**
  * What the display does with fresh data. `shown`: the winner id it last showed, null for none,
  * undefined before its first load (a reload shows the current winner stopped, never re-spins it).

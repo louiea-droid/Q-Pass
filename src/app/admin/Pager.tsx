@@ -54,7 +54,7 @@ export default function Pager({
               aria-label={`Page ${p}`}
               aria-current={p === page + 1 ? 'page' : undefined}
               className={`h-9 min-w-9 rounded-lg px-2 font-semibold tabular-nums transition-colors duration-200 ${
-                p === page + 1 ? 'bg-primary text-primary-ink' : 'text-ink hover:bg-soft'
+                p === page + 1 ? 'bg-accent text-accent-ink' : 'text-ink hover:bg-soft'
               }`}
             >
               {p}

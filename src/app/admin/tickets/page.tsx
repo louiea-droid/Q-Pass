@@ -17,7 +17,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
       <section className="flex max-w-xl flex-col gap-3 pt-2">
         <h1 className="text-2xl font-extrabold">No tickets yet</h1>
         <p className="text-[15px] text-muted">Create an event first. Its tickets will be listed here.</p>
-        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-primary px-4 text-[15px] font-bold text-primary-ink hover:bg-primary-hover">
+        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink hover:bg-accent-hover">
           Create an event
         </Link>
       </section>

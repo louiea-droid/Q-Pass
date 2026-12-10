@@ -108,7 +108,7 @@ export default function GuestList({
           <label
             key={f.id}
             className={`flex h-8 flex-auto shrink-0 cursor-pointer items-center justify-center rounded-full border px-1.5 text-xs font-semibold whitespace-nowrap sm:flex-none sm:px-3 sm:text-[13px] transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
-              filter === f.id ? 'border-primary bg-primary text-primary-ink' : 'border-line-strong bg-surface hover:bg-soft'
+              filter === f.id ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-surface hover:bg-soft'
             }`}
           >
             <input type="radio" name="filter" value={f.id} checked={filter === f.id}
@@ -311,7 +311,7 @@ export function EditGuest({ event, t, act, pending, error, onCancel }: { event: 
         <button
           disabled={pending}
           onClick={() => act(() => updateTicketAction(event, t.ticket, draft), `Saved ${headline({ ticket: t.ticket, name: draft.name })}.`, onCancel)}
-          className={`${btn} bg-primary text-primary-ink hover:bg-primary-hover`}
+          className={`${btn} bg-accent text-accent-ink hover:bg-accent-hover`}
         >
           {pending ? 'Savingâ€¦' : 'Save'}
         </button>
@@ -382,7 +382,7 @@ function Guest({
                 type="button"
                 onClick={() => onTable(t.tableId)}
                 aria-label={`Show table ${table} on the floor plan`}
-                className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-primary hover:text-primary-ink"
+                className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-accent hover:text-accent-ink"
               >
                 Table {table}
               </button>
@@ -411,7 +411,7 @@ function Guest({
               disabled={pending}
               onClick={() => act(() => manualCheckInAction(event, t.ticket), `Checked in ${label}.`)}
               aria-label={`Check in ${label}${t.name.trim() ? `, ticket ${t.ticket}` : ''}`}
-              className={`${btn} bg-primary font-bold text-primary-ink hover:bg-primary-hover`}
+              className={`${btn} bg-accent font-bold text-accent-ink hover:bg-accent-hover`}
             >
               {pending ? 'Checking inâ€¦' : 'Check in'}
             </button>

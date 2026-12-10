@@ -401,7 +401,7 @@ function TablePanel({ table, guests, seat, count, onChange, onDelete, onSeat }: 
                 aria-pressed={table.shape === s}
                 // A round table has no angle.
                 onClick={() => table.shape !== s && onChange(s === 'round' ? { shape: s, angle: undefined } : { shape: s })}
-                className={`rounded-md px-3 text-sm font-semibold ${table.shape === s ? 'bg-primary text-primary-ink' : 'text-muted hover:bg-soft'}`}
+                className={`rounded-md px-3 text-sm font-semibold ${table.shape === s ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-soft'}`}
               >
                 {s === 'round' ? 'Round' : 'Long'}
               </button>
@@ -501,7 +501,7 @@ function NotSeated({ guests, notSeated, seat, tables, sizes, chosen, onSeat }: N
                   onClick={() => target && onSeat(list, target.id)}
                   aria-label={target ? `${action === 'Add' ? 'Add' : 'Move'} ${who} to Table ${target.name}` : `${action} ${who}: open a table first`}
                   className={`h-7 shrink-0 cursor-pointer rounded-md px-2.5 text-xs font-bold whitespace-nowrap transition-opacity duration-200 hover:opacity-85 disabled:cursor-not-allowed disabled:bg-soft disabled:text-muted ${
-                    at.length ? 'bg-note text-note-ink' : 'bg-primary text-primary-ink'
+                    at.length ? 'bg-note text-note-ink' : 'bg-accent text-accent-ink'
                   }`}
                 >
                   {action}

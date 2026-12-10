@@ -73,7 +73,7 @@ export default function FindTable({ event, onClose }: { event: string; onClose()
                 setFailed(false)
                 setAttempt((n) => n + 1)
               }}
-              className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-ink hover:bg-primary-hover"
+              className="h-10 rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink hover:bg-accent-hover"
             >
               Try again
             </button>

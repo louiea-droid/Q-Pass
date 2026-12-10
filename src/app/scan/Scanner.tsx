@@ -390,7 +390,7 @@ export default function Scanner({
         <details className={`relative ${staff.role === 'admin' ? 'lg:hidden' : ''}`}>
           <summary
             aria-label={`Signed in as ${staff.name}. Open menu`}
-            className="flex size-11 list-none items-center justify-center rounded-full bg-primary text-base font-bold text-primary-ink [&::-webkit-details-marker]:hidden"
+            className="flex size-11 list-none items-center justify-center rounded-full bg-accent text-base font-bold text-accent-ink [&::-webkit-details-marker]:hidden"
           >
             {staff.name.trim().charAt(0).toUpperCase() || '?'}
           </summary>
@@ -553,7 +553,7 @@ export default function Scanner({
                     <KeypadButton iconOnly onClick={() => setTyping(true)} />
                     <button
                       onClick={() => resume()}
-                      className="h-10 flex-1 rounded-xl bg-primary text-sm font-bold text-primary-ink transition-colors duration-200 hover:bg-primary-hover"
+                      className="h-10 flex-1 rounded-xl bg-accent text-sm font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover"
                     >
                       Next person <span className="font-semibold tabular-nums opacity-70">· {autoNextIn}s</span>
                     </button>
@@ -732,7 +732,7 @@ function ManualEntry({
         onChange={(e) => setValue(typedTicketInput(e.target.value, letters))}
         className="h-10 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-3 text-base font-semibold tabular-nums placeholder:font-normal placeholder:text-muted"
       />
-      <button disabled={disabled || !value} className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-ink hover:bg-primary-hover disabled:opacity-50">
+      <button disabled={disabled || !value} className="h-10 rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
         Check in
       </button>
       <button type="button" onClick={onCancel} aria-label="Back to camera" className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-soft">

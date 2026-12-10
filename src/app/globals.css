@@ -12,12 +12,11 @@
   --line: #e2e6e9;
   --line-strong: #cfd6dc;
   --primary: #263746;
-  --primary-hover: #1b2733;
-  --primary-ink: #ffffff;
   --soft: #e8edf0;
   --gold: #e2b33c;
   --ring: #263746;
-  --accent: #a8f06a; /* lime: fills only, always with --accent-ink text (too pale for text on white) */
+  --accent: #a8f06a; /* lime: fills only (buttons, pills), always with --accent-ink text (too pale for text on white) */
+  --accent-hover: #bdf590;
   --accent-ink: #1b1c1f;
   --ok: #17804a;
   --ok-text: #11683c; /* darker than --ok: stays 4.5:1 on the light green pills (bg-ok/10) */
@@ -42,8 +41,6 @@
     --line: #33475a;
     --line-strong: #42586c;
     --primary: #a8f06a;
-    --primary-hover: #bdf590;
-    --primary-ink: #1b1c1f;
     --soft: #2f4356;
     --ring: #a8f06a;
     --ok-text: #6ee7a0;
@@ -78,12 +75,11 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-ink: var(--primary-ink);
   --color-soft: var(--soft);
   --color-gold: var(--gold);
   --color-ring: var(--ring);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
   --color-ok: var(--ok);
   --color-ok-text: var(--ok-text);
