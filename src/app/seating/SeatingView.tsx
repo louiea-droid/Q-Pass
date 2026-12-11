@@ -56,7 +56,7 @@ export default function SeatingView({
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const { highlight, pick, closed, mapRef } = useHighlight()
-  if (!tables.length) return <p className="text-[15px] text-muted">No seating plan for this event yet.</p>
+  if (!tables.length) return <p className="text-[0.9375rem] text-muted">No seating plan for this event yet.</p>
 
   const counts = seatedCounts(guests, tables)
   const table = tables.find((t) => t.id === open) ?? null

@@ -59,7 +59,7 @@ export default function SignInForm() {
         </span>
       </label>
       {state.error && (
-        <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2.5 text-[15px] font-semibold text-bad-text">
+        <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2.5 text-[0.9375rem] font-semibold text-bad-text">
           {state.error}
         </p>
       )}

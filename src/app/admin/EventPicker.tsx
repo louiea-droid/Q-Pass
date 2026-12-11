@@ -1,12 +1,16 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
+import { useEffect } from 'react'
+import { rememberEvent } from '@/lib/display'
 import Select from '../Select'
 
 /** "Switch event" selector for admin pages; keeps the choice in ?event= so it survives reloads and links. */
 export default function EventPicker({ events, value }: { events: string[]; value: string }) {
   const router = useRouter()
   const path = usePathname()
+  // Remember the event on show, so the other pages and the Scanner open on it too.
+  useEffect(() => rememberEvent(value), [value])
   if (events.length < 2) return null
   return (
     <Select

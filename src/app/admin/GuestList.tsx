@@ -40,7 +40,7 @@ export function useGuestAction() {
         toast(done)
         router.refresh()
       } catch {
-        setError('Couldnâ€™t save. Check the connection and try again.')
+        setError('Couldn’t save. Check the connection and try again.')
       }
     })
   return { act, pending, error }
@@ -107,7 +107,7 @@ export default function GuestList({
         {FILTERS.map((f) => (
           <label
             key={f.id}
-            className={`flex h-8 flex-auto shrink-0 cursor-pointer items-center justify-center rounded-full border px-1.5 text-xs font-semibold whitespace-nowrap sm:flex-none sm:px-3 sm:text-[13px] transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
+            className={`flex h-8 flex-auto shrink-0 cursor-pointer items-center justify-center rounded-full border px-1.5 text-xs font-semibold whitespace-nowrap sm:flex-none sm:px-3 sm:text-[0.8125rem] transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
               filter === f.id ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-surface hover:bg-soft'
             }`}
           >
@@ -128,7 +128,7 @@ export default function GuestList({
         <div className="flex min-w-0 flex-col gap-2">
           {matches.length === 0 ? (
             <p className="rounded-2xl border border-line bg-surface p-4 text-muted">
-              No guests match{q ? ` â€œ${query}â€` : ''}.{' '}
+              No guests match{q ? ` “${query}”` : ''}.{' '}
               <button
                 className="font-semibold text-primary underline"
                 onClick={() => {
@@ -207,7 +207,7 @@ export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { 
     menu.style.top = `${r.bottom + 6}px`
     menu.style.left = `${Math.max(8, Math.min(r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8))}px`
   }
-  const item = 'flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-soft'
+  const item = 'flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[0.9375rem] font-semibold hover:bg-soft'
   return (
     <>
       <button
@@ -269,7 +269,7 @@ export function GuestMenu({ event, t, act, pending, onEdit, tone = 'light' }: { 
                 if (
                   await confirmDialog({
                     title: `Remove ${t.name}?`,
-                    message: `Ticket ${t.ticket} becomes â€œNot givenâ€ and their details are cleared.`,
+                    message: `Ticket ${t.ticket} becomes “Not given” and their details are cleared.`,
                     action: 'Remove',
                   })
                 )
@@ -292,7 +292,7 @@ export function EditGuest({ event, t, act, pending, error, onCancel }: { event: 
   const btn = 'h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors duration-200 disabled:opacity-60'
   return (
     <div className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-surface p-4 text-ink">
-      <span className="text-[15px] font-extrabold tabular-nums">Ticket {t.ticket}</span>
+      <span className="text-[0.9375rem] font-extrabold tabular-nums">Ticket {t.ticket}</span>
       <div className="grid gap-3 sm:grid-cols-2">
         {(['name', 'notes'] as const).map((k) => (
           <label key={k} className="flex flex-col gap-1.5 text-sm font-bold capitalize">
@@ -302,7 +302,7 @@ export function EditGuest({ event, t, act, pending, error, onCancel }: { event: 
               autoComplete="off"
               autoFocus={k === 'name'}
               onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
-              className="h-10 rounded-lg border border-line-strong bg-surface px-3 text-[15px] font-medium focus:border-primary focus:outline-none"
+              className="h-10 rounded-lg border border-line-strong bg-surface px-3 text-[0.9375rem] font-medium focus:border-primary focus:outline-none"
             />
           </label>
         ))}
@@ -313,7 +313,7 @@ export function EditGuest({ event, t, act, pending, error, onCancel }: { event: 
           onClick={() => act(() => updateTicketAction(event, t.ticket, draft), `Saved ${headline({ ticket: t.ticket, name: draft.name })}.`, onCancel)}
           className={`${btn} bg-accent text-accent-ink hover:bg-accent-hover`}
         >
-          {pending ? 'Savingâ€¦' : 'Save'}
+          {pending ? 'Saving…' : 'Save'}
         </button>
         <button disabled={pending} onClick={onCancel} className={`${btn} border border-line-strong hover:bg-soft`}>
           Cancel
@@ -350,7 +350,7 @@ function Guest({
   const [editing, setEditing] = useState(false)
   const { act, pending, error } = useGuestAction()
   const label = headline(t)
-  const btn = 'h-8 rounded-lg px-3 text-[13px] font-semibold transition-colors duration-200 disabled:opacity-60'
+  const btn = 'h-8 rounded-lg px-3 text-[0.8125rem] font-semibold transition-colors duration-200 disabled:opacity-60'
 
   if (editing)
     return (
@@ -372,7 +372,7 @@ function Guest({
             {t.name || 'No name yet'}
           </button>
           {group && group.total > 1 && (
-            <span className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted">
+            <span className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[0.6875rem] leading-5 font-semibold whitespace-nowrap text-muted">
               Group of {group.total}, {group.here} here
             </span>
           )}
@@ -382,12 +382,12 @@ function Guest({
                 type="button"
                 onClick={() => onTable(t.tableId)}
                 aria-label={`Show table ${table} on the floor plan`}
-                className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-accent hover:text-accent-ink"
+                className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[0.6875rem] leading-5 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-accent hover:text-accent-ink"
               >
                 Table {table}
               </button>
             ) : (
-              <span className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[11px] leading-5 font-semibold whitespace-nowrap text-muted">
+              <span className="ml-1.5 inline-block rounded-full bg-soft px-2 align-middle text-[0.6875rem] leading-5 font-semibold whitespace-nowrap text-muted">
                 Table {table}
               </span>
             ))}
@@ -413,7 +413,7 @@ function Guest({
               aria-label={`Check in ${label}${t.name.trim() ? `, ticket ${t.ticket}` : ''}`}
               className={`${btn} bg-accent font-bold text-accent-ink hover:bg-accent-hover`}
             >
-              {pending ? 'Checking inâ€¦' : 'Check in'}
+              {pending ? 'Checking in…' : 'Check in'}
             </button>
           )}
           <GuestMenu event={event} t={t} act={act} pending={pending} onEdit={() => setEditing(true)} />

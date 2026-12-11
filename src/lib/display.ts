@@ -1,6 +1,16 @@
 import { compareTickets, ticketLetter } from './categories'
 import { normalizeTicket } from './qr'
 import type { Category } from './types'
+/** The event last shown or picked in this browser: the admin pages read the cookie, the Scanner its saved choice. */
+export const EVENT_COOKIE = 'tac-event'
+export const SCAN_EVENT_KEY = 'tac-scan-event'
+export function rememberEvent(name: string) {
+  document.cookie = `${EVENT_COOKIE}=${encodeURIComponent(name)}; path=/; max-age=31536000; samesite=lax`
+  try {
+    localStorage.setItem(SCAN_EVENT_KEY, name)
+  } catch {}
+}
+
 /** Names are optional: the ticket number stands in as the headline when there is none. */
 export const headline = (t: { ticket?: string; name?: string }) => t.name?.trim() || `Ticket ${t.ticket ?? ''}`.trim()
 

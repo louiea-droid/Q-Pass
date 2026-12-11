@@ -18,7 +18,7 @@ export function DateTile({ date }: { date: string }) {
         {d.toLocaleDateString('en', { month: 'short' })}
       </span>
       <span className="pt-1 text-2xl leading-none font-extrabold tabular-nums">{d.getDate()}</span>
-      <span className="pb-1.5 text-[11px] font-semibold text-muted">{d.getFullYear()}</span>
+      <span className="pb-1.5 text-[0.6875rem] font-semibold text-muted">{d.getFullYear()}</span>
     </div>
   )
 }

@@ -4,7 +4,10 @@ import { useState } from 'react'
 import { drawWinnerAction, takeBackWinnerAction, type ActionResult } from '@/app/actions'
 import { confirmDialog } from '@/app/confirm'
 import { toast } from '@/app/toast'
-import { Stage } from '@/app/raffle/RaffleScreen'
+import { Backdrop, Stage } from '@/app/raffle/RaffleScreen'
+import { colorVars } from '@/lib/raffleBg'
+import BackgroundPicker from './BackgroundPicker'
+import { useSettings } from '@/app/SettingsProvider'
 import { useRaffle } from '@/app/raffle/useRaffle'
 import { onScreen } from '@/lib/raffle'
 import type { RaffleState, RaffleWinner } from '@/lib/types'
@@ -22,7 +25,7 @@ const icon = (d: React.ReactNode) => (
 /** picker: the event switcher, shown in the page header beside the display screen's links. */
 export default function Raffle({ event, initial, picker }: { event: string; initial?: RaffleState; picker: React.ReactNode }) {
   const { state, error: loadError, refresh } = useRaffle(event, 2000, initial)
-  const [showName, setShowName] = useState(true)
+  const [showName, setShowName] = useState(useSettings().showNameDefault)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   // The winner whose reels are still turning in the preview: kept out of the list until they stop.
@@ -85,6 +88,7 @@ export default function Raffle({ event, initial, picker }: { event: string; init
             {icon(<><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></>)}
             Copy link
           </button>
+          <BackgroundPicker event={event} current={state?.background} currentColors={state?.colors} onSaved={refresh} className={`${ghost} col-span-2 gap-2 bg-surface sm:col-auto`} />
           <div className="col-span-2 empty:hidden sm:contents">{picker}</div>
         </div>
       </div>
@@ -93,11 +97,12 @@ export default function Raffle({ event, initial, picker }: { event: string; init
         <section aria-label="Draw" className="flex flex-col gap-2 sm:gap-3 lg:min-h-0">
           {/* The display screen, live: the same stage, spinning as the room sees it. Phones: projector-shaped.
               Computers: it takes all the height the controls and summary leave, and the stage scales to fit both ways. */}
-          <div className="@container relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-hero text-hero-ink [--u:1cqw] lg:aspect-auto lg:min-h-48 lg:flex-1 lg:shrink lg:[container-type:size] lg:[--u:min(1cqw,1.78cqh)]">
-            <span className="absolute top-2 left-3 flex items-center gap-1.5 text-[11px] font-bold text-hero-muted sm:top-3 sm:left-4 sm:gap-2 sm:text-xs">
+          <div className="@container relative isolate flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-hero text-hero-ink [--u:1cqw] lg:aspect-auto lg:min-h-48 lg:flex-1 lg:shrink lg:[container-type:size] lg:[--u:min(1cqw,1.78cqh)]" style={colorVars(state?.colors)}>
+            <span className="absolute top-2 left-3 flex items-center gap-1.5 text-[0.6875rem] font-bold text-hero-muted sm:top-3 sm:left-4 sm:gap-2 sm:text-xs">
               <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
               Live on the display screen
             </span>
+            <Backdrop bg={state?.background} />
             <Stage state={state} onSpinning={setSpinning} />
           </div>
 
@@ -168,7 +173,7 @@ export default function Raffle({ event, initial, picker }: { event: string; init
                       <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-sm font-extrabold tabular-nums">{w.ticket}</span>
                       <span className="min-w-0">
                         {/* The number is already beside it, so an unnamed ticket says so instead of repeating it. */}
-                        <span className={`block text-[15px] leading-snug wrap-anywhere ${w.name.trim() ? 'font-semibold' : 'text-muted italic'} ${w.removed ? 'line-through' : ''}`}>
+                        <span className={`block text-[0.9375rem] leading-snug wrap-anywhere ${w.name.trim() ? 'font-semibold' : 'text-muted italic'} ${w.removed ? 'line-through' : ''}`}>
                           {w.name.trim() || 'No name'}
                         </span>
                         <span className="block text-xs leading-tight text-muted">

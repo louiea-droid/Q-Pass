@@ -14,7 +14,7 @@ export default function Loading({ label = 'Loading…', fullscreen = false }: { 
         <span className="absolute inset-0 animate-spin rounded-full border-4 border-soft border-t-accent" aria-hidden="true" />
         <Logo size={52} />
       </span>
-      <p className="text-[17px] font-semibold text-muted">{label}</p>
+      <p className="text-[1.0625rem] font-semibold text-muted">{label}</p>
     </div>
   )
 }

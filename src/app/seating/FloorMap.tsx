@@ -86,7 +86,7 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
               aria-pressed={editable ? on : undefined}
               aria-label={t.shape === 'stage' ? 'Stage' : `Table ${t.name}, ${n} of ${t.seats} seats`}
               style={{ left: `${(t.x / w) * 100}%`, top: `${(t.y / h) * 100}%`, rotate: `${spin}deg` }}
-              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${mini ? '[&_span]:text-[10px]' : ''} ${
+              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center leading-tight select-none ${mini ? '[&_span]:text-[0.625rem]' : ''} ${
                 editable ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
               } ${shape} ${
                 lit
@@ -161,8 +161,8 @@ export default function FloorMap({ tables, counts, selected, highlight, onOpen, 
               } : {})}
             >
               <span style={{ rotate: `${-spin}deg` }} className="flex max-w-full flex-col items-center">
-                <span className="max-w-full truncate px-0.5 text-[11px] font-bold @md:px-1 @md:text-sm">{t.shape === 'stage' ? 'Stage' : t.name}</span>
-                {t.shape !== 'stage' && !mini && <span className={`text-[10px] @md:text-xs ${n > t.seats ? 'rounded bg-note px-1 font-extrabold text-note-ink' : 'opacity-75'}`}>{n}/{t.seats}</span>}
+                <span className="max-w-full truncate px-0.5 text-[0.6875rem] font-bold @md:px-1 @md:text-sm">{t.shape === 'stage' ? 'Stage' : t.name}</span>
+                {t.shape !== 'stage' && !mini && <span className={`text-[0.625rem] @md:text-xs ${n > t.seats ? 'rounded bg-note px-1 font-extrabold text-note-ink' : 'opacity-75'}`}>{n}/{t.seats}</span>}
               </span>
             </button>
           )

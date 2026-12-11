@@ -2,7 +2,7 @@ import type { SeatTable } from '@/lib/types'
 
 /** What a table's pop-up shows: how full it is and who sits there. Nothing to change. */
 export default function TableGuests({ table, guests }: { table: SeatTable; guests: { ticket: string; name: string }[] }) {
-  if (table.shape === 'stage') return <p className="text-[15px] text-muted">The front of the room.</p>
+  if (table.shape === 'stage') return <p className="text-[0.9375rem] text-muted">The front of the room.</p>
   // The scanner's copy has no ticket numbers: a group's tickets would be the same name over and over, so show it once.
   const rows = new Map<string, { ticket: string; name: string; count: number }>()
   for (const g of guests) {
@@ -26,7 +26,7 @@ export default function TableGuests({ table, guests }: { table: SeatTable; guest
           ))}
         </ul>
       ) : (
-        <p className="text-[15px] text-muted">Nobody is seated here yet.</p>
+        <p className="text-[0.9375rem] text-muted">Nobody is seated here yet.</p>
       )}
     </>
   )

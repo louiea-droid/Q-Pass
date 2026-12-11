@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireStaff } from '@/lib/guard'
+import { pickedEvent, requireStaff } from '@/lib/guard'
 import { pickableEvents } from '@/lib/display'
 import { listEvents, listTickets } from '@/lib/store'
 import EventPicker from '../EventPicker'
@@ -7,7 +7,7 @@ import SeatingPlan from './SeatingPlan'
 
 export default async function SeatingPage({ searchParams }: PageProps<'/admin/seating'>) {
   await requireStaff('admin')
-  const { event: wanted } = await searchParams
+  const wanted = await pickedEvent(searchParams)
   // Asked for by name: its tickets load alongside the event list, not after it.
   const early = typeof wanted === 'string' && wanted ? listTickets(wanted).catch(() => null) : null
   const events = await listEvents()
@@ -15,8 +15,8 @@ export default async function SeatingPage({ searchParams }: PageProps<'/admin/se
     return (
       <section className="flex max-w-xl flex-col gap-3 pt-2">
         <h1 className="text-2xl font-extrabold">No seating yet</h1>
-        <p className="text-[15px] text-muted">Create an event first. Then you can lay out its tables here.</p>
-        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink hover:bg-accent-hover">
+        <p className="text-[0.9375rem] text-muted">Create an event first. Then you can lay out its tables here.</p>
+        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[0.9375rem] font-bold text-accent-ink hover:bg-accent-hover">
           Create an event
         </Link>
       </section>

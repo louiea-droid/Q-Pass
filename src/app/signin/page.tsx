@@ -1,6 +1,7 @@
 import { ensureSchema } from '@/lib/store'
 import InstallButton from '../InstallButton'
 import Logo from '../Logo'
+import { AppName } from '../SettingsProvider'
 import SignInForm from './SignInForm'
 import ThemeToggle from '../ThemeToggle'
 
@@ -23,7 +24,7 @@ export default async function SignIn() {
       <header className="flex items-center justify-between">
         <span className="flex items-center gap-3 text-xl font-extrabold text-primary">
           <Logo size={40} />
-          Q-Pass
+          <AppName />
         </span>
         <ThemeToggle />
       </header>

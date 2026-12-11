@@ -47,6 +47,11 @@ alter table tickets add column if not exists extra   jsonb not null default '{}'
 alter table events  add column if not exists tables   jsonb not null default '[]';
 -- The floor plan's size in rooms: {"w": 1, "h": 1} is the normal plan; Extend right / down grow it in half steps up to 3.
 alter table events  add column if not exists room     jsonb not null default '{"w": 1, "h": 1}';
+-- The raffle display's background (Raffle → Background): null is the built-in look, else
+-- {"kind":"color","color":"#..."}, {"kind":"pattern","pattern":"dots","color":"#..."} or {"kind":"image","url":"...","path":"..."}.
+alter table events  add column if not exists raffle_bg jsonb;
+-- The raffle display's colors (same picker): {"text": "#...", "tile": "#...", "digit": "#..."}; a color left out, or null, follows the app theme.
+alter table events  add column if not exists raffle_colors jsonb;
 alter table tickets add column if not exists table_id text  not null default '';
 
 create table if not exists log (
@@ -416,6 +421,8 @@ returns json language sql stable security definer set search_path = public as $$
     'left', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null
               and not exists (select 1 from raffle_winners w where w.event = t.event and w.ticket = t.ticket)),
     'checkedIn', (select count(*) from tickets t where t.event = p_event and t.checked_in_at is not null),
+    'background', (select raffle_bg from events where name = p_event),
+    'colors', (select raffle_colors from events where name = p_event),
     'winners', coalesce((select json_agg(json_build_object('id', w.id, 'ticket', w.ticket, 'name', t.name,
                  'showName', w.show_name, 'removed', w.removed, 'drawnAt', w.drawn_at, 'drawnBy', w.drawn_by) order by w.id desc)
                from raffle_winners w join tickets t on t.event = w.event and t.ticket = w.ticket
@@ -427,3 +434,25 @@ revoke all on function raffle_draw(text, boolean, text, bigint) from public, ano
 grant execute on function raffle_draw(text, boolean, text, bigint) to service_role;
 revoke all on function raffle_state(text) from public, anon, authenticated;
 grant execute on function raffle_state(text) to service_role;
+
+-- App-wide settings, one row per key. theme: the color theme the super admin picks in Settings; app: the rest of Settings
+-- (church name and logo, font, larger text, door and raffle defaults; see src/lib/settings.ts). theme looks like
+-- {"preset": "sky", "accent": "#7dd3fc", "primary": "#1e3a5f"}. No row: the built-in lime look.
+create table if not exists settings (
+  key   text primary key,
+  value jsonb not null
+);
+grant select, insert, update, delete on settings to service_role;
+revoke all on settings from anon, authenticated;
+alter table settings enable row level security;
+
+-- Raffle background images (Raffle → Background → Your image). Public so the display screen can load them;
+-- only the app (service_role) uploads or deletes. Images are shrunk in the browser to under 1 MB first.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('raffle-backgrounds', 'raffle-backgrounds', true, 4194304, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+-- The church logo from Settings (shown in place of the Q-Pass mark). Public like the raffle images; only the app uploads.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('branding', 'branding', true, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;

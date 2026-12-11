@@ -140,7 +140,7 @@ export default function Desk({
             <h2 id="live" className="text-lg font-extrabold">
               Live activity
             </h2>
-            {stats && stats.recent.length > 0 && <span className="text-[13px] text-muted">Latest {Math.min(stats.recent.length, 12)}</span>}
+            {stats && stats.recent.length > 0 && <span className="text-[0.8125rem] text-muted">Latest {Math.min(stats.recent.length, 12)}</span>}
           </div>
           <div className="thin-scroll -mr-2 min-h-0 flex-1 overflow-y-auto pr-3" tabIndex={0} role="region" aria-label="Latest actions">
           {!stats ? (
@@ -162,7 +162,7 @@ export default function Desk({
                     <span className="min-w-0 flex-1 truncate">
                       <strong className="font-bold">{label}</strong>
                       {(ref || !ok) && (
-                        <span className="text-[13px] text-muted">
+                        <span className="text-[0.8125rem] text-muted">
                           {' · '}
                           {!ok && <span className={`font-semibold ${r.result === 'undone' ? 'text-ink' : 'text-bad-text'}`}>{RESULT_TEXT[r.result]}</span>}
                           {!ok && ref && ' · '}
@@ -170,8 +170,8 @@ export default function Desk({
                         </span>
                       )}
                     </span>
-                    <span className="max-w-28 shrink-0 truncate text-[13px] text-muted">{r.staffName || 'Unknown'}</span>
-                    <time dateTime={r.time} className="shrink-0 text-[13px] font-semibold tabular-nums">
+                    <span className="max-w-28 shrink-0 truncate text-[0.8125rem] text-muted">{r.staffName || 'Unknown'}</span>
+                    <time dateTime={r.time} className="shrink-0 text-[0.8125rem] font-semibold tabular-nums">
                       {time(r.time)}
                     </time>
                   </li>
@@ -193,7 +193,7 @@ export default function Desk({
           ) : (
             <ul className="thin-scroll -mr-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-3">
               {mergeStaff(stats.perStaff).map((s) => (
-                <li key={s.name} className="flex items-center justify-between gap-3 text-[15px]">
+                <li key={s.name} className="flex items-center justify-between gap-3 text-[0.9375rem]">
                   <span className="min-w-0 flex-1 truncate">{s.name || 'Unknown'}</span>
                   <strong className="tabular-nums">{s.count}</strong>
                   {owner && s.name && (
@@ -311,7 +311,7 @@ function Arrivals({
           <div className={tile}>
             {head('Not Arrived', 100 - pct)}
             <strong className={big}>{n(total - checkedIn)}</strong>
-            {bar(100 - pct, 'Not arrived', 'bg-line-strong')}
+            {bar(100 - pct, 'Not arrived', 'bg-muted')}
           </div>
           {perCategory.map((c) => (
             <div key={c.letter} className={tile}>
@@ -357,7 +357,7 @@ function Arrivals({
                   }`}
                 >
                   <span className="max-w-full truncate text-sm font-extrabold">{table.name}</span>
-                  <span className="text-[11px] tabular-nums">{state === 'full' ? 'full' : `${free} free`}</span>
+                  <span className="text-[0.6875rem] tabular-nums">{state === 'full' ? 'full' : `${free} free`}</span>
                 </button>
               </li>
             ))}

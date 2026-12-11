@@ -7,7 +7,7 @@ import EventReport from '../EventReport'
 import { DateTile, EventMeta, StatusPill } from '../parts'
 
 const rowLink =
-  'flex h-9 shrink-0 items-center rounded-lg border border-line-strong px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft sm:h-10 sm:px-3.5 sm:text-[15px]'
+  'flex h-9 shrink-0 items-center rounded-lg border border-line-strong px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft sm:h-10 sm:px-3.5 sm:text-[0.9375rem]'
 
 const decode = (s: string) => {
   try {
@@ -44,14 +44,14 @@ export default async function EventPage({ params }: PageProps<'/admin/events/[na
               <StatusPill open={event.status === 'open'} />
             </div>
             <EventMeta event={event} inline />
-            {event.details && <p className="max-w-prose text-[15px] leading-relaxed">{event.details}</p>}
+            {event.details && <p className="max-w-prose text-[0.9375rem] leading-relaxed">{event.details}</p>}
           </div>
         </div>
         {/* One row at every width: smaller buttons on phones; on very narrow screens the row scrolls sideways (padding keeps focus rings visible). */}
         <div className="-m-1 flex max-w-[calc(100%+0.5rem)] gap-1.5 overflow-x-auto p-1 [scrollbar-width:none] sm:gap-2 lg:max-w-none lg:shrink-0 lg:overflow-visible">
           <Link
             href={`/admin?event=${q}`}
-            className="flex h-9 shrink-0 items-center rounded-lg bg-accent px-2.5 text-[13px] font-bold whitespace-nowrap text-accent-ink transition-colors duration-200 hover:bg-accent-hover sm:h-10 sm:px-4 sm:text-[15px]"
+            className="flex h-9 shrink-0 items-center rounded-lg bg-accent px-2.5 text-[0.8125rem] font-bold whitespace-nowrap text-accent-ink transition-colors duration-200 hover:bg-accent-hover sm:h-10 sm:px-4 sm:text-[0.9375rem]"
           >
             Open desk
           </Link>
