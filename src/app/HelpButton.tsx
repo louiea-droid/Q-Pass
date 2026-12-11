@@ -11,7 +11,7 @@ const SCANNING: Topic[] = [
       'Pick the event from the list at the top. The phone remembers it next time.',
       'Point at the QR code. It scans by itself.',
       'Green “Checked in” means let them in.',
-      'Red means stop. Read the reason. Scanning starts again by itself after 5 seconds, or tap “Next person”.',
+      'Red means stop. Read the reason. Scanning starts again by itself after a few seconds, or tap “Next person”.',
     ],
   },
   {
@@ -147,6 +147,17 @@ const ADMIN: Topic[] = [
       'Winner not in the room? “Redraw” puts their ticket back and draws again straight away. “Remove” takes them out of the raffle. “Put back” returns a removed ticket to the draw.',
       'Pressed Draw by mistake? “Undo last draw” puts the ticket back, and the screen goes back to waiting.',
       'Practice draws stay in the Winners list. Undo them before the event.',
+      'Want a different look on the screen? Tap “Background & colors” on Raffle. Pick a color, a pattern or your own picture (drag it to move it, slide to zoom), and the colors of the text and numbers. Each event keeps its own.',
+    ],
+  },
+  {
+    q: 'Settings',
+    steps: [
+      'Tap your name at the bottom of the menu, or the gear at the top on a phone.',
+      'Door: the beep and buzz on each scan, how long a red result stays on screen, and a line of welcome at the top of the scanner.',
+      'Raffle: the word over the winner, how long the numbers spin, and whether “Show winner’s name” starts on.',
+      'Changes apply to everyone once you tap “Save for everyone”.',
+      'The super admin also sets the app’s colors, the church name and logo, the font and larger text.',
     ],
   },
   {
@@ -176,6 +187,8 @@ const FAQ_ADMIN: Topic[] = [
   { q: 'Who can win the raffle?', steps: ['Only guests who checked in at the door. Each ticket is one entry, so someone holding three tickets has three chances.'] },
   { q: 'Is the raffle draw fair?', steps: ['Yes. The server picks at random from every checked-in ticket still in the draw, and each has the same chance. No phone or laptop decides it.'] },
   { q: 'Can the same ticket win twice?', steps: ['No. A winner leaves the draw. Only Redraw, Undo or Put back returns a ticket to it.'] },
+  { q: 'Why does the event I picked stay picked?', steps: ['Each browser remembers the event you last picked and opens every page on it. Pick another from the list at the top to switch.'] },
+  { q: 'Can I change the app’s colors or name?', steps: ['Yes, if you’re the super admin: Settings has ready-made color themes or your own, and the church name, logo and font. Light or dark mode is the sun/moon button; each person picks their own.'] },
   { q: 'Can I rename an event?', steps: ['No. The name is printed inside every QR code. You can change its date, venue and details under “Edit details”.'] },
   { q: 'Which pages need internet?', steps: ['Everything except scanning: the Desk, Tickets, Floor plan and Raffle load live from the database.'] },
   { q: 'What do volunteers see?', steps: ['Only the scanner. Its “Find a table” shows guests’ names and tables, never ticket numbers, notes or other details.'] },
@@ -211,7 +224,7 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
   const searching = query.trim() !== ''
   const sectionId = (title: string) => `${id}-${title.replace(/\s+/g, '-')}`
   const jump = (title: string) => document.getElementById(sectionId(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  const chip = 'h-8 shrink-0 cursor-pointer rounded-full border border-line-strong px-3 text-[13px] font-semibold text-muted transition-colors duration-200 hover:bg-soft hover:text-ink'
+  const chip = 'h-8 shrink-0 cursor-pointer rounded-full border border-line-strong px-3 text-[0.8125rem] font-semibold text-muted transition-colors duration-200 hover:bg-soft hover:text-ink'
 
   return (
     <>
@@ -258,7 +271,7 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search help, like “raffle” or “offline”"
-              className="h-11 w-full rounded-xl border border-line-strong bg-paper pr-3 pl-10 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              className="h-11 w-full rounded-xl border border-line-strong bg-paper pr-3 pl-10 text-[0.9375rem] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             />
           </label>
           {!searching && (
@@ -277,7 +290,7 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
 
         <div className="flex flex-col gap-6 overflow-y-auto p-4 sm:p-5">
           {found.length === 0 && (
-            <p className="py-6 text-center text-[15px] text-muted">
+            <p className="py-6 text-center text-[0.9375rem] text-muted">
               Nothing matches “{query.trim()}”. Try another word, or{' '}
               <button type="button" onClick={() => setQuery('')} className="cursor-pointer font-semibold text-ink underline underline-offset-4">
                 clear the search
@@ -301,12 +314,12 @@ export default function HelpButton({ admin = false }: { admin?: boolean }) {
                     </svg>
                   </summary>
                   {t.steps.length === 1 ? (
-                    <p className="px-4 pb-4 text-[15px] leading-relaxed text-muted">{t.steps[0]}</p>
+                    <p className="px-4 pb-4 text-[0.9375rem] leading-relaxed text-muted">{t.steps[0]}</p>
                   ) : (
-                    <ol className="flex flex-col gap-2 px-4 pb-4 text-[15px] leading-relaxed text-muted">
+                    <ol className="flex flex-col gap-2 px-4 pb-4 text-[0.9375rem] leading-relaxed text-muted">
                       {t.steps.map((s, i) => (
                         <li key={s} className="flex gap-3">
-                          <span aria-hidden="true" className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-soft text-[11px] font-bold text-ink">
+                          <span aria-hidden="true" className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-soft text-[0.6875rem] font-bold text-ink">
                             {i + 1}
                           </span>
                           <span className="min-w-0">{s}</span>

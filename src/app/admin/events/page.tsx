@@ -15,7 +15,7 @@ export default async function EventsPage() {
       <section className="mx-auto flex w-full max-w-xl flex-col gap-4 pt-2">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-extrabold">Create your first event</h1>
-          <p className="text-[15px] text-muted">It takes a minute. Then you can download the QR codes for the tickets.</p>
+          <p className="text-[0.9375rem] text-muted">It takes a minute. Then you can download the QR codes for the tickets.</p>
         </div>
         <ol className="grid gap-2 sm:grid-cols-3">
           {STEPS.map((s, i) => (

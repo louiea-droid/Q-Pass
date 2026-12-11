@@ -108,7 +108,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
     }
   }
 
-  const btn = 'flex h-10 items-center gap-2 rounded-lg px-3.5 text-[15px] font-semibold transition-colors duration-200 disabled:opacity-60'
+  const btn = 'flex h-10 items-center gap-2 rounded-lg px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 disabled:opacity-60'
 
   return (
     <section aria-label={category ? `QR codes for ${category.name}` : 'QR codes'} className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
@@ -132,7 +132,7 @@ export default function QrCodes({ event, from, to, category }: { event: string; 
               setPage(0)
             }}
             placeholder={`Number, or a run like ${letter}500-600`}
-            className="h-11 w-full rounded-lg border-[1.5px] border-line-strong bg-surface pr-3 pl-10 text-[15px] font-medium focus:border-primary focus:outline-none"
+            className="h-11 w-full rounded-lg border-[1.5px] border-line-strong bg-surface pr-3 pl-10 text-[0.9375rem] font-medium focus:border-primary focus:outline-none"
           />
         </label>
         {filtered && (

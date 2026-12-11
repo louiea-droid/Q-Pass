@@ -1,9 +1,11 @@
 import 'server-only'
+import { unstable_cache } from 'next/cache'
 import { groupCounts, groupKey } from './groups'
 import * as db from './store-supabase'
+import { DEFAULT_SETTINGS } from './settings'
 
 // All data lives in Supabase (store-supabase.ts). This file adds what the door needs on top of a check-in.
-export { ensureSchema, listEvents, getEvent, createEvent, addCategory, addTickets, removeTickets, updateEvent, deleteEvent, listTickets, updateTicket, setColumns, setTables, setRoom, seatGuests, changeCategories, recordSignIn, removePerson, removedPeople, listTeam, countCheckedIn, giveTicket, undoCheckIn, getDashboard, raffleState, raffleDraw, raffleTakeBack } from './store-supabase'
+export { ensureSchema, listEvents, getEvent, createEvent, addCategory, addTickets, removeTickets, updateEvent, deleteEvent, listTickets, updateTicket, setColumns, setTables, setRoom, seatGuests, changeCategories, recordSignIn, removePerson, removedPeople, listTeam, countCheckedIn, giveTicket, undoCheckIn, getDashboard, raffleState, raffleDraw, raffleTakeBack, setRaffleBackground, setRaffleColors, frameRaffleImage, uploadRaffleImage, saveTheme, saveAppSettings, setLogo } from './store-supabase'
 
 export const checkIn: typeof db.checkIn = async (args) => {
   const outcome = await db.checkIn(args)
@@ -19,3 +21,12 @@ export const checkIn: typeof db.checkIn = async (args) => {
   }
   return outcome
 }
+
+/** The super admin's settings (theme and the rest) for every page, kept between requests; saving clears this (SETTINGS_TAG).
+ *  An error counts as the defaults and is tried again after 5 minutes, so a database hiccup (or a build without it) never breaks a page. */
+export const SETTINGS_TAG = 'settings'
+export const cachedSettings = unstable_cache(
+  () => db.getSettings().catch(() => ({ theme: null, app: DEFAULT_SETTINGS })),
+  ['settings'],
+  { tags: [SETTINGS_TAG], revalidate: 300 },
+)

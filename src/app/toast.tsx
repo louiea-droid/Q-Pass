@@ -40,7 +40,7 @@ export default function Toaster() {
       {list.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-ink py-2.5 pr-2 pl-3 text-[15px] font-semibold text-paper shadow-[0_16px_40px_-12px_rgb(0_0_0/0.5)] transition-[opacity,translate] duration-300 starting:translate-y-3 starting:opacity-0"
+          className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-ink py-2.5 pr-2 pl-3 text-[0.9375rem] font-semibold text-paper shadow-[0_16px_40px_-12px_rgb(0_0_0/0.5)] transition-[opacity,translate] duration-300 starting:translate-y-3 starting:opacity-0"
         >
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-accent-ink" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

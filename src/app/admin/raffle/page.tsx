@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireStaff } from '@/lib/guard'
+import { pickedEvent, requireStaff } from '@/lib/guard'
 import { pickableEvents } from '@/lib/display'
 import { listEvents, raffleState } from '@/lib/store'
 import type { RaffleState } from '@/lib/types'
@@ -8,13 +8,13 @@ import Raffle from './Raffle'
 
 export default async function RafflePage({ searchParams }: PageProps<'/admin/raffle'>) {
   await requireStaff('admin')
-  const { event: wanted } = await searchParams
+  const wanted = await pickedEvent(searchParams)
   const events = await listEvents()
   if (events.length === 0)
     return (
       <section className="flex max-w-xl flex-col gap-3 pt-6">
         <h1 className="text-3xl font-extrabold">Raffle</h1>
-        <p className="text-[17px] text-muted">Create an event first. Its checked-in guests go into the draw.</p>
+        <p className="text-[1.0625rem] text-muted">Create an event first. Its checked-in guests go into the draw.</p>
         <Link href="/admin/events" className="mt-2 flex h-12 w-fit items-center rounded-2xl bg-accent px-5 font-bold text-accent-ink hover:bg-accent-hover">
           Create an event
         </Link>
@@ -36,7 +36,7 @@ export default async function RafflePage({ searchParams }: PageProps<'/admin/raf
         <h1 className="text-2xl font-extrabold">Raffle</h1>
         {picker}
       </div>
-      <p role="alert" className="rounded-xl bg-note p-4 text-[15px] text-note-ink">
+      <p role="alert" className="rounded-xl bg-note p-4 text-[0.9375rem] text-note-ink">
         {problem}
       </p>
     </>

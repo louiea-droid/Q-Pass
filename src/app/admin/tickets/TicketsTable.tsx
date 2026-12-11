@@ -268,7 +268,7 @@ export default function TicketsTable({
               setPage(0)
             }}
             placeholder="Search name, number or details"
-            className="h-10 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-9 text-[15px] focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-9 text-[0.9375rem] focus:border-primary focus:outline-none"
           />
         </label>
         <fieldset className="flex flex-wrap gap-1.5">
@@ -276,7 +276,7 @@ export default function TicketsTable({
           {FILTERS.map((f) => (
             <label
               key={f.id}
-              className={`flex h-8 items-center rounded-full border px-3 text-[13px] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
+              className={`flex h-8 items-center rounded-full border px-3 text-[0.8125rem] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
                 filter === f.id ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong hover:bg-soft'
               }`}
             >
@@ -300,7 +300,7 @@ export default function TicketsTable({
             {[{ letter: '', name: 'All types' }, ...categories].map((c) => (
               <label
                 key={c.letter || 'all'}
-                className={`flex h-8 items-center rounded-full border px-3 text-[13px] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
+                className={`flex h-8 items-center rounded-full border px-3 text-[0.8125rem] font-semibold transition-colors duration-200 has-focus-visible:outline-3 has-focus-visible:outline-ring ${
                   letter === c.letter ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong hover:bg-soft'
                 }`}
               >
@@ -361,7 +361,7 @@ export default function TicketsTable({
           onPointerCancel={() => (drag.current = null)}
         >
           <table ref={tableRef} className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 bg-soft text-[13px] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]">
+            <thead className="sticky top-0 z-10 bg-soft text-[0.8125rem] whitespace-nowrap text-muted shadow-[0_1px_0_var(--line)]">
               <tr>
                 <th scope="col" className="w-20 px-3 py-2.5 font-semibold">Ticket</th>
                 {COLS.map((c) => (
@@ -452,28 +452,28 @@ export default function TicketsTable({
                           </select>
                         </>
                       ) : (
-                        <span className="block px-2 text-[13px] whitespace-nowrap">{tableName(tables, t.tableId)}</span>
+                        <span className="block px-2 text-[0.8125rem] whitespace-nowrap">{tableName(tables, t.tableId)}</span>
                       )}
                     </td>
                     {/* Pills never break across lines; the table scrolls sideways instead. */}
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       {state === 'saving' ? (
-                        <span className="text-[13px] text-muted">Saving…</span>
+                        <span className="text-[0.8125rem] text-muted">Saving…</span>
                       ) : state === 'error' ? (
-                        <span role="alert" className="text-[13px] font-semibold text-bad-text" title={errors[t.ticket]}>
+                        <span role="alert" className="text-[0.8125rem] font-semibold text-bad-text" title={errors[t.ticket]}>
                           Not saved
                         </span>
                       ) : isGiven(t) ? (
-                        <span className="rounded-full bg-ok/10 px-2.5 py-0.5 text-[13px] font-bold text-ok-text">Given</span>
+                        <span className="rounded-full bg-ok/10 px-2.5 py-0.5 text-[0.8125rem] font-bold text-ok-text">Given</span>
                       ) : (
-                        <span className="rounded-full bg-soft px-2.5 py-0.5 text-[13px] font-semibold text-muted">Not given</span>
+                        <span className="rounded-full bg-soft px-2.5 py-0.5 text-[0.8125rem] font-semibold text-muted">Not given</span>
                       )}
                     </td>
                     {/* Tickets under the same name (a family). Blank for one ticket. */}
-                    <td className="px-3 py-1.5 text-[13px] whitespace-nowrap text-muted tabular-nums">
+                    <td className="px-3 py-1.5 text-[0.8125rem] whitespace-nowrap text-muted tabular-nums">
                       {isGiven(t) && (groups.get(groupKey(t.name))?.total ?? 0) > 1 && `${groups.get(groupKey(t.name))!.total} tickets`}
                     </td>
-                    <td className="px-3 py-1.5 text-[13px] whitespace-nowrap text-muted">
+                    <td className="px-3 py-1.5 text-[0.8125rem] whitespace-nowrap text-muted">
                       {t.checkedInAt ? `${fmt(t.checkedInAt)} by ${t.checkedInBy || 'someone'}` : 'Not yet'}
                     </td>
                     {!readOnly && (
@@ -484,7 +484,7 @@ export default function TicketsTable({
                             disabled={!!t.checkedInAt || state === 'saving'}
                             title={t.checkedInAt ? 'Already checked in. Undo the check-in on the Desk first.' : undefined}
                             aria-label={`Remove ${saved[t.ticket].name} from ticket ${t.ticket}`}
-                            className="h-8 rounded-md border border-bad/40 px-2.5 text-[13px] font-semibold text-bad-text transition-colors duration-150 hover:bg-bad/10 disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:opacity-60"
+                            className="h-8 rounded-md border border-bad/40 px-2.5 text-[0.8125rem] font-semibold text-bad-text transition-colors duration-150 hover:bg-bad/10 disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:opacity-60"
                           >
                             Remove
                           </button>
@@ -510,7 +510,7 @@ export default function TicketsTable({
           style={{ top: pop.top, left: pop.left }}
           className="fixed inset-auto m-0 w-72 rounded-xl border border-line bg-surface p-3 text-ink shadow-2xl"
         >
-          <label htmlFor="note-pop" className="mb-1.5 block text-[13px] font-semibold text-muted">
+          <label htmlFor="note-pop" className="mb-1.5 block text-[0.8125rem] font-semibold text-muted">
             Note for ticket {pop.ticket}
           </label>
           <textarea
@@ -543,7 +543,7 @@ export default function TicketsTable({
             <button
               type="button"
               onClick={() => popRef.current?.hidePopover()}
-              className="h-8 rounded-md bg-accent px-3 text-[13px] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover"
+              className="h-8 rounded-md bg-accent px-3 text-[0.8125rem] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover"
             >
               Save
             </button>

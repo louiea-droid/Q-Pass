@@ -44,7 +44,7 @@ export default function ImportGuests({ event, closed, tableClash }: { event: str
         popoverTarget="import-guests"
         disabled={closed}
         title={closed ? 'This event is closed' : undefined}
-        className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-50"
+        className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-50"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 15V3M7 8l5-5 5 5M5 21h14" />

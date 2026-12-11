@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireStaff } from '@/lib/guard'
+import { pickedEvent, requireStaff } from '@/lib/guard'
 import { pickableEvents } from '@/lib/display'
 import { listEvents, listTickets } from '@/lib/store'
 import EventPicker from '../EventPicker'
@@ -8,7 +8,7 @@ import TicketsTable from './TicketsTable'
 
 export default async function TicketsPage({ searchParams }: PageProps<'/admin/tickets'>) {
   await requireStaff('admin')
-  const { event: wanted } = await searchParams
+  const wanted = await pickedEvent(searchParams)
   // Asked for by name (the usual way here): its tickets load alongside the event list, not after it.
   const early = typeof wanted === 'string' && wanted ? listTickets(wanted).catch(() => null) : null
   const events = await listEvents()
@@ -16,8 +16,8 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
     return (
       <section className="flex max-w-xl flex-col gap-3 pt-2">
         <h1 className="text-2xl font-extrabold">No tickets yet</h1>
-        <p className="text-[15px] text-muted">Create an event first. Its tickets will be listed here.</p>
-        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink hover:bg-accent-hover">
+        <p className="text-[0.9375rem] text-muted">Create an event first. Its tickets will be listed here.</p>
+        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[0.9375rem] font-bold text-accent-ink hover:bg-accent-hover">
           Create an event
         </Link>
       </section>
@@ -40,7 +40,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/admin/ti
           <ImportGuests event={event.name} closed={event.status === 'closed'} tableClash={event.columns.some((c) => c.name.toLowerCase() === 'table')} />
           <a
             href={`/api/export?event=${encodeURIComponent(event.name)}`}
-            className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft"
+            className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-soft"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />

@@ -92,10 +92,13 @@
   --color-hero-ink: var(--hero-ink);
   --color-hero-muted: var(--hero-muted);
   --color-hero-line: var(--hero-line);
-  --font-sans: var(--font-jakarta);
+  --font-sans: var(--font-app, var(--font-jakarta)); /* the font picked in Settings (layout.tsx) */
 }
 
 :root { color-scheme: light; }
+
+/* Settings → Larger text: text sizes are in rem, so the whole app grows with this (the raffle display is sized by the screen and doesn't). */
+html[data-large-text] { font-size: 112.5%; }
 
 /* Always reserve the scrollbar's space, so pages don't shift sideways between short and long pages. */
 html { scrollbar-gutter: stable; }

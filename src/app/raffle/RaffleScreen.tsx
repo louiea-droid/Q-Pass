@@ -2,8 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { displayStep, numbered, onScreen, reelParts, screenName } from '@/lib/raffle'
+import { bgStyle, colorVars, imageStyle, type RaffleBg } from '@/lib/raffleBg'
 import type { RaffleState, RaffleWinner } from '@/lib/types'
 import { useRaffle } from './useRaffle'
+import { useSettings } from '../SettingsProvider'
+import { spinScale } from '@/lib/settings'
 
 const LOOPS = 4 // each reel is 0-9 repeated; a spin runs through three of them before it lands (more is too fast to look smooth)
 const stopAt = (i: number) => 2.2 + i * 0.9 // seconds until reel i stops, left to right
@@ -15,6 +18,7 @@ const u = (n: number) => `calc(var(--u)*${n})`
 /** The projector page: the stage, full screen. */
 export default function RaffleScreen({ event }: { event: string }) {
   const { state, error } = useRaffle(event, 1000)
+  const { logo } = useSettings()
   const [full, setFull] = useState(false)
 
   useEffect(() => {
@@ -24,10 +28,16 @@ export default function RaffleScreen({ event }: { event: string }) {
   }, [])
 
   return (
-    <main className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden bg-hero px-4 text-hero-ink [--u:min(1vw,1.78vh)]">
-      <p className="absolute font-semibold text-hero-muted" style={{ top: u(4), left: u(5), fontSize: u(1.8) }}>
+    <main className="relative isolate flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden bg-hero px-4 text-hero-ink [--u:min(1vw,1.78vh)]" style={colorVars(state?.colors)}>
+      <p className="absolute flex items-center font-semibold text-hero-muted" style={{ top: u(4), left: u(5), fontSize: u(1.8), gap: u(1.2) }}>
+        {/* The church's logo from Settings, when there is one; the Q-Pass mark stays off the room's screen. */}
+        {logo && (
+          // eslint-disable-next-line @next/next/no-img-element -- a Storage address chosen at run time
+          <img src={logo.url} alt="" className="object-contain" style={{ width: u(4.5), height: u(4.5), borderRadius: u(1) }} />
+        )}
         {event}
       </p>
+      <Backdrop bg={state?.background} />
       <Stage state={state} />
       {error && (
         <p role="alert" className="absolute bottom-4 left-1/2 -translate-x-1/2 text-center text-sm text-hero-muted">
@@ -53,6 +63,23 @@ export default function RaffleScreen({ event }: { event: string }) {
   )
 }
 
+/** The event's own background (Raffle → Background) behind the stage, dimmed so the white text and reels stay readable.
+ *  Its holder must be `relative isolate`: the -z-10 keeps it above the holder's own color but under everything else. */
+export function Backdrop({ bg }: { bg?: RaffleBg | null }) {
+  const style = bgStyle(bg)
+  if (!style) return null
+  return (
+    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden" style={style}>
+      {bg?.kind === 'image' && (
+        // A plain <img>: the picker previews a local blob: image before upload, which next/image can't load.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={bg.url} alt="" draggable={false} className="size-full select-none" style={imageStyle(bg.framing)} />
+      )}
+      <div className={`absolute inset-0 ${bg?.kind === 'image' ? 'bg-black/50' : 'bg-black/30'}`} />
+    </div>
+  )
+}
+
 type View = { id: number | null | undefined; winner?: RaffleWinner; spin: number; animate: boolean }
 
 /**
@@ -60,6 +87,9 @@ type View = { id: number | null | undefined; winner?: RaffleWinner; spin: number
  * onSpinning: the winner id while its reels are still turning (null otherwise), so the Raffle page keeps it secret too.
  */
 export function Stage({ state, onSpinning }: { state?: RaffleState; onSpinning?: (id: number | null) => void }) {
+  // Settings: the words over the winner, and the spin length (every reel's stop time scaled alike).
+  const { raffleHeadline, spin } = useSettings()
+  const scale = spinScale(spin)
   const [view, setView] = useState<View>({ id: undefined, spin: 0, animate: false })
   const [revealed, setRevealed] = useState(-1)
 
@@ -77,9 +107,9 @@ export function Stage({ state, onSpinning }: { state?: RaffleState; onSpinning?:
   // The name comes in once the last reel has stopped.
   useEffect(() => {
     if (!view.animate) return
-    const t = setTimeout(() => setRevealed(view.spin), reduced() ? 0 : stopAt(parts.digits.length - 1) * 1000 + 300)
+    const t = setTimeout(() => setRevealed(view.spin), reduced() ? 0 : stopAt(parts.digits.length - 1) * scale * 1000 + 300)
     return () => clearTimeout(t)
-  }, [view.spin, view.animate, parts.digits.length])
+  }, [view.spin, view.animate, parts.digits.length, scale])
   const showWinner = !!view.winner && (!view.animate || revealed === view.spin)
 
   // Layout effect: the page hears about the spin before it paints, so the winner never flashes in its list.
@@ -110,7 +140,7 @@ export function Stage({ state, onSpinning }: { state?: RaffleState; onSpinning?:
             </p>
           ) : (
             <p className="font-bold text-hero-muted" style={{ fontSize: u(2.4) }}>
-              {showWinner ? 'Winner' : 'Drawing…'}
+              {showWinner ? raffleHeadline : 'Drawing…'}
             </p>
           )}
         </div>
@@ -121,7 +151,7 @@ export function Stage({ state, onSpinning }: { state?: RaffleState; onSpinning?:
             </div>
           )}
           {parts.digits.map((d, i) => (
-            <Reel key={i} digit={view.winner ? d : null} spin={view.spin} animate={view.animate} seconds={stopAt(i)} />
+            <Reel key={i} digit={view.winner ? d : null} spin={view.spin} animate={view.animate} seconds={stopAt(i) * scale} />
           ))}
         </div>
         <div className="relative flex w-full flex-col items-center" style={{ height: u(14), marginTop: u(3) }}>

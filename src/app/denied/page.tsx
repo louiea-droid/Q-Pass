@@ -5,7 +5,7 @@ export default function Denied() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-6 pt-16">
       <h1 className="text-3xl font-extrabold">Admins only</h1>
-      <p className="text-[17px] leading-relaxed text-muted">
+      <p className="text-[1.0625rem] leading-relaxed text-muted">
         You’re signed in with the scanner passcode. To open admin pages, sign out and sign in with the admin passcode.
       </p>
       <Link

@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 import InstallButton from '../InstallButton'
 import Select from '../Select'
 import SignOutButton from '../SignOutButton'
-import { headline } from '@/lib/display'
+import { headline, rememberEvent, SCAN_EVENT_KEY } from '@/lib/display'
 import { type QueuedScan, checkOffline, drain, enqueue, isNetworkError, readQueue } from '@/lib/offline'
 import { ticketLabel, typedTicketInput, typedTicketProblem } from '@/lib/categories'
 import { normalizeTicket, parsePayload } from '@/lib/qr'
@@ -16,20 +16,19 @@ import HelpButton from '../HelpButton'
 import { TabBar } from '../admin/AdminNav'
 import FindTable from './FindTable'
 import { playTone, unlockAudio, useWakeLock } from './door'
+import { useSettings } from '../SettingsProvider'
 
 type Torch = ReturnType<ReturnType<Html5Qrcode['getRunningTrackCameraCapabilities']>['torchFeature']>
 
-const EVENT_KEY = 'tac-scan-event'
 const COOLDOWN_MS = 2000
 const SAME_CODE_MS = 5000
-const AUTO_NEXT_S = 5 // seconds a red result stays up before scanning continues by itself
 const COUNT_POLL_MS = 15_000
 
 const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
 
 const readSaved = () => {
   try {
-    return localStorage.getItem(EVENT_KEY) ?? ''
+    return localStorage.getItem(SCAN_EVENT_KEY) ?? ''
   } catch {
     return ''
   }
@@ -129,25 +128,32 @@ export default function Scanner({
   const [savedOffline, setSavedOffline] = useState<string | null>(null) // ticket label of the last scan saved offline
   const [pending, setPending] = useState(0)
   const [videoShape, setVideoShape] = useState<number | null>(null) // camera width ÷ height, once the video is playing
-  const [autoNextIn, setAutoNextIn] = useState(AUTO_NEXT_S)
+  // Settings: how long a red result stays (redSeconds), sound and vibration on each scan, and a welcome line.
+  const door = useSettings()
+  const [autoNextIn, setAutoNextIn] = useState(door.redSeconds)
+  /** Tells the volunteer how a scan went without looking: a buzz and a tone, each unless turned off in Settings. */
+  const signal = (ok: boolean) => {
+    if (door.vibrate) navigator.vibrate?.(ok ? 80 : [60, 60, 60])
+    if (door.sound) playTone(ok)
+  }
   useWakeLock(!!event)
 
-  // A red result pauses the camera; after AUTO_NEXT_S it moves on by itself, as if "Next person" was tapped.
+  // A red result pauses the camera; after door.redSeconds it moves on by itself, as if "Next person" was tapped.
   // Not while a ticket number is being typed.
   useEffect(() => {
     if (!paused || typing) return
     const start = Date.now()
     const id = setInterval(() => {
-      const left = AUTO_NEXT_S - Math.floor((Date.now() - start) / 1000)
+      const left = door.redSeconds - Math.floor((Date.now() - start) / 1000)
       if (left > 0) return setAutoNextIn(left)
       clearInterval(id)
       resume(true)
     }, 250)
     return () => {
       clearInterval(id)
-      setAutoNextIn(AUTO_NEXT_S)
+      setAutoNextIn(door.redSeconds)
     }
-  }, [paused, typing])
+  }, [paused, typing, door.redSeconds])
 
   // Send scans saved offline: on load, when the phone comes back online, and every 15 s while any are waiting.
   // ponytail: offline scans get the sync time, not the scan time (check_in uses now()), so the arrivals chart
@@ -190,9 +196,7 @@ export default function Scanner({
     setOutcome(null)
     setCount(null)
     resume()
-    try {
-      localStorage.setItem(EVENT_KEY, name)
-    } catch {}
+    rememberEvent(name)
   }
 
   function resume(auto = false) {
@@ -227,8 +231,7 @@ export default function Scanner({
       const sent = o.letters
       if (sent?.length) setLearned((l) => ({ ...l, [queued.event]: sent }))
       const ok = o.result === 'checked_in'
-      navigator.vibrate?.(ok ? 80 : [60, 60, 60])
-      playTone(ok)
+      signal(ok)
       // A warning stops the line: the volunteer must tap "Next person" before the camera scans again.
       if (!ok) {
         lock.current.paused = true
@@ -243,8 +246,7 @@ export default function Scanner({
         const verdict = checkOffline(readQueue(s), queued, letters)
         if (verdict !== 'ok') {
           setError(`${OFFLINE_REJECT[verdict]} (No internet right now.)`)
-          navigator.vibrate?.([60, 60, 60])
-          playTone(false)
+          signal(false)
           lock.current.paused = true
           setPaused(true)
           return
@@ -253,21 +255,18 @@ export default function Scanner({
         const q = enqueue(s, queued)
         if (!q) {
           setError('No internet, and this phone’s storage is full, so the scan wasn’t saved. Type the ticket number down and check it in later.')
-          navigator.vibrate?.([60, 60, 60])
-          playTone(false)
+          signal(false)
           lock.current.paused = true
           setPaused(true)
           return
         }
         setPending(q.length)
         setSavedOffline((queued.method === 'QR' ? parsePayload(queued.value, queued.event)?.ticket : normalizeTicket(queued.value)) ?? '')
-        navigator.vibrate?.(80)
-        playTone(true)
+        signal(true)
         return
       }
       setError('Couldn’t save that scan. Check the internet connection and scan again.')
-      navigator.vibrate?.([60, 60, 60])
-      playTone(false)
+      signal(false)
     } finally {
       setBusy(false)
       setTimeout(() => (lock.current.busy = false), COOLDOWN_MS)
@@ -422,6 +421,7 @@ export default function Scanner({
         <>
           {/* The page's heading for screen readers; sighted people see the event picker at the top. */}
           <h1 className="sr-only">Scanner: {event}</h1>
+          {door.scanHeadline && <p className="px-5 pt-3 text-center text-lg font-extrabold text-balance text-primary">{door.scanHeadline}</p>}
           <div className="flex items-baseline justify-between px-5 pt-3.5 pb-2.5 text-sm text-muted">
             <span className="font-semibold">Scanning as {staff.name}</span>
             <span aria-live="polite">
@@ -519,7 +519,7 @@ export default function Scanner({
                 <span className="text-xl leading-tight font-extrabold wrap-anywhere">
                   {savedOffline ? `Ticket ${ticketLabel(cats, savedOffline)}` : 'This ticket'}
                 </span>
-                <span className="text-[15px] leading-snug">
+                <span className="text-[0.9375rem] leading-snug">
                   Let them in. It syncs when you’re back online.
                 </span>
               </section>

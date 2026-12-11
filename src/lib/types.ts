@@ -1,3 +1,5 @@
+import type { RaffleBg, RaffleColors } from './raffleBg'
+
 export type Role = 'admin' | 'scanner'
 
 /** Who is signed in. `owner`: signed in with the super admin passcode. `signedInAt`: when (ms), to sign out people removed later. */
@@ -90,4 +92,4 @@ export type RaffleWinner = { id: number; ticket: string; name: string; showName:
 
 /** An event's raffle: winners newest first, how many checked-in tickets are still in the draw, and how many checked in.
  *  checkedIn and drawnBy are missing until schema.sql is run again after they were added. */
-export type RaffleState = { left: number; checkedIn?: number; winners: RaffleWinner[] }
+export type RaffleState = { left: number; checkedIn?: number; winners: RaffleWinner[]; background?: RaffleBg | null; colors?: RaffleColors | null }

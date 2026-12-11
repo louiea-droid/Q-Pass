@@ -7,23 +7,30 @@ import { cleanColumns, columnsProblem } from './columns'
 import { cleanTables, roomOf, tablesProblem } from './seating'
 import type { Category, EventInfo, GuestColumn, LogEntry, LogResult, RaffleState, Role, Room, ScanOutcome, SeatTable, Staff, Ticket } from './types'
 import { personKey } from './team'
+import type { Framing, RaffleBg, RaffleColors } from './raffleBg'
+import { cleanTheme, type Theme } from './theme'
+import { cleanSettings, type AppSettings } from './settings'
 
 // Supabase (Postgres) store, talking to its REST API with the server-only service_role key.
 // Schema and the check_in / dashboard functions: supabase/schema.sql.
 
 type Row = Record<string, unknown>
 
-async function sb<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+function creds() {
   // Accept the base URL or the ".../rest/v1/" form the Supabase dashboard's Copy button gives.
   const url = process.env.SUPABASE_URL?.trim().replace(/\/(rest\/v1)?\/?$/, '')
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set')
+  // Legacy service_role keys are JWTs and also go in Authorization; new sb_secret_ keys must not.
+  return { url, headers: { apikey: key, ...(!key.startsWith('sb_') && { Authorization: `Bearer ${key}` }) } }
+}
+
+async function sb<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+  const { url, headers } = creds()
   const res = await fetch(`${url}/rest/v1/${path}`, {
     method: init.method ?? 'GET',
     headers: {
-      apikey: key,
-      // Legacy service_role keys are JWTs and also go in Authorization; new sb_secret_ keys must not.
-      ...(!key.startsWith('sb_') && { Authorization: `Bearer ${key}` }),
+      ...headers,
       'Content-Type': 'application/json',
       ...init.headers,
     },
@@ -480,6 +487,97 @@ export async function raffleDraw(event: string, showName: boolean, staffName: st
   return (await raffleCall<{ ticket: string } | null>('rpc/raffle_draw', {
     method: 'POST', body: { p_event: event, p_show_name: showName, p_staff_name: staffName, p_redraw: redraw ?? null },
   })).data
+}
+
+const NEEDS_UPDATE = 'This needs the latest database update: run supabase/schema.sql in the Supabase SQL Editor.'
+
+// Public Storage buckets (schema.sql): raffle backgrounds, and the church logo from Settings.
+type Bucket = 'raffle-backgrounds' | 'branding'
+
+/** Uploads an image to a public bucket under a new random name; returns its public address and path. */
+async function uploadImage(bucket: Bucket, file: Blob): Promise<{ url: string; path: string }> {
+  const { url, headers } = creds()
+  const path = `${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'}`
+  const res = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
+    method: 'POST', headers: { ...headers, 'Content-Type': file.type, 'Cache-Control': '31536000' }, body: file,
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(/bucket not found/i.test(text) ? NEEDS_UPDATE : `Couldn’t upload the image (error ${res.status}).`)
+  }
+  return { url: `${url}/storage/v1/object/public/${bucket}/${path}`, path }
+}
+
+/** Deletes an image that's no longer used. A file left behind only costs space, so a failure is ignored. */
+async function deleteImage(bucket: Bucket, path: string) {
+  const { url, headers } = creds()
+  await fetch(`${url}/storage/v1/object/${bucket}`, {
+    method: 'DELETE', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [path] }),
+  }).catch(() => {})
+}
+
+/** Sets an event's raffle background (null: the built-in look); an image it replaces is deleted from Storage. */
+export async function setRaffleBackground(event: string, bg: RaffleBg | null): Promise<void> {
+  const { data } = await sb<Row[]>(`events?name=eq.${q(event)}&select=raffle_bg`).catch((e: Error) => {
+    throw /raffle_bg/.test(e.message) ? new Error(NEEDS_UPDATE) : e
+  })
+  if (!data?.length) throw new Error('Event not found')
+  await sb(`events?name=eq.${q(event)}`, { method: 'PATCH', body: { raffle_bg: bg } })
+  const old = data[0].raffle_bg as RaffleBg | null
+  if (old?.kind === 'image' && !(bg?.kind === 'image' && bg.path === old.path)) await deleteImage('raffle-backgrounds', old.path)
+}
+
+/** Sets an event's raffle display colors (null: all follow the app theme). */
+export async function setRaffleColors(event: string, colors: RaffleColors | null): Promise<void> {
+  const { data } = await sb<Row[]>(`events?name=eq.${q(event)}&select=name`, {
+    method: 'PATCH', body: { raffle_colors: colors }, headers: { Prefer: 'return=representation' },
+  }).catch((e: Error) => {
+    throw /raffle_colors/.test(e.message) ? new Error(NEEDS_UPDATE) : e
+  })
+  if (!data?.length) throw new Error('Event not found')
+}
+
+/** Moves or zooms the event's background image (no new upload). */
+export async function frameRaffleImage(event: string, framing: Framing): Promise<void> {
+  const { data } = await sb<Row[]>(`events?name=eq.${q(event)}&select=raffle_bg`)
+  const bg = data?.[0]?.raffle_bg as RaffleBg | null | undefined
+  if (bg?.kind !== 'image') throw new Error('The background was changed on another device. Close this and open Background again.')
+  await sb(`events?name=eq.${q(event)}`, { method: 'PATCH', body: { raffle_bg: { ...bg, framing } } })
+}
+
+/** Uploads a raffle background image; returns the background that points at it. */
+export async function uploadRaffleImage(file: Blob): Promise<RaffleBg> {
+  return { kind: 'image', ...(await uploadImage('raffle-backgrounds', file)) }
+}
+
+/** The super admin's settings: the theme (null: the built-in look) and the rest (defaults until saved, or before schema.sql). */
+export async function getSettings(): Promise<{ theme: Theme | null; app: AppSettings }> {
+  const { data } = await sb<Row[]>('settings?key=in.(theme,app)&select=key,value')
+  const value = (key: string) => data?.find((r) => r.key === key)?.value
+  return { theme: cleanTheme(value('theme')), app: cleanSettings(value('app')) }
+}
+
+async function saveSetting(key: 'theme' | 'app', value: unknown) {
+  await sb('settings', { method: 'POST', body: { key, value }, headers: { Prefer: 'resolution=merge-duplicates' } }).catch((e: Error) => {
+    throw /settings/.test(e.message) ? new Error(NEEDS_UPDATE) : e
+  })
+}
+
+export const saveTheme = (theme: Theme) => saveSetting('theme', theme)
+
+/** Saves the settings form. The logo isn't part of it: it keeps the one saved (see setLogo). */
+export async function saveAppSettings(app: AppSettings, keepLook = false): Promise<void> {
+  const { app: saved } = await getSettings()
+  const look = keepLook && { name: saved.name, font: saved.font, largeText: saved.largeText }
+  await saveSetting('app', { ...app, ...look, logo: saved.logo })
+}
+
+/** Uploads a new church logo (file) or removes it (null); the old file is deleted. */
+export async function setLogo(file: Blob | null): Promise<void> {
+  const { app } = await getSettings()
+  const logo = file && (await uploadImage('branding', file))
+  await saveSetting('app', { ...app, logo })
+  if (app.logo) await deleteImage('branding', app.logo.path)
 }
 
 /** Undo puts a winner's ticket back in the draw; remove takes it out of the raffle; restore puts a removed one back in the draw. */

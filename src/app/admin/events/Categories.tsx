@@ -9,10 +9,10 @@ import type { Category, EventInfo } from '@/lib/types'
 import { toast } from '../../toast'
 
 const input =
-  'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
+  'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[0.9375rem] font-medium text-ink focus:border-primary focus:outline-none'
 const small = 'flex flex-col gap-1 text-xs font-semibold text-muted'
-const secondary = 'flex h-10 items-center rounded-lg border border-line-strong px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-60'
-const primary = 'flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60'
+const secondary = 'flex h-10 items-center rounded-lg border border-line-strong px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-60'
+const primary = 'flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-[0.9375rem] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60'
 
 /** A category being typed. The letter follows the name's first letter until someone edits it. */
 export type DraftCategory = Category & { letterEdited?: boolean }

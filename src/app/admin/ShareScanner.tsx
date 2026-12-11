@@ -28,7 +28,7 @@ export default function ShareScanner({
     }
   }
 
-  const btn = 'flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft'
+  const btn = 'flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-soft'
 
   return (
     <>

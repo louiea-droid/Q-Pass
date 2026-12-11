@@ -18,12 +18,12 @@ const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n))
 const LIST_MAX = 50
 
 const button =
-  'flex h-10 shrink-0 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
-const input = 'h-10 w-full rounded-lg border-[1.5px] border-line-strong bg-surface px-3 text-[15px] font-medium focus:border-primary focus:outline-none'
+  'flex h-10 shrink-0 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft'
+const input = 'h-10 w-full rounded-lg border-[1.5px] border-line-strong bg-surface px-3 text-[0.9375rem] font-medium focus:border-primary focus:outline-none'
 const label = (t: SeatTable) => (t.shape === 'stage' ? 'Stage' : `Table ${t.name}`)
 const heading = 'text-xs font-bold tracking-wider text-muted uppercase'
 const small =
-  'h-8 cursor-pointer rounded-lg border border-line-strong px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50'
+  'h-8 cursor-pointer rounded-lg border border-line-strong px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors duration-200 hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50'
 const quiet = 'h-10 w-fit rounded-lg px-2 -mx-2 text-sm font-semibold text-bad-text hover:bg-soft'
 
 export default function SeatingPlan({
@@ -262,7 +262,7 @@ export default function SeatingPlan({
           />
         ) : (
           <section aria-label="Selected table" className="flex flex-col justify-center gap-1 rounded-2xl border border-dashed border-line-strong p-4 text-center lg:flex-1">
-            <p className="text-[15px] font-semibold">Click a table on the map to see who sits there.</p>
+            <p className="text-[0.9375rem] font-semibold">Click a table on the map to see who sits there.</p>
           </section>
         )}
       </div>
@@ -307,7 +307,7 @@ function TablePanel({ table, guests, seat, count, onChange, onDelete, onSeat }: 
         <h2 id="panel-title" className="text-lg font-extrabold">
           Stage
         </h2>
-        <p className="text-[15px] text-muted">It shows where the front of the room is. It has no seats.</p>
+        <p className="text-[0.9375rem] text-muted">It shows where the front of the room is. It has no seats.</p>
         <div className="mt-2 border-t border-line pt-2">
           <button type="button" onClick={onDelete} className={quiet}>
             Delete stage

@@ -2,6 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
+import { EVENT_COOKIE } from './display'
 import { SESSION_COOKIE, verifySession } from './session'
 import { removedPeople } from './store-supabase'
 import { cachedRemovals, isRemoved } from './team'
@@ -29,6 +30,18 @@ export async function requireStaff(role: Role = 'scanner'): Promise<Staff> {
   if (!staff) redirect('/signin')
   if (role === 'admin' && staff.role !== 'admin') redirect('/denied')
   return staff
+}
+
+/** The event an admin page shows: the one named in ?event=, else the one last shown or picked in this browser. */
+export async function pickedEvent(searchParams: Promise<Record<string, string | string[] | undefined>>) {
+  const { event } = await searchParams
+  if (typeof event === 'string' && event) return event
+  const saved = (await cookies()).get(EVENT_COOKIE)?.value
+  try {
+    return saved && decodeURIComponent(saved)
+  } catch {
+    return undefined
+  }
 }
 
 /** The super admin only (signed in with SUPER_ADMIN_PASSCODE). */

@@ -4,7 +4,7 @@ import { MAX_COLUMNS, columnsProblem, nextColumnId } from '@/lib/columns'
 import type { GuestColumn } from '@/lib/types'
 
 const input =
-  'h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
+  'h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-paper px-3 text-[0.9375rem] font-medium text-ink focus:border-primary focus:outline-none'
 
 /**
  * The extra columns of an event's guest table (Name and Note are always there).

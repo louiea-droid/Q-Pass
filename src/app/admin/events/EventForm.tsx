@@ -14,10 +14,10 @@ import { CategoriesDialog, CategoryRow, type DraftCategory, draftCount, draftPro
 import GuestColumns from './GuestColumns'
 
 const input =
-  'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[15px] font-medium text-ink focus:border-primary focus:outline-none'
+  'h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-[0.9375rem] font-medium text-ink focus:border-primary focus:outline-none'
 const label = 'flex flex-col gap-1 text-sm font-bold'
-const secondary = 'flex h-10 items-center rounded-lg border border-line-strong px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-60'
-const primary = 'flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60'
+const secondary = 'flex h-10 items-center rounded-lg border border-line-strong px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-soft disabled:opacity-60'
+const primary = 'flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-[0.9375rem] font-bold text-accent-ink transition-colors duration-200 hover:bg-accent-hover disabled:opacity-60'
 
 /** "New event": a button that opens the form, or the form straight away for a first event. */
 export function NewEvent({ startOpen = false }: { startOpen?: boolean }) {
@@ -359,7 +359,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
       <button
         type="button"
         popoverTarget={dialogId}
-        className="hidden h-10 shrink-0 items-center gap-2 rounded-lg border border-line-strong px-3.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-soft sm:flex"
+        className="hidden h-10 shrink-0 items-center gap-2 rounded-lg border border-line-strong px-3.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-soft sm:flex"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -387,13 +387,13 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
         }}
         className="inset-auto m-0 w-64 rounded-xl border border-line-strong bg-surface p-1.5 text-ink shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)]"
       >
-        <button type="button" role="menuitem" popoverTarget={dialogId} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-soft sm:hidden">
+        <button type="button" role="menuitem" popoverTarget={dialogId} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-[0.9375rem] font-semibold hover:bg-soft sm:hidden">
           Edit details
         </button>
         <div className="my-1 border-t border-line sm:hidden" />
         {!open ? (
           <button type="button" role="menuitem" disabled={pending} onClick={() => save({ status: 'open' }, 'status')} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left hover:bg-soft">
-            <span className="text-[15px] font-semibold">{pending ? 'Reopening…' : 'Reopen event'}</span>
+            <span className="text-[0.9375rem] font-semibold">{pending ? 'Reopening…' : 'Reopen event'}</span>
           </button>
         ) : confirming ? (
           <div role="group" aria-label="Confirm closing" className="flex flex-col gap-2 rounded-lg bg-bad/10 p-3">
@@ -409,13 +409,13 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
           </div>
         ) : (
           <button type="button" role="menuitem" onClick={() => setConfirming(true)} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left hover:bg-soft">
-            <span className="text-[15px] font-semibold text-bad-text">Close event…</span>
+            <span className="text-[0.9375rem] font-semibold text-bad-text">Close event…</span>
           </button>
         )}
         {error?.where === 'status' && <p role="alert" className="px-3 py-2 text-sm font-semibold text-bad-text">{error.text}</p>}
         <div className="my-1 border-t border-line" />
         <button type="button" role="menuitem" popoverTarget={deleteId} className="flex w-full items-center rounded-lg px-3 py-2.5 text-left hover:bg-soft">
-          <span className="text-[15px] font-semibold text-bad-text">Delete event…</span>
+          <span className="text-[0.9375rem] font-semibold text-bad-text">Delete event…</span>
         </button>
       </div>
 
@@ -465,7 +465,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
           </a>
           <label className={label}>
             <span>
-              Type <span className="rounded bg-soft px-1.5 py-0.5 font-mono text-[13px]">{event.name}</span> to confirm
+              Type <span className="rounded bg-soft px-1.5 py-0.5 font-mono text-[0.8125rem]">{event.name}</span> to confirm
             </span>
             <input
               value={typed}
@@ -484,7 +484,7 @@ export function EditEvent({ event, tickets = 0, checkedIn = 0 }: { event: EventI
             </button>
             <button
               disabled={pending || typed !== event.name}
-              className="flex h-10 items-center rounded-lg bg-bad px-4 text-[15px] font-bold text-on-flag transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="flex h-10 items-center rounded-lg bg-bad px-4 text-[0.9375rem] font-bold text-on-flag transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {pending ? 'Deleting…' : 'Delete event'}
             </button>

@@ -7,7 +7,11 @@ import { columnsProblem } from '@/lib/columns'
 import type { TypeChange } from '@/lib/categories'
 import { planGive } from '@/lib/groups'
 import { normalizeTicket } from '@/lib/qr'
-import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, raffleDraw, raffleTakeBack, removePerson, seatGuests, setColumns, setRoom, setTables, undoCheckIn, updateEvent, updateTicket } from '@/lib/store'
+import { addCategory, addTickets, changeCategories, removeTickets, checkIn, createEvent, deleteEvent, getEvent, giveTicket, listTickets, raffleDraw, raffleTakeBack, frameRaffleImage, removePerson, saveTheme, seatGuests, setColumns, setRaffleBackground, setRaffleColors, setRoom, setTables, SETTINGS_TAG, saveAppSettings, setLogo, undoCheckIn, updateEvent, updateTicket, uploadRaffleImage } from '@/lib/store'
+import { revalidateTag } from 'next/cache'
+import { cleanColors, cleanFraming, cleanPick, type RaffleBg } from '@/lib/raffleBg'
+import { cleanTheme } from '@/lib/theme'
+import { cleanSettings } from '@/lib/settings'
 import type { Category, EventInfo, Room, ScanOutcome, SeatTable } from '@/lib/types'
 
 // Door scans go through /api/scan (a plain request the phone can cancel), not a server action.
@@ -221,4 +225,68 @@ export async function takeBackWinnerAction(event: string, id: number, how: 'undo
   await requireStaff('admin')
   if (!Number.isSafeInteger(id) || !['undo', 'remove', 'restore'].includes(how)) return { error: RELOAD }
   return attempt(() => raffleTakeBack(event, id, how))
+}
+
+/** Raffle display background: a color or pattern from the picker, null for the built-in look,
+ *  or new framing (zoom, position, fit) for the image already uploaded. */
+export async function setRaffleBackgroundAction(event: string, pick: unknown): Promise<ActionResult> {
+  await requireStaff('admin')
+  const p = pick as RaffleBg | null
+  if (p?.kind === 'image') return attempt(() => frameRaffleImage(event, cleanFraming(p.framing)))
+  return attempt(async () => setRaffleBackground(event, cleanPick(pick)))
+}
+
+/** Raffle display background: the admin's own image, already shrunk by the browser (form field "image"). */
+export async function uploadRaffleBackgroundAction(event: string, form: FormData): Promise<ActionResult> {
+  await requireStaff('admin')
+  return attempt(async () => {
+    const file = form.get('image')
+    if (!(file instanceof Blob) || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.')
+    if (file.size > 4 * 1024 * 1024) throw new Error('That image is too big. Choose a smaller one.')
+    if (!(await getEvent(event))) throw new Error('Event not found')
+    let framing: unknown
+    try {
+      framing = JSON.parse(String(form.get('framing') ?? '{}'))
+    } catch {}
+    await setRaffleBackground(event, { ...(await uploadRaffleImage(file)), framing: cleanFraming(framing) } as RaffleBg)
+  })
+}
+
+/** Settings: the color theme for everyone. Super admin only. */
+export async function saveThemeAction(theme: unknown): Promise<ActionResult> {
+  await requireOwner()
+  const clean = cleanTheme(theme)
+  if (!clean) return { error: RELOAD }
+  return attempt(async () => {
+    await saveTheme(clean)
+    revalidateTag(SETTINGS_TAG, { expire: 0 })
+  })
+}
+
+/** Raffle display colors: text, number tiles and numbers; any left out follow the app theme. */
+export async function setRaffleColorsAction(event: string, colors: unknown): Promise<ActionResult> {
+  await requireStaff('admin')
+  return attempt(() => setRaffleColors(event, cleanColors(colors)))
+}
+
+/** Settings: door and raffle defaults (any admin); church name, font and text size (super admin only, kept as saved for others). */
+export async function saveAppSettingsAction(settings: unknown): Promise<ActionResult> {
+  const staff = await requireStaff('admin')
+  return attempt(async () => {
+    await saveAppSettings(cleanSettings(settings), !staff.owner)
+    revalidateTag(SETTINGS_TAG, { expire: 0 })
+  })
+}
+
+/** Settings: the church logo, already shrunk by the browser (form field "image"); no file removes it. Super admin only. */
+export async function setLogoAction(form: FormData | null): Promise<ActionResult> {
+  await requireOwner()
+  return attempt(async () => {
+    const file = form?.get('image') ?? null
+    if (file !== null && (!(file instanceof Blob) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 1024 * 1024)) {
+      throw new Error('Choose a JPG, PNG or WebP image under 1 MB.')
+    }
+    await setLogo(file)
+    revalidateTag(SETTINGS_TAG, { expire: 0 })
+  })
 }

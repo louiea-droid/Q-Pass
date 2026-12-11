@@ -40,7 +40,7 @@ function ConfirmDialog({ title, message, action, onDone }: Ask & { onDone: (ok: 
         <h2 id="confirm-title" className="text-lg font-extrabold">
           {title}
         </h2>
-        <p className="mt-1 text-[15px] text-muted">{message}</p>
+        <p className="mt-1 text-[0.9375rem] text-muted">{message}</p>
         <div className="mt-5 flex justify-end gap-2.5">
           {/* Cancel has focus, so Enter or a double tap doesn't confirm by accident. */}
           <button value="cancel" autoFocus className="h-11 rounded-xl border border-line-strong px-4 font-semibold hover:bg-soft">

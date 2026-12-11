@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireStaff } from '@/lib/guard'
+import { pickedEvent, requireStaff } from '@/lib/guard'
 import { pickableEvents } from '@/lib/display'
 import { listEvents } from '@/lib/store'
 import EventPicker from '../EventPicker'
@@ -7,14 +7,14 @@ import QrCodes from './QrCodes'
 
 export default async function QrPage({ searchParams }: PageProps<'/admin/qr'>) {
   await requireStaff('admin')
-  const { event: wanted } = await searchParams
+  const wanted = await pickedEvent(searchParams)
   const events = await listEvents()
   if (events.length === 0)
     return (
       <section className="flex max-w-xl flex-col gap-3 pt-2">
         <h1 className="text-2xl font-extrabold">No QR codes yet</h1>
-        <p className="text-[15px] text-muted">Create an event first. Its QR codes will be listed here.</p>
-        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[15px] font-bold text-accent-ink hover:bg-accent-hover">
+        <p className="text-[0.9375rem] text-muted">Create an event first. Its QR codes will be listed here.</p>
+        <Link href="/admin/events" className="flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-[0.9375rem] font-bold text-accent-ink hover:bg-accent-hover">
           Create an event
         </Link>
       </section>

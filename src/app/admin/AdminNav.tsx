@@ -91,7 +91,7 @@ export function SideNav({ owner }: { owner?: boolean }) {
             title={n.label}
             aria-current={on ? 'page' : undefined}
             // px-[13px]: the icon stays put, centred in the collapsed 72px rail; only the label fades.
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-[13px] text-[15px] font-semibold transition-colors duration-200 ${
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-[13px] text-[0.9375rem] font-semibold transition-colors duration-200 ${
               on ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-soft hover:text-ink'
             }`}
           >
@@ -108,7 +108,7 @@ export function SideNav({ owner }: { owner?: boolean }) {
 const ON_BAR = ['/admin', '/admin/tickets', '/scan']
 
 const tab = (on: boolean) =>
-  `flex min-h-13 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-bold transition-colors duration-200 ${
+  `flex min-h-13 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.6875rem] font-bold transition-colors duration-200 ${
     on ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-soft hover:text-ink'
   }`
 
@@ -174,7 +174,7 @@ export function TabBar({ className = '', owner }: { className?: string; owner?: 
                   href={n.href}
                   aria-current={on ? 'page' : undefined}
                   onClick={() => menu.current?.hidePopover()}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-[15px] font-semibold transition-colors duration-200 ${
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-[0.9375rem] font-semibold transition-colors duration-200 ${
                     on ? 'bg-accent text-accent-ink' : 'hover:bg-soft'
                   }`}
                 >
