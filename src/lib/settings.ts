@@ -8,6 +8,7 @@ export type AppSettings = {
   vibrate: boolean // buzz on each scan
   redSeconds: number // how long a red result stays before scanning goes on by itself
   scanHeadline: string // a welcome line at the top of the scanner; '' for none
+  eventDayOnly: boolean // tickets check in only on their event's date (lib/checkin.ts notEventDay)
   raffleHeadline: string // over the winning number
   spin: Spin
   showNameDefault: boolean // "Show winner's name" when the Raffle page opens
@@ -40,6 +41,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   vibrate: true,
   redSeconds: 5,
   scanHeadline: '',
+  eventDayOnly: false,
   raffleHeadline: 'Winner',
   spin: 'normal',
   showNameDefault: true,
@@ -62,6 +64,7 @@ export function cleanSettings(x: unknown): AppSettings {
     vibrate: bool(s.vibrate, d.vibrate),
     redSeconds: typeof s.redSeconds === 'number' && Number.isFinite(s.redSeconds) ? Math.min(15, Math.max(2, Math.round(s.redSeconds))) : d.redSeconds,
     scanHeadline: text(s.scanHeadline, 60, d.scanHeadline),
+    eventDayOnly: bool(s.eventDayOnly, d.eventDayOnly),
     raffleHeadline: text(s.raffleHeadline, 40, '') || d.raffleHeadline,
     spin: SPINS.some((p) => p.id === s.spin) ? (s.spin as Spin) : d.spin,
     showNameDefault: bool(s.showNameDefault, d.showNameDefault),

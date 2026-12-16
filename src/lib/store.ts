@@ -8,7 +8,9 @@ import { DEFAULT_SETTINGS } from './settings'
 export { ensureSchema, listEvents, getEvent, createEvent, addCategory, addTickets, removeTickets, updateEvent, deleteEvent, listTickets, updateTicket, setColumns, setTables, setRoom, seatGuests, changeCategories, recordSignIn, removePerson, removedPeople, listTeam, countCheckedIn, giveTicket, undoCheckIn, getDashboard, raffleState, raffleDraw, raffleTakeBack, setRaffleBackground, setRaffleColors, frameRaffleImage, uploadRaffleImage, saveTheme, saveAppSettings, setLogo } from './store-supabase'
 
 export const checkIn: typeof db.checkIn = async (args) => {
-  const outcome = await db.checkIn(args)
+  // Settings that can't be read count as the defaults (switch off), so they never stop the door.
+  const { app } = await cachedSettings().catch(() => ({ app: DEFAULT_SETTINGS }))
+  const outcome = await db.checkIn({ ...args, eventDayOnly: app.eventDayOnly })
   // Several tickets under one name (a family): tell the door how many of them are in.
   // check_in counts it already (eventCheckedIn set); before that schema update, look it up.
   if (outcome.eventCheckedIn === undefined && outcome.name && (outcome.result === 'checked_in' || outcome.result === 'already_checked_in')) {

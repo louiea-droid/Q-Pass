@@ -2,6 +2,17 @@ import type { EventInfo, ScanOutcome, Ticket } from './types'
 
 type Update = Pick<Ticket, 'checkedInAt' | 'checkedInBy' | 'method'>
 
+/**
+ * For Settings' "Only on the event's date": null when the scan was made on the event's date (Philippine time)
+ * or the event has no date; otherwise the door's message.
+ */
+export function notEventDay(eventDate: string, scannedAt: Date): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return null
+  if (scannedAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) === eventDate) return null
+  const day = new Date(`${eventDate}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  return `This ticket is for ${day}, not today`
+}
+
 /** Spec rule order: not a ticket → wrong event → closed → not found → already in → check in. */
 export function decideCheckIn(args: {
   scannedEvent: string | null

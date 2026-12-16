@@ -1,12 +1,14 @@
 import { requireStaff } from '@/lib/guard'
 import AdminHeader from './AdminHeader'
 import AdminSidebar from './AdminSidebar'
+import RememberName from '../RememberName'
 
 // Phones and tablets: header on top, menu floating at the bottom. Computers: the sidebar beside the page.
 export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
   const staff = await requireStaff('admin')
   return (
     <>
+      <RememberName name={staff.name} />
       <AdminHeader staff={staff} />
       <div className="flex flex-1">
         <AdminSidebar staff={staff} />

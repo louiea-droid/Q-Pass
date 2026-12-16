@@ -132,6 +132,7 @@ export default function AppSettingsForm({ saved, owner }: { saved: AppSettings; 
         </div>
         <Toggle on={s.sound} set={(v) => set('sound', v)} label="Sound on scan" hint="A beep for a good scan, a double low tone for a problem." />
         <Toggle on={s.vibrate} set={(v) => set('vibrate', v)} label="Vibrate on scan" hint="A buzz on phones that can vibrate (most Android phones; iPhones can’t)." />
+        <Toggle on={s.eventDayOnly} set={(v) => set('eventDayOnly', v)} label="Only on the event’s date" hint="Tickets check in only on the date set on their event (Philippine time). Events with no date are always open." />
         <Field label={`A problem stays on screen for ${s.redSeconds} seconds`} hint="Then the camera scans again by itself. The volunteer can always tap Next person sooner.">
           <input type="range" min={2} max={15} value={s.redSeconds} onChange={(e) => set('redSeconds', Number(e.target.value))} className="accent-primary" />
         </Field>

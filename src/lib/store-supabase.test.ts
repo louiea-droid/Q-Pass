@@ -106,6 +106,18 @@ test('a rejected scan is answered without check_in, even if the log write fails'
   expect(reqs.some((q) => q.path === 'rpc/check_in')).toBe(false)
 })
 
+test('"Only on the event\'s date": another day is turned away without check_in; the day itself, or the switch off, goes through', async () => {
+  eventsRows[0].date = '2026-11-26'
+  rpc.check_in = () => row('0001', { name: 'Juan' })
+  const { checkIn } = await import('./store-supabase')
+  const scan = { payload: 'TAC Gala-0001', event: 'TAC Gala', staff, method: 'QR' as const }
+  const early = await checkIn({ ...scan, eventDayOnly: true, scannedAt: new Date('2026-11-20T09:00:00Z') })
+  expect(early).toEqual({ result: 'event_closed', message: 'This ticket is for Nov 26, 2026, not today' })
+  expect(reqs.some((q) => q.path === 'rpc/check_in')).toBe(false)
+  expect((await checkIn({ ...scan, eventDayOnly: true, scannedAt: new Date('2026-11-26T09:00:00Z') })).result).toBe('checked_in')
+  expect((await checkIn({ ...scan, scannedAt: new Date('2026-11-20T09:00:00Z') })).result).toBe('checked_in')
+})
+
 test('creating an event inserts the event and every ticket; listing reads past the 1,000-row page limit', async () => {
   const { createEvent, listTickets } = await import('./store-supabase')
   await createEvent({ name: 'New Event', date: '', venue: '', details: '', ticketFrom: '0000', ticketTo: '1000', status: 'open', categories: [], columns: [], tables: [] })

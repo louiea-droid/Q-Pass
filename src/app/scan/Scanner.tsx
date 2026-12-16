@@ -52,14 +52,14 @@ const SCAN_TIMEOUT_MS = 8000
  * ponytail: the server may still finish a scan the phone gave up on, so a late "already used" is lost and the queued
  * copy later logs a red repeat. Rare (it needs an 8 s answer); the upgrade is the server dropping a resend it already saw.
  */
-async function postScan(q: Pick<QueuedScan, 'event' | 'value' | 'method' | 'by'>): Promise<ScanOutcome> {
+async function postScan(q: Pick<QueuedScan, 'event' | 'value' | 'method' | 'by' | 'at'>): Promise<ScanOutcome> {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), SCAN_TIMEOUT_MS)
   try {
     const r = await fetch('/api/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: q.event, value: q.value, method: q.method, by: q.by }),
+      body: JSON.stringify({ event: q.event, value: q.value, method: q.method, by: q.by, at: q.at }),
       signal: stop.signal,
       cache: 'no-store',
     })

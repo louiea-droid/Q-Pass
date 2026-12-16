@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { displayStep, numbered, onScreen, reelParts, screenName } from '@/lib/raffle'
-import { bgStyle, colorVars, imageStyle, type RaffleBg } from '@/lib/raffleBg'
+import { SPOTS, bgStyle, colorVars, imageStyle, labelOf, type RaffleBg, type Spot } from '@/lib/raffleBg'
 import type { RaffleState, RaffleWinner } from '@/lib/types'
 import { useRaffle } from './useRaffle'
 import { useSettings } from '../SettingsProvider'
@@ -18,7 +18,6 @@ const u = (n: number) => `calc(var(--u)*${n})`
 /** The projector page: the stage, full screen. */
 export default function RaffleScreen({ event }: { event: string }) {
   const { state, error } = useRaffle(event, 1000)
-  const { logo } = useSettings()
   const [full, setFull] = useState(false)
 
   useEffect(() => {
@@ -29,16 +28,8 @@ export default function RaffleScreen({ event }: { event: string }) {
 
   return (
     <main className="relative isolate flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden bg-hero px-4 text-hero-ink [--u:min(1vw,1.78vh)]" style={colorVars(state?.colors)}>
-      <p className="absolute flex items-center font-semibold text-hero-muted" style={{ top: u(4), left: u(5), fontSize: u(1.8), gap: u(1.2) }}>
-        {/* The church's logo from Settings, when there is one; the Q-Pass mark stays off the room's screen. */}
-        {logo && (
-          // eslint-disable-next-line @next/next/no-img-element -- a Storage address chosen at run time
-          <img src={logo.url} alt="" className="object-contain" style={{ width: u(4.5), height: u(4.5), borderRadius: u(1) }} />
-        )}
-        {event}
-      </p>
       <Backdrop bg={state?.background} />
-      <Stage state={state} />
+      <Stage state={state} event={event} />
       {error && (
         <p role="alert" className="absolute bottom-4 left-1/2 -translate-x-1/2 text-center text-sm text-hero-muted">
           {error === 'signedOut' ? (
@@ -80,15 +71,37 @@ export function Backdrop({ bg }: { bg?: RaffleBg | null }) {
   )
 }
 
+/** Labels placed in their spots around the stage's edge; two in one spot stack, in the order given. Sized by --u. */
+export function LabelSpots({ labels }: { labels: { at: Spot; el: ReactNode }[] }) {
+  return SPOTS.map(([spot]) => {
+    const here = labels.filter((l) => l.at === spot)
+    if (!here.length) return null
+    const [v, h] = spot
+    return (
+      <div
+        key={spot}
+        className={`pointer-events-none absolute z-10 flex flex-col ${h === 'l' ? 'items-start' : h === 'r' ? 'items-end' : 'items-center'}`}
+        style={{
+          [v === 't' ? 'top' : 'bottom']: u(4),
+          ...(h === 'l' ? { left: u(5) } : h === 'r' ? { right: u(4) } : { left: '50%', translate: '-50% 0' }),
+          gap: u(0.8),
+        }}
+      >
+        {here.map((l) => l.el)}
+      </div>
+    )
+  })
+}
+
 type View = { id: number | null | undefined; winner?: RaffleWinner; spin: number; animate: boolean }
 
 /**
  * What the room sees: headline, reels and the winner's name. Sized by --u from its container.
  * onSpinning: the winner id while its reels are still turning (null otherwise), so the Raffle page keeps it secret too.
  */
-export function Stage({ state, onSpinning }: { state?: RaffleState; onSpinning?: (id: number | null) => void }) {
-  // Settings: the words over the winner, and the spin length (every reel's stop time scaled alike).
-  const { raffleHeadline, spin } = useSettings()
+export function Stage({ state, event, onSpinning }: { state?: RaffleState; event: string; onSpinning?: (id: number | null) => void }) {
+  // Settings: the words over the winner, the spin length (every reel's stop time scaled alike), and the church's logo.
+  const { raffleHeadline, spin, logo } = useSettings()
   const scale = spinScale(spin)
   const [view, setView] = useState<View>({ id: undefined, spin: 0, animate: false })
   const [revealed, setRevealed] = useState(-1)
@@ -119,19 +132,42 @@ export function Stage({ state, onSpinning }: { state?: RaffleState; onSpinning?:
   const shownDraw = draws.find((w) => w.id === view.winner?.id)
   const left = state?.left ?? 0
 
+  // The event name and draw number, each on or off in its spot (Raffle → Background & colors); two in one spot stack.
+  const name = labelOf(state?.colors, 'name')
+  const draw = labelOf(state?.colors, 'draw')
+  const labels = [
+    name.show && {
+      at: name.at,
+      el: (
+        <p key="name" className="flex items-center font-semibold text-hero-muted" style={{ fontSize: u(1.8), gap: u(1.2) }}>
+          {/* The church's logo from Settings, when there is one; the Q-Pass mark stays off the room's screen. */}
+          {logo && (
+            // eslint-disable-next-line @next/next/no-img-element -- a Storage address chosen at run time
+            <img src={logo.url} alt="" className="object-contain" style={{ width: u(4.5), height: u(4.5), borderRadius: u(1) }} />
+          )}
+          {event}
+        </p>
+      ),
+    },
+    draw.show && state && {
+      at: draw.at,
+      el: (
+        <p key="draw" className="font-bold text-gold" style={{ fontSize: u(1.8) }}>
+          {shownDraw ? `Draw ${shownDraw.n}` : `Draw ${draws.length + 1} next`}
+        </p>
+      ),
+    },
+  ].filter((l) => !!l)
+
   return (
     <div className="absolute inset-0 flex">
+      <LabelSpots labels={labels} />
       <div className="relative flex min-w-0 flex-1 flex-col items-center justify-center">
         <div
           aria-hidden="true"
           className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${showWinner ? 'opacity-100' : 'opacity-0'}`}
           style={{ background: 'radial-gradient(ellipse 55% 42% at 50% 46%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%)' }}
         />
-        {state && (
-          <p className="absolute font-bold text-gold" style={{ top: u(4), right: u(4), fontSize: u(1.8) }}>
-            {shownDraw ? `Draw ${shownDraw.n}` : `Draw ${draws.length + 1} next`}
-          </p>
-        )}
         {/* Every part below has a fixed height in every state, so nothing on screen moves between waiting, drawing and winner. */}
         <div className="relative flex items-center justify-center" style={{ height: u(5), marginBottom: u(2.2) }}>
           {!view.winner ? (

@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { setRaffleBackgroundAction, setRaffleColorsAction, uploadRaffleBackgroundAction } from '@/app/actions'
 import { toast } from '@/app/toast'
-import { Backdrop } from '@/app/raffle/RaffleScreen'
-import { DEFAULT_FRAMING, PATTERNS, bgStyle, colorVars, type Framing, type Pattern, type RaffleBg, type RaffleColors } from '@/lib/raffleBg'
+import { Backdrop, LabelSpots } from '@/app/raffle/RaffleScreen'
+import { DEFAULT_FRAMING, PATTERNS, SPOTS, bgStyle, colorVars, labelOf, type Framing, type Pattern, type RaffleBg, type RaffleColors, type Spot } from '@/lib/raffleBg'
 import { shrink } from '@/lib/shrink'
 import { contrast } from '@/lib/theme'
 
@@ -16,10 +16,15 @@ const KINDS: [Kind, string][] = [
   ['image', 'Your image'],
 ]
 // The three colors the room sees, in the order they appear on the screen.
-const COLOR_PARTS: [keyof RaffleColors, string, string][] = [
+const COLOR_PARTS: ['text' | 'tile' | 'digit', string, string][] = [
   ['text', 'Text', '“Winner”, the name and the labels'],
   ['tile', 'Number boxes', 'The boxes the numbers land in'],
   ['digit', 'Numbers', 'The ticket number in the boxes'],
+]
+// The two labels at the stage's edge, as the Labels section lists them.
+const LABEL_PARTS: ['name' | 'draw', string][] = [
+  ['name', 'Event name'],
+  ['draw', 'Draw number'],
 ]
 const SWATCHES = ['#263746', '#1e3a5f', '#14532d', '#4a1d2f', '#3b0764', '#7c2d12', '#111111']
 
@@ -155,7 +160,7 @@ export default function BackgroundPicker({ event, current, currentColors, onSave
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 id={title} className="text-lg font-bold">
-            Display background and colors
+            Display background, colors and labels
           </h2>
           <form method="dialog">
             <button aria-label="Close" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-2xl leading-none hover:bg-soft">
@@ -172,6 +177,16 @@ export default function BackgroundPicker({ event, current, currentColors, onSave
             className={`@container relative isolate flex aspect-video touch-none items-center justify-center overflow-hidden rounded-xl border border-line bg-hero text-hero-ink select-none [--u:1cqw] ${canMove ? 'cursor-grab focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:cursor-grabbing' : ''}`}
           >
             <Backdrop bg={draft} />
+            <LabelSpots
+              labels={LABEL_PARTS.flatMap(([k]) => {
+                const l = labelOf(colors, k)
+                if (!l.show) return []
+                const el = k === 'name'
+                  ? <p key={k} className="font-semibold text-hero-muted" style={{ fontSize: 'calc(var(--u)*1.8)' }}>{event}</p>
+                  : <p key={k} className="font-bold text-gold" style={{ fontSize: 'calc(var(--u)*1.8)' }}>Draw 1</p>
+                return [{ at: l.at, el }]
+              })}
+            />
             <div className="pointer-events-none text-center">
               <p className="font-bold text-hero-muted" style={{ fontSize: 'calc(var(--u)*3)' }}>Winner</p>
               <div className="flex justify-center" style={{ gap: 'calc(var(--u)*1.2)', marginTop: 'calc(var(--u)*2)' }}>
@@ -316,6 +331,34 @@ export default function BackgroundPicker({ event, current, currentColors, onSave
               </div>
             ))}
             {hardToRead && <p role="status" className="rounded-xl bg-note p-3 text-sm text-note-ink">The numbers are hard to read on those boxes. Pick colors further apart.</p>}
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-3 border-t border-line pt-4">
+            <legend className="mb-2 text-sm font-bold">Labels</legend>
+            {LABEL_PARTS.map(([key, label]) => {
+              const l = labelOf(colors, key)
+              return (
+                <div key={key} className="flex flex-wrap items-center gap-3">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm font-semibold">
+                    <input type="checkbox" checked={l.show} onChange={(e) => setColors({ ...colors, [key]: { ...l, show: e.target.checked } })} className="size-5 shrink-0 cursor-pointer accent-primary" />
+                    Show {label.toLowerCase()}
+                  </label>
+                  <select
+                    aria-label={`${label} position`}
+                    value={l.at}
+                    disabled={!l.show}
+                    onChange={(e) => setColors({ ...colors, [key]: { ...l, at: e.target.value as Spot } })}
+                    className="h-10 cursor-pointer rounded-xl border border-line-strong bg-surface px-3 text-sm font-semibold disabled:cursor-default disabled:opacity-50"
+                  >
+                    {SPOTS.map(([s, name]) => (
+                      <option key={s} value={s}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )
+            })}
           </fieldset>
 
           {error && (

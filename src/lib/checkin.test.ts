@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { decideCheckIn } from './checkin'
+import { decideCheckIn, notEventDay } from './checkin'
 import type { EventInfo, Ticket } from './types'
 
 const event: EventInfo = {
@@ -59,4 +59,14 @@ test('checked_in without a name says so', () => {
 test('manual check-in records method manual', () => {
   const r = decideCheckIn({ ...base, method: 'manual', scannedEvent: event.name, ticket: blank('0002') })
   expect(r.update?.method).toBe('manual')
+})
+
+test('notEventDay: open all day on the event date in Manila, closed on other days, no date means open', () => {
+  // 2026-11-25 16:30 UTC is 00:30 on Nov 26 in Manila; 2026-11-26 16:30 UTC is already Nov 27 there.
+  expect(notEventDay('2026-11-26', new Date('2026-11-25T16:30:00Z'))).toBeNull()
+  expect(notEventDay('2026-11-26', new Date('2026-11-26T15:59:00Z'))).toBeNull()
+  expect(notEventDay('2026-11-26', new Date('2026-11-26T16:30:00Z'))).toBe('This ticket is for Nov 26, 2026, not today')
+  expect(notEventDay('2026-11-26', new Date('2026-11-20T09:00:00Z'))).toBe('This ticket is for Nov 26, 2026, not today')
+  expect(notEventDay('', new Date('2026-11-20T09:00:00Z'))).toBeNull()
+  expect(notEventDay('next Sunday', new Date('2026-11-20T09:00:00Z'))).toBeNull()
 })

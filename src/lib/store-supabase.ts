@@ -1,5 +1,5 @@
 import 'server-only'
-import { decideCheckIn } from './checkin'
+import { decideCheckIn, notEventDay } from './checkin'
 import { groupKey } from './groups'
 import { MAX_TICKETS, isValidEventName, normalizeTicket, parsePayload, ticketRange } from './qr'
 import { categoryProblem, compareTickets, typeChangesProblem, type TypeChange } from './categories'
@@ -410,6 +410,9 @@ export async function checkIn(args: {
   ticket?: string
   staff: Staff
   method: 'QR' | 'manual'
+  /** Settings' "Only on the event's date", and when the phone made the scan (a scan saved offline arrives later). */
+  eventDayOnly?: boolean
+  scannedAt?: Date
 }): Promise<ScanOutcome> {
   // The event's status is checked inside check_in (one trip per scan); until then treat it as open.
   const event: EventInfo = { name: args.event, status: 'open', date: '', venue: '', details: '', ticketFrom: '', ticketTo: '', categories: [], columns: [], tables: [] }
@@ -430,6 +433,14 @@ export async function checkIn(args: {
   if (early.result !== 'checked_in' && early.result !== 'already_checked_in') {
     await log(event.name, ticketNo ?? '', early.result, args.staff, args.method).catch((e) => console.error('Log write failed', e))
     return early
+  }
+  // ponytail: one extra trip per scan, only while the switch is on; pass the date to check_in if the door gets slow.
+  if (args.eventDayOnly) {
+    const wrongDay = notEventDay((await getEvent(event.name))?.date ?? '', args.scannedAt ?? new Date())
+    if (wrongDay) {
+      await log(event.name, ticketNo ?? '', 'event_closed', args.staff, args.method).catch((e) => console.error('Log write failed', e))
+      return { result: 'event_closed', message: wrongDay }
+    }
   }
 
   // Atomic in the database: two phones can't both check in the same ticket.

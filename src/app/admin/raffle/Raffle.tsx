@@ -103,7 +103,7 @@ export default function Raffle({ event, initial, picker }: { event: string; init
               Live on the display screen
             </span>
             <Backdrop bg={state?.background} />
-            <Stage state={state} onSpinning={setSpinning} />
+            <Stage state={state} event={event} onSpinning={setSpinning} />
           </div>
 
           {/* One row: what the screen will show on the left, the actions on the right (Draw last, the main one). */}

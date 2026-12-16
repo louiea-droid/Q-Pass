@@ -82,14 +82,34 @@ export function bgStyle(bg: RaffleBg | null | undefined): CSSProperties | undefi
   }
 }
 
-/** An event's raffle display colors (events.raffle_colors). A color left out follows the app theme. */
-export type RaffleColors = { text?: string; tile?: string; digit?: string }
+/** Where a label sits on the display screen. */
+export const SPOTS = [
+  ['tl', 'Top left'],
+  ['tc', 'Top center'],
+  ['tr', 'Top right'],
+  ['bl', 'Bottom left'],
+  ['bc', 'Bottom center'],
+  ['br', 'Bottom right'],
+] as const
+export type Spot = (typeof SPOTS)[number][0]
+export type Label = { show: boolean; at: Spot }
+const LABEL_DEFAULTS = { name: { show: true, at: 'tl' }, draw: { show: true, at: 'tr' } } as const satisfies Record<string, Label>
 
-/** Colors from the picker, checked: they go into the page's styles. Null when all follow the theme. */
+/** An event's raffle display look (events.raffle_colors): colors (one left out follows the app theme),
+ *  and the event name and draw number labels (one left out stays on, where it always was). */
+export type RaffleColors = { text?: string; tile?: string; digit?: string; name?: Label; draw?: Label }
+
+export const labelOf = (c: RaffleColors | null | undefined, k: keyof typeof LABEL_DEFAULTS): Label => c?.[k] ?? LABEL_DEFAULTS[k]
+
+/** Colors and labels from the picker, checked: they go into the page's styles. Null when all are left as they come. */
 export function cleanColors(x: unknown): RaffleColors | null {
   const c = (x ?? {}) as RaffleColors
   const out: RaffleColors = {}
   for (const k of ['text', 'tile', 'digit'] as const) if (typeof c[k] === 'string' && HEX.test(c[k])) out[k] = c[k].toLowerCase()
+  for (const k of ['name', 'draw'] as const) {
+    const l = c[k]
+    if (l && typeof l.show === 'boolean' && SPOTS.some(([s]) => s === l.at)) out[k] = { show: l.show, at: l.at }
+  }
   return Object.keys(out).length ? out : null
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DEFAULT_FRAMING, PATTERNS, bgStyle, cleanColors, cleanFraming, cleanPick, colorVars, imageStyle } from './raffleBg'
+import { DEFAULT_FRAMING, PATTERNS, bgStyle, cleanColors, cleanFraming, cleanPick, colorVars, imageStyle, labelOf } from './raffleBg'
 
 test('cleanPick keeps colors and known patterns', () => {
   expect(cleanPick(null)).toBeNull()
@@ -38,6 +38,14 @@ test('cleanColors keeps only real colors; none set means follow the theme', () =
   expect(cleanColors({ text: '#FFFFFF', tile: 'red', digit: '#000000' })).toEqual({ text: '#ffffff', digit: '#000000' })
   expect(cleanColors({})).toBeNull()
   expect(cleanColors(null)).toBeNull()
+})
+
+test('cleanColors keeps the labels\' on/off and spot; labelOf falls back to today\'s places', () => {
+  const c = cleanColors({ name: { show: false, at: 'bc' }, draw: { show: 'no', at: 'middle' } })
+  expect(c).toEqual({ name: { show: false, at: 'bc' } })
+  expect(labelOf(c, 'name')).toEqual({ show: false, at: 'bc' })
+  expect(labelOf(c, 'draw')).toEqual({ show: true, at: 'tr' })
+  expect(labelOf(null, 'name')).toEqual({ show: true, at: 'tl' })
 })
 
 test('colorVars sets only the chosen variables', () => {
